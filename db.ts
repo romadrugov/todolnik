@@ -239,6 +239,15 @@ export const saveLocalListCollaborators = async (collaborators: ListCollaborator
   }
 };
 
+export const removeLocalListCollaboratorById = async (id: string): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.table('listCollaborators').delete(id);
+  } catch (error) {
+    logger.error('Failed to remove local list collaborator', error, 'db');
+  }
+};
+
 export const clearLocalListCollaborators = async (): Promise<void> => {
   if (!isDbAvailable()) return;
   try {

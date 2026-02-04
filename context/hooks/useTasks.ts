@@ -40,6 +40,8 @@ interface UseTasksParams {
   getCurrentUserId: () => string | null;
   /** Reference to current user (used in toggleTaskCompletion) */
   userRef: RefObject<User | null>;
+  /** Function to get list role (used for permissions) */
+  getListRole: (listId: string, userId: string) => Promise<'view' | 'admin' | 'edit' | null>;
 }
 
 /**
@@ -96,7 +98,29 @@ export const useTasks = ({
   updateLastSyncSuccessAt,
   getCurrentUserId,
   userRef,
+  getListRole,
 }: UseTasksParams): UseTasksReturn => {
+  const canManageTasksForList = useCallback(
+    async (listId: string, userId: string): Promise<boolean> => {
+      const list = listsRef.current?.find((l) => l.id === listId) || lists.find((l) => l.id === listId);
+      if (!list) return false;
+      if (list.ownerId === userId || list.userId === userId) return true;
+      const role = await getListRole(listId, userId);
+      return role === 'admin' || role === 'edit';
+    },
+    [listsRef, lists, getListRole]
+  );
+
+  const canDeleteTasksForList = useCallback(
+    async (listId: string, userId: string): Promise<boolean> => {
+      const list = listsRef.current?.find((l) => l.id === listId) || lists.find((l) => l.id === listId);
+      if (!list) return false;
+      if (list.ownerId === userId || list.userId === userId) return true;
+      const role = await getListRole(listId, userId);
+      return role === 'edit';
+    },
+    [listsRef, lists, getListRole]
+  );
   /**
    * Add a new task
    * Uses optimistic updates and handles network errors gracefully
@@ -110,6 +134,10 @@ export const useTasks = ({
             logger.error('addTask: No authenticated user - aborting', undefined, 'useTasks');
             setIsMutating(false);
             throw new Error('No authenticated user. Please sign in again.');
+        }
+        if (!(await canManageTasksForList(taskData.listId, currentUserId))) {
+            setIsMutating(false);
+            throw new Error('No permission to add tasks to this list');
         }
 
         // Валидация данных (для новой задачи не требуем id и position)
@@ -335,7 +363,7 @@ export const useTasks = ({
         setIsMutating(false);
         logger.debug('addTask completed successfully', undefined, 'useTasks');
     },
-    [tasks, lists, listsRef, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId]
+    [tasks, lists, listsRef, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, canManageTasksForList]
   );
 
   const updateTask = useCallback(
@@ -371,6 +399,11 @@ export const useTasks = ({
             setTasks(previousTasks);
             setIsMutating(false);
             throw new Error('No authenticated user. Please sign in again.');
+        }
+        if (!(await canManageTasksForList(task.listId, userId))) {
+            setTasks(previousTasks);
+            setIsMutating(false);
+            throw new Error('No permission to update tasks in this list');
         }
         
         // Обновить timestamp для разрешения конфликтов
@@ -571,7 +604,7 @@ export const useTasks = ({
             }
         })();
     },
-    [tasks, setTasks, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, userRef]
+    [tasks, setTasks, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, userRef, canManageTasksForList]
   );
 
 
@@ -632,6 +665,10 @@ export const useTasks = ({
         const previousTasks = tasks;
         const listId = reorderedTasks[0].listId;
         const otherTasks = tasks.filter(t => t.listId !== listId);
+        if (!(await canManageTasksForList(listId, currentUserId))) {
+            setIsMutating(false);
+            throw new Error('No permission to reorder tasks in this list');
+        }
         
         setTasks([...otherTasks, ...reorderedTasks]);
         
@@ -651,7 +688,7 @@ export const useTasks = ({
         
         setIsMutating(false);
     },
-    [tasks, setTasks, isOnline, setIsMutating, getCurrentUserId, syncTaskOrder]
+    [tasks, setTasks, isOnline, setIsMutating, getCurrentUserId, syncTaskOrder, canManageTasksForList]
   );
 
 
@@ -668,6 +705,10 @@ export const useTasks = ({
 
         const previousTasks = tasks;
         const taskToDelete = tasks.find(t => t.id === taskId);
+        if (taskToDelete && !(await canDeleteTasksForList(taskToDelete.listId, currentUserId))) {
+            setIsMutating(false);
+            throw new Error('No permission to delete tasks in this list');
+        }
         setTasks(tasks.filter(t => t.id !== taskId));
         
         // Cancel all reminder notifications for this task
@@ -721,7 +762,7 @@ export const useTasks = ({
         
         setIsMutating(false);
     },
-    [tasks, setTasks, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId]
+    [tasks, setTasks, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, canDeleteTasksForList]
   );
 
   /**
@@ -743,6 +784,13 @@ export const useTasks = ({
         if (!task) {
             logger.warn('toggleTaskCompletion: Task not found', taskId, 'useTasks');
             return;
+        }
+        const currentUserId = getCurrentUserId();
+        if (!currentUserId) {
+            throw new Error('No authenticated user. Please sign in again.');
+        }
+        if (!(await canManageTasksForList(task.listId, currentUserId))) {
+            throw new Error('No permission to update tasks in this list');
         }
         
         logger.debug('toggleTaskCompletion: Task found', {
@@ -830,7 +878,7 @@ export const useTasks = ({
             reordered: reorderedTasks.length
         }, 'useTasks');
     },
-    [tasks, setTasks, isOnline, setIsMutating, getCurrentUserId, userRef, updateTaskOrder]
+    [tasks, setTasks, isOnline, setIsMutating, getCurrentUserId, userRef, updateTaskOrder, canManageTasksForList]
   );
 
   /**

@@ -14,12 +14,19 @@ import {
   ensureTaskDefaults,
   mapAppTaskToSupabaseTask,
 } from '../services/mapperService';
-import type { SupabaseTaskRow, SupabaseListRow, SupabaseHabitRow } from '../types/supabaseTypes';
+import type {
+  SupabaseTaskRow,
+  SupabaseListRow,
+  SupabaseHabitRow,
+  SupabaseListCollaboratorRow,
+  SupabaseUserProfileRow,
+} from '../types/supabaseTypes';
 import type { Task, List, Habit } from '../../types';
 import type { UiState } from '../types/uiStateTypes';
 import { defaultUiState } from '../types/uiStateTypes';
 import { toLocalISOString, doesDateMatchRepeatPattern } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
+import { saveLocalListCollaborators, saveLocalUserProfiles } from '../../db';
 
 /**
  * Load user lists, tasks, and habits from Supabase with retry logic and timeout handling
@@ -98,8 +105,7 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
           async () => {
             const queryResult = await supabase
               .from('lists')
-              .select('id, name, color, position, user_id')
-              .eq('user_id', userId)
+              .select('id, name, color, position, user_id, owner_id')
               .order('position', { ascending: true });
             return queryResult;
           },
@@ -121,7 +127,7 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
         const result = await executeQueryWithRetry(
           async () => {
             // Use select('*') to get all columns, including images if it exists
-            const queryResult = await supabase.from('tasks').select('*').eq('user_id', userId).order('position', { ascending: true });
+            const queryResult = await supabase.from('tasks').select('*').order('position', { ascending: true });
             return queryResult;
           },
           'loadUserData: Tasks query',
@@ -213,7 +219,7 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       if (errorMessage.includes('42703') || errorMessage.includes('reminder') || errorMessage.includes('column')) {
         try {
           const tasksResultWithoutReminder = await Promise.race([
-            supabase.from('tasks').select('*').eq('user_id', userId).order('position', { ascending: true }),
+            supabase.from('tasks').select('*').order('position', { ascending: true }),
             new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Retry timeout')), 5000)),
           ]);
           if (tasksResultWithoutReminder.error) {
@@ -244,6 +250,69 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
     const loadedLists = (listsResult?.data || []).map(mapSupabaseListToAppList);
     const loadedTasks = (tasksResult?.data || []).map(mapSupabaseTaskToAppTask).map(ensureTaskDefaults);
     const loadedHabits = (habitsResult?.data || []).map(mapSupabaseHabitToAppHabit);
+
+    // Load collaborators and profiles for offline use
+    try {
+      const listIds = loadedLists.map((l) => l.id);
+      const collaboratorRows: SupabaseListCollaboratorRow[] = [];
+
+      if (listIds.length > 0) {
+        const { data: collabData, error: collabError } = await supabase
+          .from('list_collaborators')
+          .select('*')
+          .in('list_id', listIds);
+
+        if (!collabError && collabData) {
+          collaboratorRows.push(...(collabData as SupabaseListCollaboratorRow[]));
+        }
+      }
+
+      // Also fetch pending invites for current user
+      const { data: inviteData, error: inviteError } = await supabase
+        .from('list_collaborators')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('status', 'pending');
+
+      if (!inviteError && inviteData) {
+        collaboratorRows.push(...(inviteData as SupabaseListCollaboratorRow[]));
+      }
+
+      if (collaboratorRows.length > 0) {
+        await saveLocalListCollaborators(
+          collaboratorRows.map((c) => ({
+            id: c.id,
+            listId: c.list_id,
+            userId: c.user_id,
+            role: c.role,
+            invitedBy: c.invited_by,
+            status: c.status,
+            createdAt: c.created_at,
+            updatedAt: c.updated_at,
+          }))
+        );
+
+        const profileIds = Array.from(new Set(collaboratorRows.map((c) => c.user_id)));
+        if (profileIds.length > 0) {
+          const { data: profilesData, error: profilesError } = await supabase
+            .from('user_profiles')
+            .select('*')
+            .in('id', profileIds);
+
+          if (!profilesError && profilesData) {
+            const profiles = (profilesData as SupabaseUserProfileRow[]).map((p) => ({
+              id: p.id,
+              email: p.email,
+              fullName: p.full_name ?? null,
+              avatarUrl: p.avatar_url ?? null,
+            }));
+            await saveLocalUserProfiles(profiles);
+          }
+        }
+      }
+    } catch (collabLoadError) {
+      logger.warn('loadUserData: failed to load collaborators/profiles', collabLoadError, 'useDataLoading');
+    }
 
     return { lists: loadedLists, tasks: loadedTasks, habits: loadedHabits };
   } catch (error) {
@@ -303,7 +372,7 @@ export const carryOverTasks = async (
   }
 
   try {
-    const { data: serverTasks, error } = await supabase.from('tasks').select('*').eq('user_id', userId);
+    const { data: serverTasks, error } = await supabase.from('tasks').select('*');
 
     if (error || !serverTasks) {
       return;
@@ -468,4 +537,3 @@ export const useDataLoading = () => {
     carryOverTasks,
   };
 };
-

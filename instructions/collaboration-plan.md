@@ -628,6 +628,8 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 3. `useDataLoading`: загрузка shared‑lists, invites, userProfiles.
 4. `useRealtime`: подписка на `list_collaborators` (+ optional `user_profiles`).
 
+**Статус:** Этап 6 выполнен (интеграция в хуки).
+
 ### Этап 7 — UI
 1. Экран `ListCollaborationScreen`.
 2. `InviteUserDialog`.

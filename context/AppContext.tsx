@@ -19,7 +19,7 @@ import React, {
 import { supabase } from '../supabaseClient';
 import { Session } from '@supabase/supabase-js';
 import { v4 as uuidv4 } from 'uuid';
-import type { Task, List, Habit, User, SubTask } from '../types';
+import type { Task, List, Habit, User, SubTask, ListCollaborator, UserProfile, ListRole } from '../types';
 import { addToSyncQueue } from '../db';
 import {
     toLocalISOString,
@@ -45,6 +45,7 @@ import { useRealtime } from './hooks/useRealtime';
 import { useLists } from './hooks/useLists';
 import { useTasks } from './hooks/useTasks';
 import { useHabits } from './hooks/useHabits';
+import { useListCollaboration } from './hooks/useListCollaboration';
 import { useSubtasks } from './hooks/useSubtasks';
 import { useAuth } from './hooks/useAuth';
 import type { UiState } from './types/uiStateTypes';
@@ -103,6 +104,15 @@ interface StoreContextType {
     deleteHabit: (habitId: string) => Promise<void>;
     toggleHabitCompletion: (habitId: string, date: string, index?: number) => Promise<void>;
     updateGoalProgress: (habitId: string, date: string, progress: number) => Promise<void>;
+    inviteUser: (listId: string, email: string, role: ListRole) => Promise<ListCollaborator>;
+    acceptInvite: (inviteId: string) => Promise<void>;
+    declineInvite: (inviteId: string) => Promise<void>;
+    updateCollaboratorRole: (listId: string, userId: string, newRole: ListRole) => Promise<void>;
+    removeCollaborator: (listId: string, userId: string) => Promise<void>;
+    getListCollaborators: (listId: string) => Promise<ListCollaborator[]>;
+    getUserInvites: () => Promise<ListCollaborator[]>;
+    getListRole: (listId: string, userId: string) => Promise<ListRole | null>;
+    getProfileByEmail: (email: string) => Promise<UserProfile | null>;
 }
 
 const AppContext = createContext<StoreContextType | undefined>(undefined);
@@ -217,7 +227,24 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         }
     }, []);
 
-    // Use lists hook
+    // Use list collaboration hook
+    const {
+      inviteUser,
+      acceptInvite,
+      declineInvite,
+      updateCollaboratorRole,
+      removeCollaborator,
+      getListCollaborators,
+      getUserInvites,
+      getListRole,
+      getProfileByEmail,
+    } = useListCollaboration({
+      isOnline,
+      userRef,
+      updateLastSyncSuccessAt,
+    });
+
+    // Use lists hook (with collaboration permissions)
     const { addList, updateList, deleteList, updateListOrder } = useLists({
       lists,
       setLists,
@@ -233,6 +260,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       persistUiState,
       uiState,
       userRef,
+      getListRole,
     });
 
     // Use tasks hook (must be called before useSubtasks, which depends on updateTask)
@@ -247,6 +275,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       updateLastSyncSuccessAt,
       getCurrentUserId,
       userRef,
+      getListRole,
     });
 
     // Use habits hook
@@ -1010,6 +1039,15 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         deleteHabit,
         toggleHabitCompletion,
         updateGoalProgress,
+        inviteUser,
+        acceptInvite,
+        declineInvite,
+        updateCollaboratorRole,
+        removeCollaborator,
+        getListCollaborators,
+        getUserInvites,
+        getListRole,
+        getProfileByEmail,
     };
 
     return (

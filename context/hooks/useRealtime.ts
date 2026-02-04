@@ -17,7 +17,8 @@ import { updateAllTaskReminders } from '../../utils/notifications';
 import { logger } from '../../utils/logger';
 import type { Task, List, Habit, User } from '../../types';
 import type { UiState } from '../types/uiStateTypes';
-import type { SupabaseTaskRow, SupabaseListRow, SupabaseHabitRow } from '../types/supabaseTypes';
+import type { SupabaseTaskRow, SupabaseListRow, SupabaseHabitRow, SupabaseListCollaboratorRow } from '../types/supabaseTypes';
+import { removeLocalListCollaboratorById, saveLocalListCollaborators } from '../../db';
 
 /**
  * Hook parameters
@@ -117,7 +118,6 @@ export const useRealtime = ({
             event: '*',
             schema: 'public',
             table: 'tasks',
-            filter: `user_id=eq.${userId}`,
           },
           (payload) => {
             // Update timestamp of last event
@@ -262,7 +262,6 @@ export const useRealtime = ({
             event: '*',
             schema: 'public',
             table: 'lists',
-            filter: `user_id=eq.${userId}`,
           },
           (payload) => {
             // Update timestamp of last event
@@ -280,6 +279,60 @@ export const useRealtime = ({
             } else if (payload.eventType === 'DELETE') {
               const deletedId = (payload.old as any).id;
               setLists((prev) => prev.filter((l) => l.id !== deletedId));
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'list_collaborators',
+          },
+          async (payload) => {
+            lastRealtimeEventTimestampRef.current = Date.now();
+
+            const currentUserId = userRef.current?.id;
+            if (!currentUserId) return;
+
+            if (payload.eventType === 'DELETE') {
+              const deleted = payload.old as { id?: string; user_id?: string; list_id?: string } | null;
+              if (deleted?.id) {
+                await removeLocalListCollaboratorById(deleted.id);
+              }
+              if (deleted?.user_id === currentUserId && deleted?.list_id) {
+                setLists((prev) => prev.filter((l) => l.id !== deleted.list_id));
+                setTasks((prev) => prev.filter((t) => t.listId !== deleted.list_id));
+              }
+              return;
+            }
+
+            const row = payload.new as SupabaseListCollaboratorRow;
+            if (row?.id) {
+              await saveLocalListCollaborators([
+                {
+                  id: row.id,
+                  listId: row.list_id,
+                  userId: row.user_id,
+                  role: row.role,
+                  invitedBy: row.invited_by,
+                  status: row.status,
+                  createdAt: row.created_at,
+                  updatedAt: row.updated_at,
+                },
+              ]);
+            }
+
+            if (row?.user_id === currentUserId) {
+              if (row.status === 'accepted') {
+                const fresh = await loadUserData(currentUserId);
+                setLists(fresh.lists);
+                setTasks(fresh.tasks);
+                setHabits(fresh.habits);
+              } else if (row.status !== 'accepted' && row.list_id) {
+                setLists((prev) => prev.filter((l) => l.id !== row.list_id));
+                setTasks((prev) => prev.filter((t) => t.listId !== row.list_id));
+              }
             }
           }
         )
@@ -559,4 +612,3 @@ export const useRealtime = ({
     cleanupRealtimeSubscription,
   };
 };
-

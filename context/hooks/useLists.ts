@@ -46,6 +46,8 @@ interface UseListsParams {
   uiState: UiState;
   /** Reference to current user (needed for deleteList) */
   userRef: RefObject<User | null>;
+  /** Function to get list role (used for permissions) */
+  getListRole: (listId: string, userId: string) => Promise<'view' | 'admin' | 'edit' | null>;
 }
 
 /**
@@ -105,7 +107,18 @@ export const useLists = ({
   persistUiState,
   uiState,
   userRef,
+  getListRole,
 }: UseListsParams): UseListsReturn => {
+  const canEditList = useCallback(
+    async (list: List): Promise<boolean> => {
+      const currentUserId = getCurrentUserId();
+      if (!currentUserId) return false;
+      if (list.ownerId === currentUserId || list.userId === currentUserId) return true;
+      const role = await getListRole(list.id, currentUserId);
+      return role === 'edit';
+    },
+    [getCurrentUserId, getListRole]
+  );
   /**
    * Create a new list
    * Uses optimistic updates and handles network errors gracefully
@@ -137,6 +150,7 @@ export const useLists = ({
         textColor: listData.textColor || 'text-on-primary-container-light dark:text-on-primary-container-dark',
         position: maxPosition + 1,
         userId: currentUserId,
+        ownerId: currentUserId,
       };
 
       const previousLists = lists;
@@ -237,6 +251,10 @@ export const useLists = ({
         setIsMutating(false);
         throw new Error('No authenticated user. Please sign in again.');
       }
+      if (!(await canEditList(list))) {
+        setIsMutating(false);
+        throw new Error('No permission to edit this list');
+      }
 
       const previousLists = lists;
       setLists(lists.map((l) => (l.id === list.id ? list : l)));
@@ -245,7 +263,7 @@ export const useLists = ({
         const { error } = await supabase
           .from('lists')
           // @ts-ignore - Supabase typing is limited for update operations
-          .update(mapAppListToSupabaseList({ ...list, userId: currentUserId }) as any)
+          .update(mapAppListToSupabaseList({ ...list, userId: currentUserId, ownerId: list.ownerId ?? currentUserId }) as any)
           .eq('id', list.id);
         if (error) {
           await handleApiError(error, 'Error updating list');
@@ -273,7 +291,7 @@ export const useLists = ({
 
       setIsMutating(false);
     },
-    [lists, setLists, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId]
+    [lists, setLists, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, canEditList]
   );
 
   /**
@@ -381,6 +399,10 @@ export const useLists = ({
       const previousLists = lists;
       const previousTasks = tasks;
       const listToDelete = lists.find((l) => l.id === listId);
+      if (listToDelete && !(await canEditList(listToDelete))) {
+        setIsMutating(false);
+        throw new Error('No permission to delete this list');
+      }
 
       setLists(lists.filter((l) => l.id !== listId));
       setTasks(tasks.filter((t) => t.listId !== listId));
@@ -451,7 +473,7 @@ export const useLists = ({
 
       setIsMutating(false);
     },
-    [lists, setLists, tasks, setTasks, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, defaultListId, setDefaultListIdState, persistUiState, uiState, userRef]
+    [lists, setLists, tasks, setTasks, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, defaultListId, setDefaultListIdState, persistUiState, uiState, userRef, canEditList]
   );
 
   return {
@@ -461,4 +483,3 @@ export const useLists = ({
     updateListOrder,
   };
 };
-

@@ -275,6 +275,7 @@ export const mapAppListToSupabaseList = (l: List) => ({
   textColor: l.textColor,
   position: l.position,
   user_id: l.userId,
+  owner_id: l.ownerId ?? l.userId,
 });
 
 /**
