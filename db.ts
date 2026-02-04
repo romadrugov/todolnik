@@ -16,12 +16,12 @@ export class TodolnikDB extends Dexie {
     try {
       // Use version 22 to match existing database version
       // If database already exists with a higher version, Dexie will handle it
-      (this as Dexie).version(24).stores({
+      (this as Dexie).version(25).stores({
         tasks: 'id, listId, dueDate', // Primary key 'id', and indexes for listId and dueDate
         lists: 'id, name',             // Primary key 'id', and index for name
         habits: 'id, userId, startDate', // Primary key 'id', indexes for userId and startDate
         syncQueue: 'id, timestamp, table, type', // Primary key 'id', indexes for timestamp, table, and type
-        listCollaborators: 'id, listId, userId, status',
+        listCollaborators: 'id, listId, userId, status, [listId+userId]',
         userProfiles: 'id, email'
       });
     } catch (error) {
@@ -194,6 +194,38 @@ export const getLocalListCollaborators = async (listId: string): Promise<ListCol
     return await db.table('listCollaborators').where('listId').equals(listId).toArray();
   } catch (error) {
     logger.error('Failed to get local list collaborators', error, 'db');
+    return [];
+  }
+};
+
+export const getLocalListCollaborator = async (
+  listId: string,
+  userId: string
+): Promise<ListCollaborator | undefined> => {
+  if (!isDbAvailable()) return undefined;
+  try {
+    return await db
+      .table('listCollaborators')
+      .where('[listId+userId]')
+      .equals([listId, userId])
+      .first();
+  } catch (error) {
+    logger.error('Failed to get local list collaborator', error, 'db');
+    return undefined;
+  }
+};
+
+export const getLocalUserInvites = async (userId: string): Promise<ListCollaborator[]> => {
+  if (!isDbAvailable()) return [];
+  try {
+    return await db
+      .table('listCollaborators')
+      .where('userId')
+      .equals(userId)
+      .filter((c) => c.status === 'pending')
+      .toArray();
+  } catch (error) {
+    logger.error('Failed to get local user invites', error, 'db');
     return [];
   }
 };

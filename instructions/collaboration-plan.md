@@ -620,6 +620,8 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 4. `getListCollaborators`, `getUserInvites`, `getListRole`.
 5. Офлайн режим: операции в `syncQueue` + optimistic UI.
 
+**Статус:** Этап 5 выполнен (хук + базовая офлайн‑очередь).
+
 ### Этап 6 — Интеграция в существующие хуки
 1. `useLists`: `ownerId`, `isShared`, collaborators.
 2. `useTasks`: проверки прав по роли.

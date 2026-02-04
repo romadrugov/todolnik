@@ -142,7 +142,7 @@ export interface Habit {
 export interface SyncOperation {
   id: string;
   type: 'insert' | 'update' | 'delete';
-  table: 'tasks' | 'lists' | 'habits' | 'ui_state';
+  table: 'tasks' | 'lists' | 'habits' | 'ui_state' | 'list_collaborators' | 'user_profiles';
   data: Record<string, unknown>; // Данные для синхронизации (task, list или ui_state)
   timestamp: number;
   retries: number;
