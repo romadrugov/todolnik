@@ -3,8 +3,25 @@
  * Handles data transformation and migration (e.g., image format migration)
  */
 
-import type { Task, List, User, SubTask, TaskImage, RepeatConfig, Habit } from '../../types';
-import type { SupabaseTaskRow, SupabaseListRow, SupabaseUiStateRow, SupabaseHabitRow } from '../types/supabaseTypes';
+import type {
+  Task,
+  List,
+  User,
+  SubTask,
+  TaskImage,
+  RepeatConfig,
+  Habit,
+  ListCollaborator,
+  UserProfile,
+} from '../../types';
+import type {
+  SupabaseTaskRow,
+  SupabaseListRow,
+  SupabaseUiStateRow,
+  SupabaseHabitRow,
+  SupabaseListCollaboratorRow,
+  SupabaseUserProfileRow,
+} from '../types/supabaseTypes';
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import { logger } from '../../utils/logger';
 
@@ -217,6 +234,33 @@ export const mapSupabaseListToAppList = (l: SupabaseListRow): List => ({
   textColor: l.text_color ?? l.textColor ?? 'text-gray-800',
   position: l.position ?? 0,
   userId: l.user_id ?? undefined,
+  ownerId: l.owner_id ?? undefined,
+});
+
+/**
+ * Convert Supabase list collaborator row to app ListCollaborator
+ */
+export const mapSupabaseCollaboratorToApp = (
+  c: SupabaseListCollaboratorRow
+): ListCollaborator => ({
+  id: c.id,
+  listId: c.list_id,
+  userId: c.user_id,
+  role: c.role,
+  invitedBy: c.invited_by,
+  status: c.status,
+  createdAt: c.created_at,
+  updatedAt: c.updated_at,
+});
+
+/**
+ * Convert Supabase user profile row to app UserProfile
+ */
+export const mapSupabaseProfileToApp = (p: SupabaseUserProfileRow): UserProfile => ({
+  id: p.id,
+  email: p.email,
+  fullName: p.full_name ?? null,
+  avatarUrl: p.avatar_url ?? null,
 });
 
 /**

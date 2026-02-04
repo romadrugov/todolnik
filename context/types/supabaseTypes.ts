@@ -39,6 +39,33 @@ export interface SupabaseListRow {
   textColor?: string | null; // For backward compatibility
   position?: number | null;
   user_id?: string | null;
+  owner_id?: string | null;
+}
+
+/**
+ * List collaborator row from Supabase list_collaborators table
+ */
+export interface SupabaseListCollaboratorRow {
+  id: string;
+  list_id: string;
+  user_id: string;
+  role: 'view' | 'admin' | 'edit';
+  invited_by: string;
+  status: 'pending' | 'accepted' | 'declined';
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * User profile row from Supabase user_profiles table
+ */
+export interface SupabaseUserProfileRow {
+  id: string;
+  email: string;
+  full_name?: string | null;
+  avatar_url?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 /**

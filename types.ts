@@ -66,6 +66,9 @@ export interface List {
   textColor: string; // e.g. 'text-purple-800'
   position: number; // Used for sorting
   userId?: string;
+  ownerId?: string;
+  isShared?: boolean;
+  collaborators?: ListCollaborator[];
 }
 
 export type View = 'tasks' | 'lists' | 'habits' | 'addTask' | 'addHabit' | 'profile' | 'listDetail' | 'login' | 'habitStats' | 'landing';
@@ -78,6 +81,30 @@ export interface User {
   name: string;
   email: string;
   picture: string; // URL to profile picture
+}
+
+export type ListRole = 'view' | 'admin' | 'edit';
+export type InviteStatus = 'pending' | 'accepted' | 'declined';
+
+export interface ListCollaborator {
+  id: string;
+  listId: string;
+  userId: string;
+  role: ListRole;
+  invitedBy: string;
+  status: InviteStatus;
+  createdAt: string;
+  updatedAt: string;
+  userName?: string;
+  userEmail?: string;
+  userPicture?: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName?: string | null;
+  avatarUrl?: string | null;
 }
 
 export type HabitType = 'do' | 'avoid'; // 'do' = делаю, 'avoid' = избегаю

@@ -535,11 +535,15 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 5. ✅ Создать `user_profiles` таблицу и синхронизацию профиля
 6. ✅ Добавить серверный эндпоинт для инвайтов (Edge Function / RPC)
 
+**Статус:** Этап 1 выполнен (таблицы, RLS, owner_id, политики).
+
 ### Этап 2: Хук и логика (2-3 дня)
 5. ✅ Создать `useListCollaboration` хук
 6. ✅ Добавить проверки прав в `useTasks` и `useLists`
 7. ✅ Обновить `useDataLoading` для загрузки участников и приглашений
 8. ✅ Обновить `useRealtime` для подписок на `list_collaborators`
+
+**Статус:** Этап 2 (Edge Function `invite_to_list`) реализован и задеплоен.
 
 ### Этап 3: UI компоненты (2-3 дня)
 9. ✅ Создать `ListCollaborationScreen`
@@ -566,6 +570,82 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 19. ✅ Финальное тестирование
 
 **Общее время:** ~8-13 дней разработки
+
+---
+
+## 12. Детальный технический план (для реализации агентами)
+
+Ниже — расширенный, шаг‑за‑шагом план с техническими задачами.
+
+### Этап 0 — Подготовка
+1. Актуализировать схему Supabase и определить формат ролей (`view/admin/edit`).
+2. Проверить текущую Local‑First архитектуру и точки загрузки данных (useDataLoading, useSync).
+3. Зафиксировать правила владения списком: `owner_id` — источник истины.
+
+### Этап 1 — БД и безопасность
+1. Создать таблицу `user_profiles` + RLS на чтение.
+2. Создать таблицу `list_collaborators` + индексы + RLS.
+3. Добавить `owner_id` в `lists` и миграцию существующих данных.
+4. Проверить/обновить RLS политики для `lists` и `tasks`.
+5. Добавить миграции в `supabase/migrations/`.
+
+### Этап 2 — Серверная логика инвайтов
+1. Создать Edge Function / RPC `invite_to_list`.
+2. Валидации:
+   - список существует
+   - инициатор является владельцем
+   - пользователь найден по email в `user_profiles`
+   - не существует активного `pending` инвайта
+3. Создать запись `list_collaborators` со статусом `pending`.
+4. Возвращать ошибки `not_found`, `not_owner`, `already_invited`.
+
+### Этап 3 — Типы и маппинг
+1. Добавить `UserProfile`, `ListCollaborator` в `types.ts`.
+2. Добавить `SupabaseUserProfileRow`, `SupabaseListCollaboratorRow` в `context/types/supabaseTypes.ts`.
+3. Обновить `mapperService` для трансформаций.
+
+**Статус:** Этап 3 выполнен (типы + мапперы).
+
+### Этап 4 — Local‑DB (Dexie)
+1. Обновить `db.ts` (version bump).
+2. Добавить таблицы `listCollaborators` и `userProfiles`.
+3. Добавить функции чтения/записи локальных профилей и участников.
+
+### Этап 5 — Хук `useListCollaboration`
+1. `inviteUser(email, role)` → вызов серверного эндпоинта.
+2. `acceptInvite(inviteId)` / `declineInvite(inviteId)` → обновление статуса.
+3. `updateCollaboratorRole`, `removeCollaborator` → только owner.
+4. `getListCollaborators`, `getUserInvites`, `getListRole`.
+5. Офлайн режим: операции в `syncQueue` + optimistic UI.
+
+### Этап 6 — Интеграция в существующие хуки
+1. `useLists`: `ownerId`, `isShared`, collaborators.
+2. `useTasks`: проверки прав по роли.
+3. `useDataLoading`: загрузка shared‑lists, invites, userProfiles.
+4. `useRealtime`: подписка на `list_collaborators` (+ optional `user_profiles`).
+
+### Этап 7 — UI
+1. Экран `ListCollaborationScreen`.
+2. `InviteUserDialog`.
+3. `CollaboratorList`.
+4. `InvitesList` (в Profile или отдельный экран).
+5. Индикация shared‑листов (badge, count, icon).
+6. Ограничения UI по роли.
+
+### Этап 8 — Offline и конфликты
+1. Проверка сценариев invite/accept/decline офлайн.
+2. Мердж конфликтов по timestamp (last‑write).
+3. Убедиться, что shared‑lists кэшируются как собственные.
+
+### Этап 9 — Полировка и UX
+1. Сообщения ошибок (not_found, no_permission, already_invited).
+2. Уведомления о новых инвайтах (badge/realtime).
+3. Улучшенные состояния загрузки.
+
+### Этап 10 — Тесты и документация
+1. Тесты `useListCollaboration`.
+2. Smoke‑tests ролей и RLS.
+3. Обновить `instructions/*` и `docs/*`.
 
 ---
 
