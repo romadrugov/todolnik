@@ -61,7 +61,38 @@ ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES auth.users(id) ON DELETE CASCA
 UPDATE lists SET owner_id = user_id WHERE owner_id IS NULL;
 ```
 
-### 1.3. Row Level Security (RLS) политики
+**Правило владения (важно):**
+- `owner_id` — основной источник прав и идентичности владельца.
+- `user_id` остаётся для совместимости, но в логике доступа приоритет у `owner_id`.
+- При конфликте (редкий кейс) считаем владельцем `owner_id`.
+
+### 1.3. Публичные профили пользователей (обязательно для инвайтов)
+
+Чтобы безопасно находить пользователей по email, нужна отдельная таблица публичных профилей.
+Клиент не должен искать пользователей напрямую в `auth.users`.
+
+```sql
+CREATE TABLE IF NOT EXISTS public.user_profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT UNIQUE NOT NULL,
+  full_name TEXT,
+  avatar_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Простейшие RLS политики: пользователи видят профили всех (или можно ограничить до collaborators)
+ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Profiles are readable"
+  ON public.user_profiles FOR SELECT
+  USING (true);
+```
+
+**Синхронизация профилей:**  
+При регистрации/логине пользователь создаёт/обновляет запись в `user_profiles`.
+
+### 1.4. Row Level Security (RLS) политики
 
 #### Для таблицы `lists`:
 ```sql
@@ -192,6 +223,24 @@ CREATE POLICY "Users can update own invitations"
 
 ---
 
+## 1.5. Серверный эндпоинт для приглашений (Edge Function / RPC)
+
+Критично, чтобы приглашения создавались **на сервере**, а не напрямую с клиента.
+Причины: защита от спама, отсутствие доступа к `auth.users`, валидация прав.
+
+**Функция `invite_to_list` должна:**
+- Проверить, что инициатор — владелец списка
+- Найти пользователя по email в `user_profiles`
+- Создать запись `list_collaborators` со статусом `pending`
+- Возвращать понятные ошибки (`not_found`, `already_invited`, `not_owner`)
+
+Псевдосигнатура:
+```
+invite_to_list(list_id, email, role) -> { ok, error?, collaborator? }
+```
+
+---
+
 ## 2. Изменения в типах TypeScript
 
 ### 2.1. Новые типы в `types.ts`
@@ -261,6 +310,17 @@ export interface SupabaseListRow {
 }
 ```
 
+### 2.3. Типы профилей
+
+```typescript
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName?: string | null;
+  avatarUrl?: string | null;
+}
+```
+
 ---
 
 ## 3. Изменения в локальной БД (Dexie)
@@ -274,6 +334,7 @@ export interface SupabaseListRow {
   habits: 'id, userId, startDate',
   syncQueue: 'id, timestamp, table, type',
   listCollaborators: 'id, listId, userId, status', // Новая таблица
+  userProfiles: 'id, email', // Профили для локального отображения
 });
 ```
 
@@ -322,6 +383,7 @@ export const saveLocalListCollaborators = async (collaborators: ListCollaborator
 - `getListCollaborators(listId)` - получить список участников
 - `getUserInvites()` - получить входящие приглашения текущего пользователя
 - `getListRole(listId, userId)` - получить роль пользователя в списке (для проверки прав)
+ - `getProfileByEmail(email)` - поиск профиля (через серверную функцию, не напрямую)
 
 ### 4.2. Проверка прав доступа
 
@@ -359,6 +421,7 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 - При создании списка устанавливать `ownerId = userId`
 - При загрузке списков загружать также участников (или делать отдельный запрос)
 - При удалении списка каскадно удалять участников (через CASCADE в БД)
+ - Любые проверки прав — через `ownerId` как источник истины
 
 ### 5.2. `useTasks.ts`
 
@@ -373,6 +436,7 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 - При загрузке списков пользователя также загружать:
   - Списки, где пользователь является участником (`list_collaborators` с `status = 'accepted'`)
   - Входящие приглашения (`list_collaborators` с `status = 'pending'` и `user_id = currentUserId`)
+ - Подтягивать профили участников (по `user_profiles`) для UI
 
 ### 5.4. `useRealtime.ts`
 
@@ -380,6 +444,7 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
   - При добавлении/обновлении участника обновлять локальное состояние
   - При принятии приглашения загружать список и его задачи
   - При удалении участника удалять список из локального состояния (если текущий пользователь был удалён)
+ - Опционально подписка на `user_profiles` для обновлений имени/аватара
 
 ---
 
@@ -445,6 +510,8 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 - Оптимистичные обновления при приглашении/принятии
 - Синхронизация через очередь при офлайне
 - Realtime подписки для мгновенных обновлений
+ - **Shared‑lists должны храниться локально так же, как и собственные**
+ - При офлайне операции над shared‑lists кладутся в syncQueue, но проверяются на клиенте по роли
 
 ### 7.2. Проверка прав на клиенте и сервере
 
@@ -465,6 +532,8 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 2. ✅ Обновить типы TypeScript
 3. ✅ Обновить схему Dexie
 4. ✅ Создать mapper‑ы для `ListCollaborator`
+5. ✅ Создать `user_profiles` таблицу и синхронизацию профиля
+6. ✅ Добавить серверный эндпоинт для инвайтов (Edge Function / RPC)
 
 ### Этап 2: Хук и логика (2-3 дня)
 5. ✅ Создать `useListCollaboration` хук
@@ -510,8 +579,8 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 3. Если найден - создать запись в `list_collaborators` со статусом `pending`
 
 **Вариант реализации:**
-- Использовать Supabase Auth API для поиска пользователя по email (если доступно)
-- Или создать таблицу `user_profiles` с публичными данными пользователей (email, name, picture)
+- Использовать серверный эндпоинт (Edge Function / RPC)
+- Искать пользователя по email в `user_profiles`
 
 ### 9.2. Уведомления о приглашениях
 
@@ -530,6 +599,7 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 - Все проверки прав дублируются на сервере (RLS)
 - Email валидируется на клиенте и сервере
 - Защита от спама приглашений (rate limiting в будущем)
+- Инвайты создаются только на сервере
 
 ---
 
