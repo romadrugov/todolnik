@@ -1,5 +1,5 @@
 import Dexie, { Table } from 'dexie';
-import type { Task, List, Habit, SyncOperation } from './types';
+import type { Task, List, Habit, SyncOperation, ListCollaborator, UserProfile } from './types';
 import { logger } from './utils/logger';
 
 // We extend Dexie to get type-safety for our tables.
@@ -8,17 +8,21 @@ export class TodolnikDB extends Dexie {
   lists!: Table<List>;
   habits!: Table<Habit>;
   syncQueue!: Table<SyncOperation>;
+  listCollaborators!: Table<ListCollaborator>;
+  userProfiles!: Table<UserProfile>;
 
   constructor() {
     super('todolnikDB');
     try {
       // Use version 22 to match existing database version
       // If database already exists with a higher version, Dexie will handle it
-      (this as Dexie).version(23).stores({
+      (this as Dexie).version(24).stores({
         tasks: 'id, listId, dueDate', // Primary key 'id', and indexes for listId and dueDate
         lists: 'id, name',             // Primary key 'id', and index for name
         habits: 'id, userId, startDate', // Primary key 'id', indexes for userId and startDate
-        syncQueue: 'id, timestamp, table, type' // Primary key 'id', indexes for timestamp, table, and type
+        syncQueue: 'id, timestamp, table, type', // Primary key 'id', indexes for timestamp, table, and type
+        listCollaborators: 'id, listId, userId, status',
+        userProfiles: 'id, email'
       });
     } catch (error) {
       logger.error('Failed to initialize IndexedDB schema', error, 'db');
@@ -183,6 +187,74 @@ export const clearLocalHabits = async (): Promise<void> => {
   }
 };
 
+// --- LIST COLLABORATORS ---
+export const getLocalListCollaborators = async (listId: string): Promise<ListCollaborator[]> => {
+  if (!isDbAvailable()) return [];
+  try {
+    return await db.table('listCollaborators').where('listId').equals(listId).toArray();
+  } catch (error) {
+    logger.error('Failed to get local list collaborators', error, 'db');
+    return [];
+  }
+};
+
+export const saveLocalListCollaborators = async (collaborators: ListCollaborator[]): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.table('listCollaborators').bulkPut(collaborators);
+  } catch (error) {
+    logger.error('Failed to save local list collaborators', error, 'db');
+  }
+};
+
+export const clearLocalListCollaborators = async (): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.table('listCollaborators').clear();
+  } catch (error) {
+    logger.error('Failed to clear local list collaborators', error, 'db');
+  }
+};
+
+// --- USER PROFILES ---
+export const getLocalUserProfileById = async (userId: string): Promise<UserProfile | undefined> => {
+  if (!isDbAvailable()) return undefined;
+  try {
+    return await db.table('userProfiles').get(userId);
+  } catch (error) {
+    logger.error('Failed to get local user profile by id', error, 'db');
+    return undefined;
+  }
+};
+
+export const getLocalUserProfileByEmail = async (email: string): Promise<UserProfile | undefined> => {
+  if (!isDbAvailable()) return undefined;
+  try {
+    return await db.table('userProfiles').where('email').equals(email).first();
+  } catch (error) {
+    logger.error('Failed to get local user profile by email', error, 'db');
+    return undefined;
+  }
+};
+
+export const saveLocalUserProfiles = async (profiles: UserProfile[]): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.table('userProfiles').bulkPut(profiles);
+  } catch (error) {
+    logger.error('Failed to save local user profiles', error, 'db');
+  }
+};
+
+export const clearLocalUserProfiles = async (): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.table('userProfiles').clear();
+  } catch (error) {
+    logger.error('Failed to clear local user profiles', error, 'db');
+  }
+};
+
 // --- SYNC QUEUE ---
 export const addToSyncQueue = async (operation: Omit<SyncOperation, 'id' | 'timestamp' | 'retries'>): Promise<void> => {
   if (!isDbAvailable()) return;
@@ -264,6 +336,8 @@ export const clearLocalData = async (): Promise<void> => {
       clearLocalTasks(),
       clearLocalLists(),
       clearLocalHabits(),
+      clearLocalListCollaborators(),
+      clearLocalUserProfiles(),
       clearSyncQueue(),
     ]);
   } catch (error) {

@@ -611,6 +611,8 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 2. Добавить таблицы `listCollaborators` и `userProfiles`.
 3. Добавить функции чтения/записи локальных профилей и участников.
 
+**Статус:** Этап 4 выполнен (Dexie схема + функции).
+
 ### Этап 5 — Хук `useListCollaboration`
 1. `inviteUser(email, role)` → вызов серверного эндпоинта.
 2. `acceptInvite(inviteId)` / `declineInvite(inviteId)` → обновление статуса.
