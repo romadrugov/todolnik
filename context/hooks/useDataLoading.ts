@@ -97,17 +97,48 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       return { data: null, error: { message: 'All retries exhausted' } };
     };
 
-    // Load lists (without text_color, as column may not exist in DB)
-    // textColor will be set to default in mapSupabaseListToAppList if missing
+    // Load lists (own + shared)
     const listsPromise = (async () => {
       try {
         const result = await executeQueryWithRetry(
           async () => {
-            const queryResult = await supabase
+            const ownLists = await supabase
               .from('lists')
               .select('id, name, color, position, user_id, owner_id')
+              .or(`owner_id.eq.${userId},user_id.eq.${userId}`)
               .order('position', { ascending: true });
-            return queryResult;
+
+            if (ownLists.error) {
+              return ownLists;
+            }
+
+            const { data: collabRows, error: collabError } = await supabase
+              .from('list_collaborators')
+              .select('list_id')
+              .eq('user_id', userId)
+              .eq('status', 'accepted');
+
+            if (collabError || !collabRows || collabRows.length === 0) {
+              return ownLists;
+            }
+
+            const collabListIds = Array.from(new Set(collabRows.map((r: { list_id: string }) => r.list_id)));
+            const sharedLists = await supabase
+              .from('lists')
+              .select('id, name, color, position, user_id, owner_id')
+              .in('id', collabListIds);
+
+            if (sharedLists.error) {
+              return ownLists;
+            }
+
+            const merged = [
+              ...(ownLists.data || []),
+              ...(sharedLists.data || []),
+            ];
+            // De-dupe by id
+            const deduped = Array.from(new Map(merged.map((l: SupabaseListRow) => [l.id, l])).values());
+            return { data: deduped, error: null };
           },
           'loadUserData: Lists query',
           2,
@@ -117,26 +148,6 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
         return result;
       } catch (err) {
         logger.error('Error loading lists', err, 'useDataLoading');
-        return { data: null, error: { message: err instanceof Error ? err.message : 'Unknown error' } };
-      }
-    })();
-
-    // Query tasks with reminder (if column exists)
-    const tasksPromise = (async () => {
-      try {
-        const result = await executeQueryWithRetry(
-          async () => {
-            // Use select('*') to get all columns, including images if it exists
-            const queryResult = await supabase.from('tasks').select('*').order('position', { ascending: true });
-            return queryResult;
-          },
-          'loadUserData: Tasks query',
-          2,
-          10000 // Increased to 10 seconds
-        );
-        return result;
-      } catch (err) {
-        logger.error('Error loading tasks', err, 'useDataLoading');
         return { data: null, error: { message: err instanceof Error ? err.message : 'Unknown error' } };
       }
     })();
@@ -176,12 +187,11 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
     let tasksResult: { data: SupabaseTaskRow[] | null; error: { message: string } | null } | null = null;
     let habitsResult: { data: SupabaseHabitRow[] | null; error: { message: string } | null } | null = null;
     try {
-      [listsResult, tasksResult, habitsResult] = await Promise.race([
-        Promise.all([listsPromise, tasksPromise, habitsPromise]),
+      [listsResult, habitsResult] = await Promise.race([
+        Promise.all([listsPromise, habitsPromise]),
         dataTimeout,
       ]) as [
         { data: SupabaseListRow[] | null; error: { message: string } | null },
-        { data: SupabaseTaskRow[] | null; error: { message: string } | null },
         { data: SupabaseHabitRow[] | null; error: { message: string } | null }
       ];
     } catch (timeoutError) {
@@ -198,12 +208,25 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
         listsResult = { error: { message: 'Request timeout' }, data: [] };
       }
 
-      try {
-        tasksResult = await Promise.race([tasksPromise, singleRequestTimeout]);
-      } catch (e) {
-        logger.error('loadUserData: Tasks request failed', e, 'useDataLoading');
-        tasksResult = { error: { message: 'Request timeout' }, data: [] };
+    }
+
+    // Fetch tasks AFTER lists so we can scope by list_id
+    try {
+      const listIds = (listsResult?.data || []).map((l) => l.id);
+      if (listIds.length > 0) {
+        const tasksQuery = await executeQueryWithRetry(
+          async () => supabase.from('tasks').select('*').in('list_id', listIds).order('position', { ascending: true }),
+          'loadUserData: Tasks query',
+          2,
+          10000
+        );
+        tasksResult = tasksQuery as { data: SupabaseTaskRow[] | null; error: { message: string } | null };
+      } else {
+        tasksResult = { data: [], error: null };
       }
+    } catch (err) {
+      logger.error('Error loading tasks', err, 'useDataLoading');
+      tasksResult = { data: null, error: { message: err instanceof Error ? err.message : 'Unknown error' } };
     }
 
     // Check errors, but don't return empty data immediately - try to fix first
@@ -372,7 +395,10 @@ export const carryOverTasks = async (
   }
 
   try {
-    const { data: serverTasks, error } = await supabase.from('tasks').select('*');
+    const listIds = lists.map((l) => l.id);
+    const { data: serverTasks, error } = listIds.length > 0
+      ? await supabase.from('tasks').select('*').in('list_id', listIds)
+      : { data: [], error: null };
 
     if (error || !serverTasks) {
       return;

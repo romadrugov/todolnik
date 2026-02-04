@@ -39,24 +39,96 @@ interface UseListCollaborationReturn {
   getProfileByEmail: (email: string) => Promise<UserProfile | null>;
 }
 
+const getFunctionsBaseUrl = (): string | null => {
+  const url = (import.meta as { env?: { VITE_SUPABASE_URL?: string } }).env?.VITE_SUPABASE_URL;
+  if (!url) return null;
+  return url.replace('.supabase.co', '.functions.supabase.co');
+};
+
 export const useListCollaboration = ({
   isOnline,
   userRef,
   updateLastSyncSuccessAt,
 }: UseListCollaborationParams): UseListCollaborationReturn => {
+  const getFunctionErrorMessage = async (error: unknown, fallback: string) => {
+    const anyErr = error as {
+      message?: string;
+      context?: { body?: unknown; response?: { text?: () => Promise<string> } };
+    } | undefined;
+    const base = anyErr?.message || fallback;
+
+    const body = anyErr?.context?.body;
+    if (typeof body === 'string') {
+      try {
+        const parsed = JSON.parse(body) as { error?: string; message?: string };
+        return parsed?.message || parsed?.error || base;
+      } catch {
+        return `${base}: ${body}`;
+      }
+    }
+
+    const responseText = await anyErr?.context?.response?.text?.().catch(() => null);
+    if (responseText) {
+      try {
+        const parsed = JSON.parse(responseText) as { error?: string; message?: string };
+        return parsed?.message || parsed?.error || base;
+      } catch {
+        return `${base}: ${responseText}`;
+      }
+    }
+
+    return base;
+  };
+
   const inviteUser = useCallback(
     async (listId: string, email: string, role: ListRole): Promise<ListCollaborator> => {
       if (!isOnline) {
         throw new Error('Offline: invites require network');
       }
 
-      const { data, error } = await supabase.functions.invoke('invite_to_list', {
+      let data: { collaborator?: SupabaseListCollaboratorRow } | null = null;
+      let error: unknown | null = null;
+
+      const invokeResult = await supabase.functions.invoke('invite_to_list', {
         body: { list_id: listId, email, role },
       });
+      data = invokeResult.data as { collaborator?: SupabaseListCollaboratorRow } | null;
+      error = invokeResult.error ?? null;
+
+      // Fallback to direct functions URL if proxy returns 404
+      if (error && (error as { message?: string }).message?.includes('404')) {
+        try {
+          const functionsBase = getFunctionsBaseUrl();
+          if (!functionsBase) {
+            throw new Error('Missing functions base URL');
+          }
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData.session?.access_token;
+          if (!token) throw new Error('Missing auth token');
+          const anonKey = (import.meta as { env?: { VITE_SUPABASE_ANON_KEY?: string } }).env?.VITE_SUPABASE_ANON_KEY;
+          const res = await fetch(`${functionsBase}/invite_to_list`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+              ...(anonKey ? { apikey: anonKey } : {}),
+            },
+            body: JSON.stringify({ list_id: listId, email, role }),
+          });
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(text || `HTTP ${res.status}`);
+          }
+          data = (await res.json()) as { collaborator?: SupabaseListCollaboratorRow };
+          error = null;
+        } catch (fallbackError) {
+          error = fallbackError;
+        }
+      }
 
       if (error) {
         logger.error('inviteUser failed', error, 'useListCollaboration');
-        throw new Error(error.message || 'Failed to invite user');
+        throw new Error(await getFunctionErrorMessage(error, 'Failed to invite user'));
       }
 
       const collaborator = mapSupabaseCollaboratorToApp(data.collaborator as SupabaseListCollaboratorRow);

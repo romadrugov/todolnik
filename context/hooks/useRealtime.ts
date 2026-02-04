@@ -118,6 +118,7 @@ export const useRealtime = ({
             event: '*',
             schema: 'public',
             table: 'tasks',
+            filter: `user_id=eq.${userId}`,
           },
           (payload) => {
             // Update timestamp of last event
@@ -262,6 +263,7 @@ export const useRealtime = ({
             event: '*',
             schema: 'public',
             table: 'lists',
+            filter: `user_id=eq.${userId}`,
           },
           (payload) => {
             // Update timestamp of last event
