@@ -5,6 +5,7 @@ import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
 import { logger } from '../utils/logger';
 import { toLocalISOString } from '../utils/dateUtils';
 import AvatarCropModal from '../components/AvatarCropModal';
+import type { ListCollaborator } from '../types';
 
 interface ProfileScreenProps {
   onBack: () => void;
@@ -22,7 +23,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
     uploadAvatar, 
     isLoggingOut,
     tasks,
-    habits 
+    habits,
+    getUserInvites,
+    acceptInvite,
+    declineInvite,
   } = useStore();
 
     const LoggedInView = () => {
@@ -33,6 +37,9 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
     const [isDefaultListSelectorOpen, setIsDefaultListSelectorOpen] = useState(false);
     const [isThemeSelectorOpen, setIsThemeSelectorOpen] = useState(false);
     const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+    const [invites, setInvites] = useState<ListCollaborator[]>([]);
+    const [invitesLoading, setInvitesLoading] = useState(false);
+    const [invitesError, setInvitesError] = useState<string | null>(null);
         
     const avatarInputRef = useRef<HTMLInputElement>(null);
     const defaultListSelectorRef = useRef<HTMLDivElement>(null);
@@ -103,6 +110,24 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [isDefaultListSelectorOpen, isThemeSelectorOpen]);
+
+    useEffect(() => {
+        const loadInvites = async () => {
+            setInvitesLoading(true);
+            setInvitesError(null);
+            try {
+                const data = await getUserInvites();
+                setInvites(data);
+            } catch (err: any) {
+                setInvitesError(err?.message || 'Failed to load invites');
+            } finally {
+                setInvitesLoading(false);
+            }
+        };
+        if (user) {
+            loadInvites();
+        }
+    }, [user, getUserInvites]);
 
     useEffect(() => {
         const themeColorMeta = document.querySelector('meta[name="theme-color"]');
@@ -413,6 +438,61 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
                         <div className="text-label-small text-on-surface-variant-light/60 dark:text-on-surface-variant-dark/60 mt-1">
                             {stats.habitsCompletedToday} done today
                         </div>
+                    </div>
+                </div>
+
+                {/* Invites Section */}
+                <div className="space-y-3">
+                    <h3 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark px-2">Invites</h3>
+                    <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-3xl p-4 shadow-sm space-y-3">
+                        {invitesLoading && (
+                            <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                                Loading invites...
+                            </div>
+                        )}
+                        {!invitesLoading && invitesError && (
+                            <div className="text-body-small text-error-light dark:text-error-dark">{invitesError}</div>
+                        )}
+                        {!invitesLoading && !invitesError && invites.length === 0 && (
+                            <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                                No pending invites.
+                            </div>
+                        )}
+                        {!invitesLoading && !invitesError && invites.map((invite) => {
+                            const listName = lists.find((l) => l.id === invite.listId)?.name;
+                            return (
+                                <div key={invite.id} className="flex items-center justify-between p-3 rounded-2xl bg-surface-light dark:bg-surface-dark border border-outline-light/10 dark:border-outline-dark/10">
+                                    <div className="flex flex-col">
+                                        <span className="text-body-medium text-on-surface-light dark:text-on-surface-dark">
+                                            {listName || `List ${invite.listId.slice(0, 6)}…`}
+                                        </span>
+                                        <span className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                                            Role: {invite.role}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={async () => {
+                                                await acceptInvite(invite.id);
+                                                setInvites((prev) => prev.filter((i) => i.id !== invite.id));
+                                            }}
+                                            className="px-3 py-1.5 rounded-full bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark text-body-small"
+                                        >
+                                            Accept
+                                        </button>
+                                        <button
+                                            onClick={async () => {
+                                                await declineInvite(invite.id);
+                                                setInvites((prev) => prev.filter((i) => i.id !== invite.id));
+                                            }}
+                                            className="px-3 py-1.5 rounded-full bg-surface-variant-light dark:bg-surface-variant-dark text-on-surface-light dark:text-on-surface-dark text-body-small"
+                                        >
+                                            Decline
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
                 </div>
 

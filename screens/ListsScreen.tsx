@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useStore } from '../context/AppContext';
-import type { List } from '../types';
+import type { List, ListCollaborator, ListRole } from '../types';
 import { migrateOldColorFormat, listColorOptions } from '../utils/listColors';
 import { getScrollPosition } from '../utils/scrollPosition';
 
@@ -9,9 +9,11 @@ const EditListDialog: React.FC<{
     onClose: () => void;
     onSave: (name: string, color: string, textColor: string) => void;
     onDelete: () => void;
+    onManageCollaborators: () => void;
     list: List | null;
     taskCount: number;
-}> = ({ isOpen, onClose, onSave, onDelete, list, taskCount }) => {
+    isOwner: boolean;
+}> = ({ isOpen, onClose, onSave, onDelete, onManageCollaborators, list, taskCount, isOwner }) => {
     const [listName, setListName] = useState('');
     const [selectedColor, setSelectedColor] = useState(listColorOptions[0]);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -128,15 +130,28 @@ const EditListDialog: React.FC<{
                     <>
                         {/* Actions */}
                         <div className="flex justify-between items-center pt-2">
-                            <button
-                                onClick={handleDeleteClick}
-                                className="p-2 rounded-full bg-error-container-light dark:bg-error-container-dark text-error-light dark:text-error-dark hover:opacity-90 transition-opacity"
-                                aria-label="Delete list"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={onManageCollaborators}
+                                    className="p-2 rounded-full bg-surface-variant-light dark:bg-surface-variant-dark text-on-surface-variant-light dark:text-on-surface-variant-dark hover:opacity-90 transition-opacity"
+                                    aria-label="Manage collaborators"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M18 9a3 3 0 11-6 0 3 3 0 016 0zM6 9a3 3 0 11-6 0 3 3 0 016 0zM3 20a4 4 0 018 0m6 0a4 4 0 00-6-3.465" />
+                                    </svg>
+                                </button>
+                                {isOwner && (
+                                    <button
+                                        onClick={handleDeleteClick}
+                                        className="p-2 rounded-full bg-error-container-light dark:bg-error-container-dark text-error-light dark:text-error-dark hover:opacity-90 transition-opacity"
+                                        aria-label="Delete list"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                )}
+                            </div>
                             <div className="flex space-x-3">
                                 <button 
                                     onClick={onClose} 
@@ -340,10 +355,22 @@ interface ListsScreenProps {
 }
 
 const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack }) => {
-    const { lists, tasks, addList, updateList, deleteList } = useStore();
+    const {
+        lists,
+        tasks,
+        addList,
+        updateList,
+        deleteList,
+        user,
+        getListCollaborators,
+        inviteUser,
+        updateCollaboratorRole,
+        removeCollaborator,
+    } = useStore();
     const [listToEdit, setListToEdit] = useState<List | null>(null);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+    const [isCollabDialogOpen, setIsCollabDialogOpen] = useState(false);
 
     const sortedLists = [...lists].sort((a, b) => a.position - b.position);
 
@@ -352,21 +379,32 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack }) => {
         setIsEditDialogOpen(true);
     };
 
-    const handleSaveList = (name: string, color: string, textColor: string) => {
+    const handleSaveList = async (name: string, color: string, textColor: string) => {
         if (listToEdit) {
-            updateList({ ...listToEdit, name, color, textColor });
+            try {
+                await updateList({ ...listToEdit, name, color, textColor });
+            } catch (error) {
+                alert((error as Error)?.message || 'Failed to update list');
+            }
         }
         setIsEditDialogOpen(false);
         setListToEdit(null);
     };
 
-    const handleDeleteList = () => {
+    const handleDeleteList = async () => {
         if (listToEdit) {
-            deleteList(listToEdit.id);
+            try {
+                await deleteList(listToEdit.id);
+            } catch (error) {
+                alert((error as Error)?.message || 'Failed to delete list');
+            }
         }
         setIsEditDialogOpen(false);
         setListToEdit(null);
     };
+
+    const isOwner = (list: List | null) =>
+        !!list && !!user?.id && (list.ownerId === user.id || list.userId === user.id);
     
     const handleConfirmAdd = (name: string, color: string, textColor: string) => {
         addList({ name, color, textColor });
@@ -488,6 +526,7 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack }) => {
                         const migratedColors = migrateOldColorFormat(list.color, list.textColor);
                         const displayColor = migratedColors.color;
                         const displayTextColor = migratedColors.textColor;
+                        const shared = user?.id ? (list.ownerId ? list.ownerId !== user.id : list.userId !== user.id) : false;
                         
                         return (
                         <div 
@@ -498,6 +537,11 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack }) => {
                            <div className="relative flex-grow flex items-baseline pr-2">
                                 <span className={`font-bold text-title-medium ${displayTextColor}`}>{list.name}</span>
                                 <span className={`ml-2 text-sm font-normal ${displayTextColor} opacity-70`}>({getTaskCountForList(list.id)})</span>
+                                {shared && (
+                                    <span className={`ml-2 text-xs font-medium px-2 py-0.5 rounded-full ${displayTextColor} opacity-80 border border-current/30`}>
+                                        Shared
+                                    </span>
+                                )}
                            </div>
                             <div className="relative flex items-center">
                                 <button 
@@ -572,9 +616,180 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack }) => {
                 onClose={handleDialogClose}
                 onSave={handleSaveList}
                 onDelete={handleDeleteList}
+                onManageCollaborators={() => setIsCollabDialogOpen(true)}
                 list={listToEdit}
                 taskCount={listToEdit ? getTaskCountForList(listToEdit.id) : 0}
+                isOwner={isOwner(listToEdit)}
             />
+            <ListCollaborationDialog
+                isOpen={isCollabDialogOpen}
+                list={listToEdit}
+                onClose={() => setIsCollabDialogOpen(false)}
+                isOwner={isOwner(listToEdit)}
+                loadCollaborators={getListCollaborators}
+                inviteUser={inviteUser}
+                updateRole={updateCollaboratorRole}
+                removeCollaborator={removeCollaborator}
+            />
+        </div>
+    );
+};
+
+const ListCollaborationDialog: React.FC<{
+    isOpen: boolean;
+    onClose: () => void;
+    list: List | null;
+    isOwner: boolean;
+    loadCollaborators: (listId: string) => Promise<ListCollaborator[]>;
+    inviteUser: (listId: string, email: string, role: ListRole) => Promise<ListCollaborator>;
+    updateRole: (listId: string, userId: string, newRole: ListRole) => Promise<void>;
+    removeCollaborator: (listId: string, userId: string) => Promise<void>;
+}> = ({ isOpen, onClose, list, isOwner, loadCollaborators, inviteUser, updateRole, removeCollaborator }) => {
+    const [email, setEmail] = useState('');
+    const [role, setRole] = useState<ListRole>('view');
+    const [items, setItems] = useState<ListCollaborator[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!isOpen || !list) return;
+        setIsLoading(true);
+        setError(null);
+        loadCollaborators(list.id)
+            .then(setItems)
+            .catch((err) => setError(err?.message || 'Failed to load collaborators'))
+            .finally(() => setIsLoading(false));
+    }, [isOpen, list, loadCollaborators]);
+
+    if (!isOpen || !list) return null;
+
+    const handleInvite = async () => {
+        if (!email.trim()) return;
+        setIsLoading(true);
+        setError(null);
+        try {
+            const invited = await inviteUser(list.id, email.trim(), role);
+            setItems((prev) => {
+                if (prev.some((c) => c.id === invited.id)) return prev;
+                return [...prev, invited];
+            });
+            setEmail('');
+        } catch (err: any) {
+            setError(err?.message || 'Failed to invite user');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleRoleChange = async (userId: string, newRole: ListRole) => {
+        try {
+            await updateRole(list.id, userId, newRole);
+            setItems((prev) => prev.map((c) => (c.userId === userId ? { ...c, role: newRole } : c)));
+        } catch (err: any) {
+            setError(err?.message || 'Failed to update role');
+        }
+    };
+
+    const handleRemove = async (userId: string) => {
+        try {
+            await removeCollaborator(list.id, userId);
+            setItems((prev) => prev.filter((c) => c.userId !== userId));
+        } catch (err: any) {
+            setError(err?.message || 'Failed to remove collaborator');
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300 ease-in-out">
+            <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-md w-full space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Collaborators</h2>
+                    <button onClick={onClose} className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                {isOwner && (
+                    <div className="space-y-3">
+                        <div className="text-title-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                            Invite by email
+                        </div>
+                        <div className="flex gap-2">
+                            <input
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                placeholder="email@example.com"
+                                className="flex-1 px-3 py-2 rounded-xl bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-light dark:text-on-surface-dark outline-none"
+                            />
+                            <select
+                                value={role}
+                                onChange={(e) => setRole(e.target.value as ListRole)}
+                                className="px-3 py-2 rounded-xl bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-light dark:text-on-surface-dark outline-none"
+                            >
+                                <option value="view">view</option>
+                                <option value="admin">admin</option>
+                                <option value="edit">edit</option>
+                            </select>
+                        </div>
+                        <button
+                            onClick={handleInvite}
+                            className="w-full px-4 py-2 rounded-xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium"
+                        >
+                            Invite
+                        </button>
+                    </div>
+                )}
+
+                {error && (
+                    <div className="text-body-small text-error-light dark:text-error-dark">{error}</div>
+                )}
+
+                <div className="space-y-2">
+                    {isLoading && <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">Loading...</div>}
+                    {!isLoading && items.length === 0 && (
+                        <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                            No collaborators yet.
+                        </div>
+                    )}
+                    {!isLoading && items.map((c) => (
+                        <div key={c.id} className="flex items-center justify-between p-3 rounded-2xl bg-surface-container-low-light dark:bg-surface-container-low-dark">
+                            <div className="flex flex-col">
+                                <span className="text-body-medium text-on-surface-light dark:text-on-surface-dark">
+                                    {c.userEmail || c.userName || c.userId}
+                                </span>
+                                <span className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                                    {c.status}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {isOwner ? (
+                                    <select
+                                        value={c.role}
+                                        onChange={(e) => handleRoleChange(c.userId, e.target.value as ListRole)}
+                                        className="px-2 py-1 rounded-lg bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-light dark:text-on-surface-dark"
+                                    >
+                                        <option value="view">view</option>
+                                        <option value="admin">admin</option>
+                                        <option value="edit">edit</option>
+                                    </select>
+                                ) : (
+                                    <span className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">{c.role}</span>
+                                )}
+                                {isOwner && (
+                                    <button onClick={() => handleRemove(c.userId)} className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 };

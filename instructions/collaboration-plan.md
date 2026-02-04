@@ -638,6 +638,8 @@ const canDeleteTasks = (list: List, userId: string, collaborators: ListCollabora
 5. Индикация shared‑листов (badge, count, icon).
 6. Ограничения UI по роли.
 
+**Статус:** Этап 7 выполнен (минимальный UI: модалка для коллаборации + инвайты в профиле + shared badge).
+
 ### Этап 8 — Offline и конфликты
 1. Проверка сценариев invite/accept/decline офлайн.
 2. Мердж конфликтов по timestamp (last‑write).
