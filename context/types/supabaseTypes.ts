@@ -1,0 +1,84 @@
+/**
+ * Supabase data types (snake_case format from database)
+ * These types represent the data structure as it comes from Supabase tables
+ */
+
+/**
+ * Task row from Supabase tasks table
+ * Uses snake_case naming convention (matches database schema)
+ */
+export interface SupabaseTaskRow {
+  id: string;
+  title: string;
+  details?: string | null;
+  list_id: string;
+  due_date: string;
+  completed_on?: string[] | null;
+  skipped_on?: string[] | null;
+  repeat?: unknown | null;
+  position?: number | null;
+  user_id?: string | null;
+  carry_over?: boolean | null;
+  subtasks?: unknown | null;
+  updated_at?: string | null;
+  updatedAt?: string | null; // For backward compatibility
+  reminder?: string | null;
+  urgency?: 'urgent' | 'medium' | 'low' | null;
+  images?: unknown; // Can be string, string[], or TaskImage[]
+}
+
+/**
+ * List row from Supabase lists table
+ * Uses snake_case naming convention (matches database schema)
+ */
+export interface SupabaseListRow {
+  id: string;
+  name: string;
+  color: string;
+  text_color?: string | null;
+  textColor?: string | null; // For backward compatibility
+  position?: number | null;
+  user_id?: string | null;
+}
+
+/**
+ * UI state row from Supabase ui_state table
+ * Uses snake_case naming convention (matches database schema)
+ */
+export interface SupabaseUiStateRow {
+  expanded_lists?: Record<string, boolean> | null;
+  hidden_completed_lists?: Record<string, boolean> | null;
+  hidden_subtasks?: Record<string, boolean> | null;
+  default_list_id?: string | null;
+}
+
+/**
+ * Habit row from Supabase habits table
+ * Uses snake_case naming convention (matches database schema)
+ */
+export interface SupabaseHabitRow {
+  id: string;
+  title: string;
+  details?: string | null;
+  type: 'do' | 'avoid';
+  start_date: string;
+  completed_on?: string[] | null;
+  approach?: 'yes_no' | 'goal' | null;
+  daily_count?: number | null;
+  unit?: string | null;
+  goal_type?: 'quantity' | 'time' | null;
+  goal_target?: number | null;
+  goal_unit?: string | null;
+  current_progress?: Record<string, number> | null;
+  color: string;
+  text_color: string;
+  challenge_mode: boolean;
+  challenge_days?: number | null;
+  reset_challenge_on_failure?: boolean | null;
+  current_streak?: number | null;
+  best_streak?: number | null;
+  position?: number | null;
+  user_id?: string | null;
+  updated_at?: string | null;
+  created_at?: string | null;
+}

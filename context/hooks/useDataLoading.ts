@@ -1,0 +1,471 @@
+/**
+ * Hook for data loading functions (user data, UI state, task carry-over)
+ * These functions handle loading data from Supabase with retry logic and error handling
+ */
+
+import { useCallback } from 'react';
+import { supabase } from '../../supabaseClient';
+import {
+  mapSupabaseTaskToAppTask,
+  mapSupabaseListToAppList,
+  mapSupabaseHabitToAppHabit,
+  mapSupabaseUiStateToAppState,
+  getDefaultListIdFromUiState,
+  ensureTaskDefaults,
+  mapAppTaskToSupabaseTask,
+} from '../services/mapperService';
+import type { SupabaseTaskRow, SupabaseListRow, SupabaseHabitRow } from '../types/supabaseTypes';
+import type { Task, List, Habit } from '../../types';
+import type { UiState } from '../types/uiStateTypes';
+import { defaultUiState } from '../types/uiStateTypes';
+import { toLocalISOString, doesDateMatchRepeatPattern } from '../../utils/dateUtils';
+import { logger } from '../../utils/logger';
+
+/**
+ * Load user lists, tasks, and habits from Supabase with retry logic and timeout handling
+ * Loads lists, tasks, and habits in parallel for better performance
+ * 
+ * @param userId - User ID to load data for
+ * @returns Promise with loaded lists, tasks, and habits
+ */
+export const loadUserData = async (userId: string): Promise<{ lists: List[]; tasks: Task[]; habits: Habit[] }> => {
+  try {
+    // Check if Supabase client is available
+    if (!supabase) {
+      logger.error('loadUserData: Supabase client is not available!', undefined, 'useDataLoading');
+      return { lists: [], tasks: [], habits: [] };
+    }
+
+    // Small delay to allow Supabase to process session
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    /**
+     * Execute query with retry and timeout
+     * @param queryFn - Function that returns a promise with query result
+     * @param queryName - Name for logging
+     * @param maxRetries - Maximum number of retry attempts (default: 2)
+     * @param timeoutMs - Timeout for each attempt in milliseconds (default: 10000)
+     */
+    const executeQueryWithRetry = async <T = unknown>(
+      queryFn: () => Promise<{ data: T | null; error: { message: string } | null }>,
+      queryName: string,
+      maxRetries: number = 2,
+      timeoutMs: number = 10000
+    ): Promise<{ data: T | null; error: { message: string } | null }> => {
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        let queryStartTime = Date.now(); // Declared outside try to be available in catch
+        try {
+          // Verify that query is actually created
+          let queryPromise: Promise<{ data: T | null; error: { message: string } | null }>;
+          try {
+            queryPromise = queryFn();
+            if (!queryPromise || typeof queryPromise.then !== 'function') {
+              throw new Error('Query function did not return a promise');
+            }
+          } catch (queryError: unknown) {
+            logger.error(`${queryName}: Query creation error`, queryError, 'useDataLoading');
+            throw queryError;
+          }
+
+          // Create timeout promise
+          const timeoutPromise = new Promise<never>((_, reject) => {
+            setTimeout(() => {
+              const elapsed = Date.now() - queryStartTime;
+              reject(new Error(`Query timeout after ${elapsed}ms`));
+            }, timeoutMs);
+          });
+
+          const result = await Promise.race([queryPromise, timeoutPromise]);
+          return result;
+        } catch (error: unknown) {
+          if (attempt === maxRetries) {
+            logger.error(`${queryName}: All retries exhausted`, undefined, 'useDataLoading');
+            const errorMessage = error instanceof Error ? error.message : 'Request failed after retries';
+            return { data: null, error: { message: errorMessage } };
+          }
+          // Exponential backoff: 500ms, 1000ms
+          await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+        }
+      }
+      return { data: null, error: { message: 'All retries exhausted' } };
+    };
+
+    // Load lists (without text_color, as column may not exist in DB)
+    // textColor will be set to default in mapSupabaseListToAppList if missing
+    const listsPromise = (async () => {
+      try {
+        const result = await executeQueryWithRetry(
+          async () => {
+            const queryResult = await supabase
+              .from('lists')
+              .select('id, name, color, position, user_id')
+              .eq('user_id', userId)
+              .order('position', { ascending: true });
+            return queryResult;
+          },
+          'loadUserData: Lists query',
+          2,
+          10000 // Increased to 10 seconds
+        );
+
+        return result;
+      } catch (err) {
+        logger.error('Error loading lists', err, 'useDataLoading');
+        return { data: null, error: { message: err instanceof Error ? err.message : 'Unknown error' } };
+      }
+    })();
+
+    // Query tasks with reminder (if column exists)
+    const tasksPromise = (async () => {
+      try {
+        const result = await executeQueryWithRetry(
+          async () => {
+            // Use select('*') to get all columns, including images if it exists
+            const queryResult = await supabase.from('tasks').select('*').eq('user_id', userId).order('position', { ascending: true });
+            return queryResult;
+          },
+          'loadUserData: Tasks query',
+          2,
+          10000 // Increased to 10 seconds
+        );
+        return result;
+      } catch (err) {
+        logger.error('Error loading tasks', err, 'useDataLoading');
+        return { data: null, error: { message: err instanceof Error ? err.message : 'Unknown error' } };
+      }
+    })();
+
+    // Query habits
+    const habitsPromise = (async () => {
+      try {
+        const result = await executeQueryWithRetry(
+          async () => {
+            const queryResult = await supabase.from('habits').select('*').eq('user_id', userId).order('position', { ascending: true });
+            return queryResult;
+          },
+          'loadUserData: Habits query',
+          2,
+          10000 // Increased to 10 seconds
+        );
+        return result;
+      } catch (err) {
+        logger.error('Error loading habits', err, 'useDataLoading');
+        return { data: null, error: { message: err instanceof Error ? err.message : 'Unknown error' } };
+      }
+    })();
+
+    // Load lists, tasks, and habits in parallel with timeout
+    const promiseAllStartTime = Date.now();
+
+    // Add timeout for Promise.all (increased to 30 seconds, as each attempt can take up to 10 sec)
+    const dataTimeout = new Promise<never>((_, reject) => {
+      setTimeout(() => {
+        const elapsed = Date.now() - promiseAllStartTime;
+        logger.error(`loadUserData: Data loading timeout after ${elapsed}ms`, undefined, 'useDataLoading');
+        reject(new Error(`Data loading timeout after ${elapsed}ms`));
+      }, 30000);
+    });
+
+    let listsResult: { data: SupabaseListRow[] | null; error: { message: string } | null } | null = null;
+    let tasksResult: { data: SupabaseTaskRow[] | null; error: { message: string } | null } | null = null;
+    let habitsResult: { data: SupabaseHabitRow[] | null; error: { message: string } | null } | null = null;
+    try {
+      [listsResult, tasksResult, habitsResult] = await Promise.race([
+        Promise.all([listsPromise, tasksPromise, habitsPromise]),
+        dataTimeout,
+      ]) as [
+        { data: SupabaseListRow[] | null; error: { message: string } | null },
+        { data: SupabaseTaskRow[] | null; error: { message: string } | null },
+        { data: SupabaseHabitRow[] | null; error: { message: string } | null }
+      ];
+    } catch (timeoutError) {
+      logger.error('loadUserData: Promise.all timeout or error', timeoutError, 'useDataLoading');
+
+      const singleRequestTimeout = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error('Single request timeout')), 12000); // Increased to 12 seconds
+      });
+
+      try {
+        listsResult = await Promise.race([listsPromise, singleRequestTimeout]);
+      } catch (e) {
+        logger.error('loadUserData: Lists request failed', e, 'useDataLoading');
+        listsResult = { error: { message: 'Request timeout' }, data: [] };
+      }
+
+      try {
+        tasksResult = await Promise.race([tasksPromise, singleRequestTimeout]);
+      } catch (e) {
+        logger.error('loadUserData: Tasks request failed', e, 'useDataLoading');
+        tasksResult = { error: { message: 'Request timeout' }, data: [] };
+      }
+    }
+
+    // Check errors, but don't return empty data immediately - try to fix first
+    if (listsResult && listsResult.error) {
+      logger.error('Error loading lists', listsResult.error, 'useDataLoading');
+      // Don't return empty data immediately - maybe there's data from tasksResult
+    }
+
+    if (tasksResult && tasksResult.error) {
+      logger.error('Error loading tasks', tasksResult.error, 'useDataLoading');
+      // If error is related to reminder, try without it
+      const errorMessage = tasksResult.error.message || '';
+      if (errorMessage.includes('42703') || errorMessage.includes('reminder') || errorMessage.includes('column')) {
+        try {
+          const tasksResultWithoutReminder = await Promise.race([
+            supabase.from('tasks').select('*').eq('user_id', userId).order('position', { ascending: true }),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Retry timeout')), 5000)),
+          ]);
+          if (tasksResultWithoutReminder.error) {
+            logger.error('Error loading tasks (without reminder)', tasksResultWithoutReminder.error, 'useDataLoading');
+          } else if (tasksResult) {
+            tasksResult.data = tasksResultWithoutReminder.data;
+            tasksResult.error = null;
+          }
+        } catch (retryError) {
+          logger.error('loadUserData: Retry failed', retryError, 'useDataLoading');
+        }
+      }
+    }
+
+    // Check if there's data, even if there were errors
+    const hasListsData = listsResult && listsResult.data && listsResult.data.length > 0;
+    const hasTasksData = tasksResult && tasksResult.data && tasksResult.data.length > 0;
+    const hasHabitsData = habitsResult && habitsResult.data && habitsResult.data.length > 0;
+
+    // If all requests failed with errors and no data, return empty data
+    if (listsResult && tasksResult && habitsResult && 
+        listsResult.error && tasksResult.error && habitsResult.error && 
+        !hasListsData && !hasTasksData && !hasHabitsData) {
+      logger.error('loadUserData: All requests failed with no data, returning empty', undefined, 'useDataLoading');
+      return { lists: [], tasks: [], habits: [] };
+    }
+
+    const loadedLists = (listsResult?.data || []).map(mapSupabaseListToAppList);
+    const loadedTasks = (tasksResult?.data || []).map(mapSupabaseTaskToAppTask).map(ensureTaskDefaults);
+    const loadedHabits = (habitsResult?.data || []).map(mapSupabaseHabitToAppHabit);
+
+    return { lists: loadedLists, tasks: loadedTasks, habits: loadedHabits };
+  } catch (error) {
+    logger.error('loadUserData EXCEPTION', error, 'useDataLoading');
+    // If timeout or network error, return empty arrays
+    // Application will use cache if available
+    if (error instanceof Error && error.message.includes('timeout')) {
+      // Timeout error - will use cache
+    }
+    return { lists: [], tasks: [], habits: [] };
+  }
+};
+
+/**
+ * Load UI state for user from Supabase
+ * 
+ * @param userId - User ID to load UI state for
+ * @returns Promise with UI state and default list ID
+ */
+export const loadUiStateForUser = async (userId: string): Promise<{ uiState: UiState; defaultListId: string | null }> => {
+  try {
+    const { data, error } = await supabase.from('ui_state').select('*').eq('user_id', userId).maybeSingle();
+    if (error && error.code !== 'PGRST116') {
+      logger.error('Error loading ui_state', error, 'useDataLoading');
+      return { uiState: defaultUiState, defaultListId: null };
+    }
+    if (!data) return { uiState: defaultUiState, defaultListId: null };
+    const uiState = mapSupabaseUiStateToAppState(data);
+    const defaultListId = getDefaultListIdFromUiState(data);
+    return { uiState, defaultListId };
+  } catch (error) {
+    logger.error('loadUiState EXCEPTION', error, 'useDataLoading');
+    return { uiState: defaultUiState, defaultListId: null };
+  }
+};
+
+/**
+ * Carry over incomplete tasks to today (runs once per day)
+ * Transfers tasks that were not completed on their due date to today
+ * 
+ * @param userId - User ID
+ * @param _isMounted - Function to check if component is still mounted (unused, kept for API compatibility)
+ * @param _updateTasks - Callback to update tasks state (unused, realtime will handle updates)
+ */
+export const carryOverTasks = async (
+  userId: string,
+  _isMounted: () => boolean,
+  _updateTasks: (updater: (prev: Task[]) => Task[]) => void
+): Promise<void> => {
+  const today = toLocalISOString(new Date());
+  const lastVisit = localStorage.getItem('lastVisitDate');
+
+  // IMPORTANT: Only perform carry-over if last visit was not today
+  // This prevents multiple carry-overs within the same day
+  if (lastVisit === today) {
+    return;
+  }
+
+  try {
+    const { data: serverTasks, error } = await supabase.from('tasks').select('*').eq('user_id', userId);
+
+    if (error || !serverTasks) {
+      return;
+    }
+
+    const allTasks = serverTasks.map(mapSupabaseTaskToAppTask);
+    const tasksToUpdate: Task[] = [];
+
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = toLocalISOString(yesterday);
+
+    for (const task of allTasks) {
+      if (task.carryOver === false) continue;
+
+      const wasCompletedOnDueDate = task.completedOn.includes(task.dueDate);
+      
+      // CRITICAL: Check if task was skipped on its dueDate
+      // If skipped, don't carry over (task was intentionally skipped for that date)
+      const wasSkippedOnDueDate = task.skippedOn && task.skippedOn.includes(task.dueDate);
+      if (wasSkippedOnDueDate) continue;
+
+      // IMPORTANT: Transfer task to today if:
+      // 1. Task is not repeating
+      // 2. Task dueDate is in the past (including yesterday)
+      // 3. Task was not completed on its dueDate
+      // This works every day, as we check task.dueDate < today
+      if (!task.repeat && task.dueDate < today && !wasCompletedOnDueDate) {
+        const updatedSubtasks = (task.subtasks || []).map((st) => {
+          if (st.carryOver === false) return st;
+
+          // IMPORTANT: If subtask doesn't have its own dueDate, it uses parent task's dueDate
+          // When parent task is transferred to today, subtask should also get dueDate = today
+          // to be displayed correctly on today's date
+          if (!st.dueDate) {
+            // Subtask uses parent task's dueDate
+            // Check if subtask was completed on old parent task's dueDate
+            const wasSubtaskCompletedOnOldDueDate = st.completedOn.includes(task.dueDate);
+            if (!wasSubtaskCompletedOnOldDueDate) {
+              // Subtask was not completed, transfer it to today
+              return { ...st, dueDate: today };
+            }
+            // If subtask was completed on old date, don't transfer it
+            return st;
+          }
+
+          // If subtask has its own dueDate
+          const stDueDate = st.dueDate;
+          // Check if subtask was completed on its dueDate
+          const wasSubtaskCompletedOnDueDate = st.completedOn.includes(stDueDate);
+
+          // If subtask was not completed on its dueDate and its dueDate is in the past, transfer to today
+          if (stDueDate < today && !wasSubtaskCompletedOnDueDate) {
+            return { ...st, dueDate: today };
+          }
+
+          return st;
+        });
+
+        tasksToUpdate.push({ ...task, dueDate: today, subtasks: updatedSubtasks });
+      }
+
+      if (task.repeat) {
+        // CRITICAL FIX: Check if task was manually moved to a date that doesn't match the pattern
+        // If dueDate doesn't match the pattern, task was manually moved and should NOT be auto-carried over
+        // This prevents tasks from appearing every day after being moved
+        const dueDateMatchesPattern = doesDateMatchRepeatPattern(task.dueDate, task.repeat);
+        
+        // If task was manually moved to a date that doesn't match the pattern, don't auto-carry over
+        // The task should stay on the moved date until user manually moves it again or completes it
+        if (!dueDateMatchesPattern) {
+          // Task was manually moved - don't auto-carry over
+          continue;
+        }
+        
+        // Find the last scheduled date before today that matches the repeat pattern
+        // Check up to 14 days back to catch weekly repeating tasks
+        let lastScheduledDate: string | null = null;
+        for (let i = 1; i <= 14; i++) {
+          const checkDate = new Date();
+          checkDate.setDate(checkDate.getDate() - i);
+          const checkDateStr = toLocalISOString(checkDate);
+          
+          if (doesDateMatchRepeatPattern(checkDateStr, task.repeat)) {
+            lastScheduledDate = checkDateStr;
+            break; // Found the most recent scheduled date
+          }
+        }
+        
+        // CRITICAL: Check if task was skipped on the last scheduled date
+        // If skipped, don't carry over (task was intentionally skipped for that date)
+        const wasSkippedOnLastScheduled = lastScheduledDate && task.skippedOn && task.skippedOn.includes(lastScheduledDate);
+        if (wasSkippedOnLastScheduled) continue;
+        
+        // If we found a scheduled date in the past and task wasn't completed on that date, transfer to today
+        if (lastScheduledDate && !task.completedOn.includes(lastScheduledDate)) {
+          // Update subtasks for repeating tasks too
+          const updatedSubtasks = (task.subtasks || []).map((st) => {
+            if (st.carryOver === false) return st;
+            const stDueDate = st.dueDate || task.dueDate;
+            
+            // For repeating subtasks, find their last scheduled date
+            if (st.repeat) {
+              let stLastScheduledDate: string | null = null;
+              for (let i = 1; i <= 14; i++) {
+                const checkDate = new Date();
+                checkDate.setDate(checkDate.getDate() - i);
+                const checkDateStr = toLocalISOString(checkDate);
+                
+                if (doesDateMatchRepeatPattern(checkDateStr, st.repeat)) {
+                  stLastScheduledDate = checkDateStr;
+                  break;
+                }
+              }
+              
+              if (stLastScheduledDate && !st.completedOn.includes(stLastScheduledDate)) {
+                // For repeating subtasks, update dueDate to today
+                return { ...st, dueDate: today };
+              }
+            } else {
+              // For non-repeating subtasks, check if transfer is needed
+              if (stDueDate < today && !st.completedOn.includes(stDueDate)) {
+                return { ...st, dueDate: today };
+              }
+            }
+            return st;
+          });
+
+          tasksToUpdate.push({ ...task, dueDate: today, subtasks: updatedSubtasks });
+        }
+      }
+    }
+
+    if (tasksToUpdate.length > 0) {
+      // Convert tasks to Supabase format
+      const supabaseUpdates = tasksToUpdate.map(ensureTaskDefaults).map((t) => mapAppTaskToSupabaseTask(t));
+      const { error: upsertError } = await supabase.from('tasks').upsert(supabaseUpdates as any);
+      if (upsertError) {
+        logger.error('carryOver: Error saving tasks', upsertError, 'useDataLoading');
+      } else {
+        // After successful update in Supabase, realtime subscription should update local state
+        // But just in case, check that data was actually updated
+      }
+    }
+
+    localStorage.setItem('lastVisitDate', today);
+  } catch (error) {
+    logger.error('carryOver error', error, 'useDataLoading');
+  }
+};
+
+/**
+ * Hook that returns data loading functions
+ * These functions are stable and don't depend on component state
+ */
+export const useDataLoading = () => {
+  // Functions are exported directly, but wrapped in hook for consistency
+  // and potential future state dependencies
+  return {
+    loadUserData,
+    loadUiStateForUser,
+    carryOverTasks,
+  };
+};
+

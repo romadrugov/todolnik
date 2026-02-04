@@ -1,0 +1,272 @@
+import Dexie, { Table } from 'dexie';
+import type { Task, List, Habit, SyncOperation } from './types';
+import { logger } from './utils/logger';
+
+// We extend Dexie to get type-safety for our tables.
+export class TodolnikDB extends Dexie {
+  tasks!: Table<Task>;
+  lists!: Table<List>;
+  habits!: Table<Habit>;
+  syncQueue!: Table<SyncOperation>;
+
+  constructor() {
+    super('todolnikDB');
+    try {
+      // Use version 22 to match existing database version
+      // If database already exists with a higher version, Dexie will handle it
+      (this as Dexie).version(23).stores({
+        tasks: 'id, listId, dueDate', // Primary key 'id', and indexes for listId and dueDate
+        lists: 'id, name',             // Primary key 'id', and index for name
+        habits: 'id, userId, startDate', // Primary key 'id', indexes for userId and startDate
+        syncQueue: 'id, timestamp, table, type' // Primary key 'id', indexes for timestamp, table, and type
+      });
+    } catch (error) {
+      logger.error('Failed to initialize IndexedDB schema', error, 'db');
+      throw error;
+    }
+  }
+}
+
+// Create a single instance of the database to be used throughout the app.
+// Wrap in try-catch to handle cases where IndexedDB is not available
+let db: TodolnikDB;
+let dbInitialized = false;
+
+try {
+  db = new TodolnikDB();
+  dbInitialized = true;
+} catch (error) {
+  logger.error('Failed to create IndexedDB instance', error, 'db');
+  // Create a dummy instance that will fail gracefully
+  // This prevents the app from crashing, but operations will return empty results
+  db = {} as TodolnikDB;
+}
+
+// Helper function to check if DB is available
+const isDbAvailable = () => {
+  if (!dbInitialized) {
+    logger.warn('IndexedDB is not available. Local data operations will be skipped', undefined, 'db');
+    return false;
+  }
+  return true;
+};
+
+// --- TASKS ---
+export const getLocalTasks = async (): Promise<Task[]> => {
+  if (!isDbAvailable()) return [];
+  try {
+    return await db.tasks.toArray();
+  } catch (error) {
+    logger.error('Failed to get local tasks from IndexedDB', error, 'db');
+    return [];
+  }
+};
+
+export const saveLocalTasks = async (tasks: Task[]): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    // Get all existing task IDs
+    const existingTaskIds = new Set(await db.tasks.toCollection().primaryKeys());
+    // Get new task IDs
+    const newTaskIds = new Set(tasks.map(t => t.id));
+    
+    // Delete tasks that are not in the new array
+    const tasksToDelete = Array.from(existingTaskIds).filter(id => !newTaskIds.has(String(id)));
+    if (tasksToDelete.length > 0) {
+      await db.tasks.bulkDelete(tasksToDelete.map(id => String(id)));
+    }
+    
+    // Upsert new/updated tasks
+    if (tasks.length > 0) {
+      await db.tasks.bulkPut(tasks);
+    }
+  } catch (error) {
+    logger.error('Failed to save local tasks to IndexedDB', error, 'db');
+    // Don't throw - allow app to continue without local storage
+  }
+};
+
+export const clearLocalTasks = async (): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.tasks.clear();
+  } catch (error) {
+    logger.error('Failed to clear local tasks from IndexedDB', error, 'db');
+  }
+};
+
+// --- LISTS ---
+export const getLocalLists = async (): Promise<List[]> => {
+  if (!isDbAvailable()) return [];
+  try {
+    return await db.lists.toArray();
+  } catch (error) {
+    logger.error('Failed to get local lists from IndexedDB', error, 'db');
+    return [];
+  }
+};
+
+export const saveLocalLists = async (lists: List[]): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    // Get all existing list IDs
+    const existingListIds = new Set(await db.lists.toCollection().primaryKeys());
+    // Get new list IDs
+    const newListIds = new Set(lists.map(l => l.id));
+    
+    // Delete lists that are not in the new array
+    const listsToDelete = Array.from(existingListIds).filter(id => !newListIds.has(String(id)));
+    if (listsToDelete.length > 0) {
+      await db.lists.bulkDelete(listsToDelete.map(id => String(id)));
+    }
+    
+    // Upsert new/updated lists
+    if (lists.length > 0) {
+      await db.lists.bulkPut(lists);
+    }
+  } catch (error) {
+    logger.error('Failed to save local lists to IndexedDB', error, 'db');
+    // Don't throw - allow app to continue without local storage
+  }
+};
+
+export const clearLocalLists = async (): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.lists.clear();
+  } catch (error) {
+    logger.error('Failed to clear local lists from IndexedDB', error, 'db');
+  }
+};
+
+// --- HABITS ---
+export const getLocalHabits = async (): Promise<Habit[]> => {
+  if (!isDbAvailable()) return [];
+  try {
+    return await db.habits.toArray();
+  } catch (error) {
+    logger.error('Failed to get local habits from IndexedDB', error, 'db');
+    return [];
+  }
+};
+
+export const saveLocalHabits = async (habits: Habit[]): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    // Get all existing habit IDs
+    const existingHabitIds = new Set(await db.habits.toCollection().primaryKeys());
+    // Get new habit IDs
+    const newHabitIds = new Set(habits.map(h => h.id));
+    
+    // Delete habits that are not in the new array
+    const habitsToDelete = Array.from(existingHabitIds).filter(id => !newHabitIds.has(String(id)));
+    if (habitsToDelete.length > 0) {
+      await db.habits.bulkDelete(habitsToDelete.map(id => String(id)));
+    }
+    
+    // Upsert new/updated habits
+    if (habits.length > 0) {
+      await db.habits.bulkPut(habits);
+    }
+  } catch (error) {
+    logger.error('Failed to save local habits to IndexedDB', error, 'db');
+    // Don't throw - allow app to continue without local storage
+  }
+};
+
+export const clearLocalHabits = async (): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.habits.clear();
+  } catch (error) {
+    logger.error('Failed to clear local habits from IndexedDB', error, 'db');
+  }
+};
+
+// --- SYNC QUEUE ---
+export const addToSyncQueue = async (operation: Omit<SyncOperation, 'id' | 'timestamp' | 'retries'>): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    // Use crypto.randomUUID if available, otherwise fallback to timestamp-based ID
+    const generateId = () => {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    };
+    
+    const syncOp: SyncOperation = {
+      id: generateId(),
+      timestamp: Date.now(),
+      retries: 0,
+      ...operation
+    };
+    await db.table('syncQueue').add(syncOp);
+    logger.debug('Added to sync queue', { type: syncOp.type, table: syncOp.table, id: syncOp.id }, 'db');
+  } catch (error) {
+    logger.error('Failed to add to sync queue', error, 'db');
+  }
+};
+
+export const getSyncQueue = async (): Promise<SyncOperation[]> => {
+  if (!isDbAvailable()) return [];
+  try {
+    return await db.table('syncQueue').orderBy('timestamp').toArray();
+  } catch (error: any) {
+    // Handle version errors gracefully - database might be in transition
+    if (error?.name === 'VersionError' || error?.name === 'DatabaseClosedError') {
+      logger.warn('Database version mismatch, sync queue unavailable', { 
+        errorName: error.name, 
+        message: error.message 
+      }, 'db');
+      return [];
+    }
+    logger.error('Failed to get sync queue', error, 'db');
+    return [];
+  }
+};
+
+export const removeFromSyncQueue = async (id: string): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.table('syncQueue').delete(id);
+    logger.debug('Removed from sync queue', id, 'db');
+  } catch (error) {
+    logger.error('Failed to remove from sync queue', error, 'db');
+  }
+};
+
+export const updateSyncQueueOperation = async (operation: SyncOperation): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.table('syncQueue').put(operation);
+  } catch (error) {
+    logger.error('Failed to update sync queue operation', error, 'db');
+  }
+};
+
+export const clearSyncQueue = async (): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.table('syncQueue').clear();
+    logger.debug('Sync queue cleared', undefined, 'db');
+  } catch (error) {
+    logger.error('Failed to clear sync queue', error, 'db');
+  }
+};
+
+// --- UTILITY ---
+// A single function to clear all user data from IndexedDB, typically used on logout.
+export const clearLocalData = async (): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await Promise.all([
+      clearLocalTasks(),
+      clearLocalLists(),
+      clearLocalHabits(),
+      clearSyncQueue(),
+    ]);
+  } catch (error) {
+    logger.error('Failed to clear local data from IndexedDB', error, 'db');
+  }
+};

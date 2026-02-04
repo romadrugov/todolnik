@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generate PWA Icons</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        button {
+            background: #6750A4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #7C3AED;
+        }
+        #preview {
+            margin: 20px 0;
+        }
+        .icon-preview {
+            display: inline-block;
+            margin: 10px;
+            text-align: center;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Generate PWA Icons from SVG</h1>
+    <p>This tool will generate PNG icons (192x192 and 512x512) from your SVG icon for PWA installation.</p>
+    
+    <button onclick="generateIcons()">Generate Icons</button>
+    <button onclick="downloadAll()">Download All Icons</button>
+    
+    <div id="preview"></div>
+    
+    <input type="file" id="svgFile" accept=".svg" style="margin: 20px 0;">
+    
+    <script>
+        const svgFileInput = document.getElementById('svgFile');
+        let currentSVG = null;
+        
+        svgFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentSVG = e.target.result;
+                    generateIcons();
+                };
+                reader.readAsText(file);
+            }
+        });
+        
+        async function generateIcons() {
+            try {
+                let svgText = currentSVG;
+                
+                // If no file selected, try to load from server
+                if (!svgText) {
+                    const response = await fetch('/icon.svg');
+                    svgText = await response.text();
+                }
+                
+                // Create a blob URL from SVG
+                const blob = new Blob([svgText], { type: 'image/svg+xml' });
+                const url = URL.createObjectURL(blob);
+                
+                // Create image from SVG
+                const img = new Image();
+                img.onload = function() {
+                    const sizes = [192, 512];
+                    const preview = document.getElementById('preview');
+                    preview.innerHTML = '<h2>Generated Icons:</h2>';
+                    
+                    sizes.forEach(size => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, size, size);
+                        
+                        const div = document.createElement('div');
+                        div.className = 'icon-preview';
+                        div.innerHTML = `
+                            <canvas width="${size}" height="${size}"></canvas>
+                            <br><strong>${size}x${size}</strong>
+                            <br><button onclick="downloadIcon(${size})">Download</button>
+                        `;
+                        const canvas2 = div.querySelector('canvas');
+                        const ctx2 = canvas2.getContext('2d');
+                        ctx2.drawImage(img, 0, 0, size, size);
+                        
+                        // Store canvas for download
+                        canvas2.dataset.size = size;
+                        preview.appendChild(div);
+                    });
+                    
+                    URL.revokeObjectURL(url);
+                };
+                img.onerror = function() {
+                    alert('Error loading SVG. Please select icon.svg file manually.');
+                };
+                img.src = url;
+            } catch (error) {
+                alert('Error: ' + error.message + '\n\nPlease select icon.svg file manually using the file input above.');
+                console.error(error);
+            }
+        }
+        
+        function downloadIcon(size) {
+            const canvas = document.querySelector(`#preview canvas[data-size="${size}"]`);
+            if (canvas) {
+                canvas.toBlob(function(blob) {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `icon-${size}.png`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+            }
+        }
+        
+        function downloadAll() {
+            const canvases = document.querySelectorAll('#preview canvas');
+            if (canvases.length === 0) {
+                alert('Please generate icons first!');
+                return;
+            }
+            canvases.forEach(canvas => {
+                const size = canvas.dataset.size;
+                downloadIcon(size);
+            });
+        }
+        
+        // Try to load SVG automatically if running on server
+        window.addEventListener('load', function() {
+            if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+                generateIcons();
+            }
+        });
+    </script>
+</body>
+</html>
+

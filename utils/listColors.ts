@@ -1,0 +1,82 @@
+/**
+ * List Color Utilities
+ * Functions for migrating and working with list colors
+ */
+
+/**
+ * Migrate old color formats to new high-contrast ones (for backward compatibility)
+ * Also ensures that all container colors use white text in dark mode for better contrast
+ */
+export const migrateOldColorFormat = (color: string, textColor: string): { color: string; textColor: string } => {
+    // Map old low-contrast dark mode colors to new high-contrast ones with white text
+    const colorMigrations: Record<string, { color: string; textColor: string }> = {
+        'bg-green-100 dark:bg-green-900/50': { color: 'bg-green-100 dark:bg-green-700', textColor: 'text-green-900 dark:text-white' },
+        'bg-yellow-100 dark:bg-yellow-900/50': { color: 'bg-amber-100 dark:bg-amber-700', textColor: 'text-amber-900 dark:text-white' },
+        'bg-blue-100 dark:bg-blue-900/50': { color: 'bg-blue-100 dark:bg-blue-700', textColor: 'text-blue-900 dark:text-white' },
+        'bg-indigo-100 dark:bg-indigo-900/50': { color: 'bg-indigo-100 dark:bg-indigo-700', textColor: 'text-indigo-900 dark:text-white' },
+        'bg-pink-100 dark:bg-pink-900/50': { color: 'bg-pink-100 dark:bg-pink-700', textColor: 'text-pink-900 dark:text-white' },
+        'bg-rose-100 dark:bg-rose-900/50': { color: 'bg-rose-100 dark:bg-rose-700', textColor: 'text-rose-900 dark:text-white' },
+        'bg-orange-100 dark:bg-orange-900/50': { color: 'bg-orange-100 dark:bg-orange-700', textColor: 'text-orange-900 dark:text-white' },
+        'bg-teal-100 dark:bg-teal-900/50': { color: 'bg-teal-100 dark:bg-teal-700', textColor: 'text-teal-900 dark:text-white' },
+    };
+    
+    if (colorMigrations[color]) {
+        return colorMigrations[color];
+    }
+    
+    // For Material You 3 container colors in dark mode, use white text for better contrast
+    if (color.includes('secondary-container')) {
+        return { color, textColor: 'text-on-secondary-container-light dark:text-white' };
+    }
+    if (color.includes('tertiary-container')) {
+        return { color, textColor: 'text-on-tertiary-container-light dark:text-white' };
+    }
+    if (color.includes('primary-container')) {
+        return { color, textColor: 'text-on-primary-container-light dark:text-white' };
+    }
+    if (color.includes('error-container')) {
+        return { color, textColor: 'text-on-error-container-light dark:text-white' };
+    }
+    
+    // For all custom colors (green, amber, blue, etc.), ensure white text in dark mode
+    const customColorPatterns = ['green', 'amber', 'blue', 'indigo', 'pink', 'rose', 'orange', 'teal', 'yellow'];
+    for (const pattern of customColorPatterns) {
+        if (color.includes(pattern) && !color.includes('container')) {
+            // Extract the light theme text color and replace dark theme with white
+            const parts = textColor.split(' dark:');
+            const lightTextColor = parts[0];
+            // Always use white text in dark mode for custom colors
+            return { color, textColor: `${lightTextColor} dark:text-white` };
+        }
+    }
+    
+    return { color, textColor };
+};
+
+/**
+ * Current color options for lists (Material You 3 compatible with high contrast in dark mode)
+ * All colors use white text in dark mode for maximum contrast and readability
+ */
+export const listColorOptions = [
+    { color: 'bg-primary-container-light dark:bg-primary-container-dark', textColor: 'text-on-primary-container-light dark:text-white' },
+    { color: 'bg-secondary-container-light dark:bg-secondary-container-dark', textColor: 'text-on-secondary-container-light dark:text-white' },
+    { color: 'bg-tertiary-container-light dark:bg-tertiary-container-dark', textColor: 'text-on-tertiary-container-light dark:text-white' },
+    { color: 'bg-error-container-light dark:bg-error-container-dark', textColor: 'text-on-error-container-light dark:text-white' },
+    // Green - using more vibrant colors for better contrast in dark mode, white text for all
+    { color: 'bg-green-100 dark:bg-green-700', textColor: 'text-green-900 dark:text-white' },
+    // Yellow/Amber - using more vibrant colors, white text in dark mode
+    { color: 'bg-amber-100 dark:bg-amber-700', textColor: 'text-amber-900 dark:text-white' },
+    // Blue - using more vibrant colors, white text in dark mode
+    { color: 'bg-blue-100 dark:bg-blue-700', textColor: 'text-blue-900 dark:text-white' },
+    // Indigo - using more vibrant colors, white text in dark mode
+    { color: 'bg-indigo-100 dark:bg-indigo-700', textColor: 'text-indigo-900 dark:text-white' },
+    // Pink - using more vibrant colors, white text in dark mode
+    { color: 'bg-pink-100 dark:bg-pink-700', textColor: 'text-pink-900 dark:text-white' },
+    // Rose - using more vibrant colors, white text in dark mode
+    { color: 'bg-rose-100 dark:bg-rose-700', textColor: 'text-rose-900 dark:text-white' },
+    // Orange - using more vibrant colors, white text in dark mode
+    { color: 'bg-orange-100 dark:bg-orange-700', textColor: 'text-orange-900 dark:text-white' },
+    // Teal - using more vibrant colors, white text in dark mode
+    { color: 'bg-teal-100 dark:bg-teal-700', textColor: 'text-teal-900 dark:text-white' },
+];
+

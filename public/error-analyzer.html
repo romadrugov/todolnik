@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Logs Analyzer</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { margin-top: 0; }
+        .instructions {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            font-family: 'Courier New', monospace;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        button {
+            background: #1976d2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px 10px 0;
+        }
+        button:hover { background: #1565c0; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1976d2;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+        .error-item {
+            background: #fff;
+            border-left: 4px solid #f44336;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .warn-item {
+            border-left-color: #ff9800;
+        }
+        .error-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+        .error-message {
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+        }
+        .error-meta {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .error-location {
+            display: inline-block;
+            background: #e3f2fd;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+        .error-data {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .group-by-selector {
+            margin: 20px 0;
+        }
+        .group-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 20px 0 10px 0;
+            padding: 10px;
+            background: #e3f2fd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Error Logs Analyzer</h1>
+        
+        <div class="instructions">
+            <strong>Как использовать:</strong>
+            <ol>
+                <li>Откройте Supabase Dashboard → Table Editor → error_logs</li>
+                <li>Скопируйте все строки (можно выделить и Ctrl+C) или экспортируйте в JSON</li>
+                <li>Если экспорт в JSON - вставьте JSON массив в поле ниже</li>
+                <li>Если копируете из таблицы - вставьте как есть (скрипт попробует распарсить)</li>
+                <li>Нажмите "Анализировать"</li>
+            </ol>
+        </div>
+
+        <textarea id="errorData" placeholder='Вставьте данные ошибок здесь (JSON массив или данные из таблицы)...'></textarea>
+        
+        <div>
+            <button onclick="analyzeErrors()">Анализировать</button>
+            <button onclick="exportJSON()">Экспортировать JSON</button>
+            <button onclick="exportCSV()">Экспортировать CSV</button>
+        </div>
+
+        <div class="group-by-selector">
+            <label>Группировать по: </label>
+            <select id="groupBy" onchange="analyzeErrors()">
+                <option value="none">Не группировать</option>
+                <option value="message">По сообщению</option>
+                <option value="location">По местоположению</option>
+                <option value="level">По уровню (error/warn)</option>
+            </select>
+        </div>
+
+        <div id="stats"></div>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        let parsedErrors = [];
+
+        function parseErrorData(input) {
+            // Попытка распарсить как JSON
+            try {
+                const json = JSON.parse(input);
+                if (Array.isArray(json)) {
+                    return json;
+                }
+                return [json];
+            } catch (e) {
+                // Если не JSON, пытаемся распарсить как табличные данные
+                const lines = input.split('\n').filter(line => line.trim());
+                const errors = [];
+                
+                // Простой парсинг (если данные в формате таблицы)
+                lines.forEach(line => {
+                    try {
+                        const parsed = JSON.parse(line);
+                        errors.push(parsed);
+                    } catch (e) {
+                        // Игнорируем некорректные строки
+                    }
+                });
+                
+                return errors.length > 0 ? errors : null;
+            }
+        }
+
+        function analyzeErrors() {
+            const input = document.getElementById('errorData').value.trim();
+            if (!input) {
+                alert('Пожалуйста, вставьте данные ошибок');
+                return;
+            }
+
+            parsedErrors = parseErrorData(input);
+            
+            if (!parsedErrors || parsedErrors.length === 0) {
+                alert('Не удалось распарсить данные. Убедитесь, что данные в формате JSON массива.');
+                return;
+            }
+
+            // Статистика
+            const stats = {
+                total: parsedErrors.length,
+                errors: parsedErrors.filter(e => e.level === 'error').length,
+                warnings: parsedErrors.filter(e => e.level === 'warn').length,
+                uniqueMessages: new Set(parsedErrors.map(e => e.message)).size,
+                uniqueLocations: new Set(parsedErrors.filter(e => e.location).map(e => e.location)).size
+            };
+
+            document.getElementById('stats').innerHTML = `
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.total}</div>
+                        <div class="stat-label">Всего записей</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: #f44336">${stats.errors}</div>
+                        <div class="stat-label">Ошибок</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: #ff9800">${stats.warnings}</div>
+                        <div class="stat-label">Предупреждений</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.uniqueMessages}</div>
+                        <div class="stat-label">Уникальных сообщений</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${stats.uniqueLocations}</div>
+                        <div class="stat-label">Уникальных мест</div>
+                    </div>
+                </div>
+            `;
+
+            // Группировка
+            const groupBy = document.getElementById('groupBy').value;
+            let grouped = {};
+
+            if (groupBy === 'none') {
+                grouped['Все ошибки'] = parsedErrors;
+            } else if (groupBy === 'message') {
+                parsedErrors.forEach(err => {
+                    const key = err.message || 'Без сообщения';
+                    if (!grouped[key]) grouped[key] = [];
+                    grouped[key].push(err);
+                });
+            } else if (groupBy === 'location') {
+                parsedErrors.forEach(err => {
+                    const key = err.location || 'Неизвестно';
+                    if (!grouped[key]) grouped[key] = [];
+                    grouped[key].push(err);
+                });
+            } else if (groupBy === 'level') {
+                parsedErrors.forEach(err => {
+                    const key = err.level || 'unknown';
+                    if (!grouped[key]) grouped[key] = [];
+                    grouped[key].push(err);
+                });
+            }
+
+            // Сортировка по количеству ошибок в группе
+            const sortedGroups = Object.entries(grouped).sort((a, b) => b[1].length - a[1].length);
+
+            // Отображение
+            let html = '';
+            sortedGroups.forEach(([groupName, errors]) => {
+                html += `<div class="group-title">${groupName} (${errors.length})</div>`;
+                
+                errors.forEach(err => {
+                    const isError = err.level === 'error';
+                    html += `
+                        <div class="error-item ${!isError ? 'warn-item' : ''}">
+                            <div class="error-header">
+                                <div>
+                                    <div class="error-message">${escapeHtml(err.message || 'Без сообщения')}</div>
+                                    <div class="error-meta">
+                                        ${err.location ? `<span class="error-location">${escapeHtml(err.location)}</span>` : ''}
+                                        <span>${formatDate(err.created_at)}</span>
+                                        ${err.user_id ? `<span> • User: ${err.user_id.substring(0, 8)}...</span>` : ''}
+                                    </div>
+                                </div>
+                                <div style="font-size: 12px; color: ${isError ? '#f44336' : '#ff9800'}">
+                                    ${isError ? 'ERROR' : 'WARN'}
+                                </div>
+                            </div>
+                            ${err.url ? `<div class="error-meta">URL: ${escapeHtml(err.url)}</div>` : ''}
+                            ${err.user_agent ? `<div class="error-meta" style="font-size: 11px;">${escapeHtml(err.user_agent.substring(0, 100))}...</div>` : ''}
+                            ${err.error_data ? `<div class="error-data">${escapeHtml(JSON.stringify(err.error_data, null, 2))}</div>` : ''}
+                        </div>
+                    `;
+                });
+            });
+
+            document.getElementById('results').innerHTML = html;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return 'Неизвестно';
+            try {
+                const date = new Date(dateStr);
+                return date.toLocaleString('ru-RU');
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function exportJSON() {
+            if (parsedErrors.length === 0) {
+                alert('Сначала проанализируйте ошибки');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(parsedErrors, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `error-logs-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportCSV() {
+            if (parsedErrors.length === 0) {
+                alert('Сначала проанализируйте ошибки');
+                return;
+            }
+            
+            const headers = ['level', 'message', 'location', 'created_at', 'url', 'user_id'];
+            const csv = [
+                headers.join(','),
+                ...parsedErrors.map(err => 
+                    headers.map(header => {
+                        const value = err[header] || '';
+                        return `"${String(value).replace(/"/g, '""')}"`;
+                    }).join(',')
+                )
+            ].join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `error-logs-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
+

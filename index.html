@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" id="theme-color-meta" content="#FFFBFE" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>todolnik</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // Handle Tailwind CSS loading errors
+      window.addEventListener('error', function(e) {
+        if (e.target && e.target.tagName === 'SCRIPT' && e.target.src && e.target.src.includes('tailwindcss')) {
+          console.error('Failed to load Tailwind CSS from CDN. The app may not display correctly.');
+          // You could load a fallback stylesheet here if needed
+        }
+      }, true);
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" onerror="console.error('Failed to load Google Fonts. The app will use system fonts.');">
+    <script>
+      const themeColorMeta = document.getElementById('theme-color-meta');
+      // Set dark mode and theme color based on localStorage before page load to prevent FOUC
+      if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        if (themeColorMeta) {
+          themeColorMeta.content = '#1C1B1F'; // surface-dark color
+        }
+      } else {
+        document.documentElement.classList.remove('dark');
+        if (themeColorMeta) {
+          themeColorMeta.content = '#FFFBFE'; // surface-light color
+        }
+      }
+      
+      // Configure TailwindCSS with Material You 3 design tokens
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              // Light Theme Colors
+              'primary-light': '#6750A4',
+              'on-primary-light': '#FFFFFF',
+              'primary-container-light': '#EADDFF',
+              'on-primary-container-light': '#21005D',
+              'secondary-light': '#625B71',
+              'on-secondary-light': '#FFFFFF',
+              'secondary-container-light': '#E8DEF8',
+              'on-secondary-container-light': '#1D192B',
+              'tertiary-light': '#7D5260',
+              'on-tertiary-light': '#FFFFFF',
+              'tertiary-container-light': '#FFD8E4',
+              'on-tertiary-container-light': '#31111D',
+              'error-light': '#B3261E',
+              'on-error-light': '#FFFFFF',
+              'error-container-light': '#F9DEDC',
+              'on-error-container-light': '#410E0B',
+              'background-light': '#FFFBFE',
+              'on-background-light': '#1C1B1F',
+              'surface-light': '#FFFBFE',
+              'on-surface-light': '#1C1B1F',
+              'surface-container-lowest-light': '#FFFBFE',
+              'surface-container-low-light': '#F7F2FA',
+              'surface-container-light': '#F3EDF7',
+              'surface-container-high-light': '#ECE6F0',
+              'surface-container-highest-light': '#E7E0EC',
+              'surface-variant-light': '#E7E0EC',
+              'on-surface-variant-light': '#49454F',
+              'outline-light': '#79747E',
+              'shadow-light': '#000000',
+              'surface-tint-light': '#6750A4',
+              'inverse-surface-light': '#313033',
+              'inverse-on-surface-light': '#F4EFF4',
+              'inverse-primary-light': '#D0BCFF',
+
+              // Dark Theme Colors
+              'primary-dark': '#D0BCFF',
+              'on-primary-dark': '#381E72',
+              'primary-container-dark': '#4F378B',
+              'on-primary-container-dark': '#EADDFF',
+              'secondary-dark': '#CCC2DC',
+              'on-secondary-dark': '#332D41',
+              'secondary-container-dark': '#4A4458',
+              'on-secondary-container-dark': '#E8DEF8',
+              'tertiary-dark': '#EFB8C8',
+              'on-tertiary-dark': '#492532',
+              'tertiary-container-dark': '#633B48',
+              'on-tertiary-container-dark': '#FFD8E4',
+              'error-dark': '#F2B8B5',
+              'on-error-dark': '#601410',
+              'error-container-dark': '#8C1D18',
+              'on-error-container-dark': '#F9DEDC',
+              'background-dark': '#1C1B1F',
+              'on-background-dark': '#E6E1E5',
+              'surface-dark': '#1C1B1F',
+              'on-surface-dark': '#E6E1E5',
+              'surface-container-lowest-dark': '#0F0D13',
+              'surface-container-low-dark': '#211F26',
+              'surface-container-dark': '#2B2930',
+              'surface-container-high-dark': '#36343B',
+              'surface-container-highest-dark': '#49454F',
+              'surface-variant-dark': '#49454F',
+              'on-surface-variant-dark': '#CAC4D0',
+              'outline-dark': '#938F99',
+              'shadow-dark': '#000000',
+              'surface-tint-dark': '#D0BCFF',
+              'inverse-surface-dark': '#E6E1E5',
+              'inverse-on-surface-dark': '#313033',
+              'inverse-primary-dark': '#6750A4',
+            },
+            fontSize: {
+              'display-large': ['3.5625rem', { lineHeight: '4rem', fontWeight: '400' }],
+              'display-medium': ['2.8125rem', { lineHeight: '3.25rem', fontWeight: '400' }],
+              'display-small': ['2.25rem', { lineHeight: '2.75rem', fontWeight: '400' }],
+              'headline-large': ['2rem', { lineHeight: '2.5rem', fontWeight: '400' }],
+              'headline-medium': ['1.75rem', { lineHeight: '2.25rem', fontWeight: '400' }],
+              'headline-small': ['1.5rem', { lineHeight: '2rem', fontWeight: '400' }],
+              'title-large': ['1.375rem', { lineHeight: '1.75rem', fontWeight: '500' }],
+              'title-medium': ['1rem', { lineHeight: '1.5rem', fontWeight: '500' }],
+              'title-small': ['0.875rem', { lineHeight: '1.25rem', fontWeight: '500' }],
+              'body-large': ['1rem', { lineHeight: '1.5rem', fontWeight: '400' }],
+              'body-medium': ['0.875rem', { lineHeight: '1.25rem', fontWeight: '400' }],
+              'body-small': ['0.75rem', { lineHeight: '1rem', fontWeight: '400' }],
+              'label-large': ['0.875rem', { lineHeight: '1.25rem', fontWeight: '500' }],
+              'label-medium': ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],
+              'label-small': ['0.6875rem', { lineHeight: '1rem', fontWeight: '500' }],
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      /* Prevent zoom globally */
+      html {
+        -webkit-text-size-adjust: 100%;
+        -ms-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        touch-action: pan-x pan-y;
+        -ms-touch-action: pan-x pan-y;
+      }
+      
+      * {
+        /* Prevent double-tap zoom on all elements */
+        touch-action: manipulation;
+      }
+      
+      :root {
+        /* Light Theme CSS Variables - Material You 3 */
+        --color-primary: #6750A4;
+        --color-on-primary: #FFFFFF;
+        --color-primary-container: #EADDFF;
+        --color-on-primary-container: #21005D;
+        --color-secondary: #625B71;
+        --color-on-secondary: #FFFFFF;
+        --color-secondary-container: #E8DEF8;
+        --color-on-secondary-container: #1D192B;
+        --color-tertiary: #7D5260;
+        --color-on-tertiary: #FFFFFF;
+        --color-tertiary-container: #FFD8E4;
+        --color-on-tertiary-container: #31111D;
+        --color-error: #B3261E;
+        --color-on-error: #FFFFFF;
+        --color-error-container: #F9DEDC;
+        --color-on-error-container: #410E0B;
+        --color-background: #FFFBFE;
+        --color-on-background: #1C1B1F;
+        --color-surface: #FFFBFE;
+        --color-on-surface: #1C1B1F;
+        --color-surface-container-lowest: #FFFBFE;
+        --color-surface-container-low: #F7F2FA;
+        --color-surface-container: #F3EDF7;
+        --color-surface-container-high: #ECE6F0;
+        --color-surface-container-highest: #E7E0EC;
+        --color-surface-variant: #E7E0EC;
+        --color-on-surface-variant: #49454F;
+        --color-outline: #79747E;
+      }
+      
+      .dark {
+        /* Dark Theme CSS Variables - Material You 3 */
+        --color-primary: #D0BCFF;
+        --color-on-primary: #381E72;
+        --color-primary-container: #4F378B;
+        --color-on-primary-container: #EADDFF;
+        --color-secondary: #CCC2DC;
+        --color-on-secondary: #332D41;
+        --color-secondary-container: #4A4458;
+        --color-on-secondary-container: #E8DEF8;
+        --color-tertiary: #EFB8C8;
+        --color-on-tertiary: #492532;
+        --color-tertiary-container: #633B48;
+        --color-on-tertiary-container: #FFD8E4;
+        --color-error: #F2B8B5;
+        --color-on-error: #601410;
+        --color-error-container: #8C1D18;
+        --color-on-error-container: #F9DEDC;
+        --color-background: #1C1B1F;
+        --color-on-background: #E6E1E5;
+        --color-surface: #1C1B1F;
+        --color-on-surface: #E6E1E5;
+        --color-surface-container-lowest: #0F0D13;
+        --color-surface-container-low: #211F26;
+        --color-surface-container: #2B2930;
+        --color-surface-container-high: #36343B;
+        --color-surface-container-highest: #49454F;
+        --color-surface-variant: #49454F;
+        --color-on-surface-variant: #CAC4D0;
+        --color-outline: #938F99;
+      }
+      
+      body {
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        font-family: 'Roboto', sans-serif;
+        /* Default text colors using CSS variables */
+        color: var(--color-on-background);
+        /* Prevent pinch-to-zoom */
+        touch-action: pan-x pan-y;
+        -ms-touch-action: pan-x pan-y;
+      }
+      /* Fix for mobile viewport height */
+      .app-height {
+        height: 100vh; /* Fallback for older browsers */
+        height: 100dvh;
+      }
+      /* Support for safe area insets on mobile (especially iOS) */
+      @supports (padding: max(0px)) {
+        .safe-area-bottom {
+          padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+        }
+        .safe-area-top {
+          padding-top: max(0px, env(safe-area-inset-top, 0px));
+        }
+      }
+      /* Fix for hover states on touch devices - prevent hover from "sticking" after tap */
+      /* Only apply hover styles on devices that support hover (have a pointing device) */
+      @media (hover: none) and (pointer: coarse) {
+        /* On touch devices, disable hover states to prevent them from sticking */
+        button:hover,
+        a:hover,
+        [role="button"]:hover {
+          background-color: inherit !important;
+          background: inherit !important;
+          opacity: inherit !important;
+          transform: inherit !important;
+          box-shadow: inherit !important;
+          color: inherit !important;
+        }
+      }
+      /* Improve touch responsiveness */
+      button, a, [role="button"] {
+        touch-action: manipulation;
+      }
+      /* Prevent background color change on touch devices */
+      button:active {
+        -webkit-tap-highlight-color: transparent !important;
+      }
+      /* Force background color to stay on touch devices for specific buttons */
+      button[data-no-bg-change] {
+        transition: none !important;
+        -webkit-tap-highlight-color: transparent !important;
+      }
+      button[data-no-bg-change]:active,
+      button[data-no-bg-change]:focus {
+        -webkit-tap-highlight-color: transparent !important;
+      }
+      /* Ripple Effect */
+      .ripple {
+        position: relative;
+        overflow: hidden;
+      }
+      .ripple::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100px;
+        height: 100px;
+        margin-top: -50px;
+        margin-left: -50px;
+        background: rgba(0,0,0,0.1);
+        border-radius: 50%;
+        transform: scale(0);
+        pointer-events: none;
+        opacity: 0;
+      }
+      .ripple:active::after {
+         transform: scale(4);
+         opacity: 1;
+         transition: transform 0.6s, opacity 0.8s;
+      }
+      .dark .ripple::after {
+         background: rgba(255,255,255,0.1);
+      }
+      /* Dialog Animation */
+      @keyframes scale-in {
+          from {
+              opacity: 0;
+              transform: scale(0.95);
+          }
+          to {
+              opacity: 1;
+              transform: scale(1);
+          }
+      }
+      .animate-scale-in {
+          animation: scale-in 0.2s ease-out forwards;
+      }
+      
+      /* Fade in animation */
+      @keyframes fade-in {
+          from {
+              opacity: 0;
+          }
+          to {
+              opacity: 1;
+          }
+      }
+      .animate-fade-in {
+          animation: fade-in 0.3s ease-out forwards;
+      }
+      
+      /* Save button animation */
+      @keyframes checkmark-appear {
+          0% {
+              opacity: 0;
+              transform: scale(0) rotate(-45deg);
+          }
+          50% {
+              transform: scale(1.2) rotate(0deg);
+          }
+          100% {
+              opacity: 1;
+              transform: scale(1) rotate(0deg);
+          }
+      }
+      .animate-checkmark {
+          animation: checkmark-appear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      }
+      
+      @keyframes text-fade-out {
+          0% {
+              opacity: 1;
+              transform: scale(1);
+          }
+          100% {
+              opacity: 0;
+              transform: scale(0.8);
+          }
+      }
+      .animate-text-fade-out {
+          animation: text-fade-out 0.2s ease-in forwards;
+      }
+      
+      /* Confetti Styles */
+      .confetti-container {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 100;
+      }
+      .confetti-piece {
+        position: absolute;
+        opacity: 0;
+      }
+      @keyframes confetti-pop {
+        0% {
+          transform: translate3d(0, 0, 0) rotate(0deg);
+          opacity: 1;
+        }
+        100% {
+          transform: translate3d(var(--end-x), calc(var(--end-y) + 80vh), 0) rotate(720deg);
+          opacity: 0;
+        }
+      }
+      
+      /* Task completion animation */
+      .task-item-container {
+        /* Base transitions for opacity and margin */
+        transition: opacity 0.4s ease-in-out,
+                    margin 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        /* Transform is handled by FLIP animation, don't add default transition */
+      }
+      
+      /* Transform transition is applied dynamically via FLIP animation */
+      .task-item-container[style*="transform"] {
+        transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      }
+      
+      /* Smooth layout shift animation */
+      .task-list-container {
+        transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      
+      /* Animation for task completion checkbox */
+      .task-checkbox {
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                    background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                    border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+      }
+      
+      .task-checkbox-completing {
+        animation: checkbox-complete 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      
+      .task-checkbox-uncompleting {
+        animation: checkbox-uncomplete 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      
+      @keyframes checkbox-complete {
+        0% {
+          transform: scale(0.8);
+          opacity: 0.7;
+        }
+        50% {
+          transform: scale(1.15);
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      
+      @keyframes checkbox-uncomplete {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(0.9);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      
+      /* Checkmark animation */
+      .task-checkmark {
+        transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+      }
+      
+      .task-checkmark-appearing {
+        animation: checkmark-appear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      }
+      
+      @keyframes checkmark-appear {
+        0% {
+          opacity: 0;
+          transform: scale(0) rotate(-45deg);
+        }
+        60% {
+          transform: scale(1.1) rotate(5deg);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1) rotate(0deg);
+        }
+      }
+      
+      /* Urgency glow effects */
+      .task-checkbox-urgency-urgent {
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.8), 0 0 20px rgba(239, 68, 68, 0.5);
+      }
+      
+      .task-checkbox-urgency-medium {
+        box-shadow: 0 0 12px rgba(234, 179, 8, 0.8), 0 0 20px rgba(234, 179, 8, 0.5);
+      }
+      
+      .task-checkbox-urgency-low {
+        box-shadow: 0 0 12px rgba(34, 197, 94, 0.8), 0 0 20px rgba(34, 197, 94, 0.5);
+      }
+      
+      /* Dark mode adjustments for urgency glow */
+      .dark .task-checkbox-urgency-urgent {
+        box-shadow: 0 0 16px rgba(239, 68, 68, 0.9), 0 0 24px rgba(239, 68, 68, 0.6);
+      }
+      
+      .dark .task-checkbox-urgency-medium {
+        box-shadow: 0 0 16px rgba(234, 179, 8, 0.9), 0 0 24px rgba(234, 179, 8, 0.6);
+      }
+      
+      .dark .task-checkbox-urgency-low {
+        box-shadow: 0 0 16px rgba(34, 197, 94, 0.9), 0 0 24px rgba(34, 197, 94, 0.6);
+      }
+      
+      /* Highlight glow effect for form fields */
+      .field-highlight-glow {
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.8), 0 0 20px rgba(239, 68, 68, 0.5);
+        transition: box-shadow 0.3s ease-in-out;
+      }
+      
+      .dark .field-highlight-glow {
+        box-shadow: 0 0 16px rgba(239, 68, 68, 0.9), 0 0 24px rgba(239, 68, 68, 0.6);
+      }
+      
+      /* Fade and slide animation for task text */
+      .task-text {
+        transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                    text-decoration-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                    color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+      }
+      
+      .task-text-active {
+        color: var(--color-on-surface);
+        text-decoration: none;
+      }
+      
+      .dark .task-text-active {
+        color: #FFFFFF;
+      }
+      
+      .task-text-completed {
+        color: var(--color-on-surface-variant);
+        text-decoration: line-through;
+        text-decoration-color: var(--color-on-surface-variant);
+        opacity: 0.7;
+      }
+      
+      .dark .task-text-completed {
+        color: rgba(255, 255, 255, 0.7);
+        text-decoration-color: rgba(255, 255, 255, 0.7);
+      }
+      
+      .task-text-transitioning {
+        animation: text-complete-transition 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      
+      @keyframes text-complete-transition {
+        0% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(2px);
+        }
+        100% {
+          transform: translateX(0);
+        }
+      }
+      
+      /* Smooth reordering animation */
+      .task-reordering {
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      
+      /* Avatar glow animations */
+      .avatar-glow-online {
+        box-shadow: 0 0 8px rgba(34, 197, 94, 0.6), 0 0 16px rgba(34, 197, 94, 0.4); /* green-500 glow */
+      }
+      
+      .avatar-glow-offline {
+        box-shadow: 0 0 8px rgba(239, 68, 68, 0.6), 0 0 16px rgba(239, 68, 68, 0.4); /* red-500 glow */
+      }
+      
+      .avatar-glow-syncing {
+        animation: avatar-glow-pulse 1.5s ease-in-out infinite;
+      }
+      
+      @keyframes avatar-glow-pulse {
+        0%, 100% {
+          box-shadow: 0 0 8px rgba(234, 179, 8, 0.6), 0 0 16px rgba(234, 179, 8, 0.4), 0 0 24px rgba(234, 179, 8, 0.2);
+        }
+        50% {
+          box-shadow: 0 0 12px rgba(234, 179, 8, 0.8), 0 0 24px rgba(234, 179, 8, 0.6), 0 0 36px rgba(234, 179, 8, 0.3);
+        }
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2",
+    "dexie": "https://esm.sh/dexie@3.2.7",
+    "uuid": "https://aistudiocdn.com/uuid@^13.0.0",
+    "lodash-es": "https://esm.sh/lodash-es"
+  }
+}
+</script>
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

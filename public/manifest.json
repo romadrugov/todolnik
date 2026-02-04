@@ -1,0 +1,26 @@
+{
+  "short_name": "todolnik",
+  "name": "todolnik",
+  "description": "A modern and intuitive to-do list application to help you organize your tasks and lists efficiently, designed with a clean Material You 3 aesthetic.",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#6750A4",
+  "background_color": "#FFFBFE"
+}
