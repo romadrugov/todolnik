@@ -3,16 +3,19 @@
  * Handles creating, updating, deleting tasks, updating task order, and toggling task completion
  */
 
-import { useCallback, type Dispatch, type SetStateAction, type RefObject } from 'react';
+import { useCallback, useRef, type Dispatch, type SetStateAction, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { supabase } from '../../supabaseClient';
 import { addToSyncQueue } from '../../db';
 import { validateTask, validateTaskListId } from '../../utils/validation';
+import { canManageTasks as canManageTasksByRole, canDeleteTasks as canDeleteTasksByRole } from '../../utils/listPermissions';
 import { mapAppTaskToSupabaseTask } from '../services/mapperService';
 import { retryWithBackoff } from '../../utils/retry';
-import { scheduleTaskReminder, cancelTaskReminder } from '../../utils/notifications';
+import { scheduleTaskReminder, cancelTaskReminder, cancelAllTaskReminders, updateAllTaskReminders } from '../../utils/notifications';
 import { doesDateMatchRepeatPattern, isSubtaskForDate } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
+import { addPendingDeletion } from '../services/pendingDeletionsRegistry';
 import type { Task, List, SubTask, User } from '../../types';
 import type { SupabaseTaskRow } from '../types/supabaseTypes';
 
@@ -24,6 +27,8 @@ interface UseTasksParams {
   tasks: Task[];
   /** Setter for tasks state */
   setTasks: Dispatch<SetStateAction<Task[]>>;
+  /** Reference to current tasks array (for latest state during rapid updates) */
+  tasksRef: RefObject<Task[]>;
   /** Current lists array (needed for listId validation) */
   lists: List[];
   /** Reference to current lists array (needed for listId validation) */
@@ -42,14 +47,21 @@ interface UseTasksParams {
   userRef: RefObject<User | null>;
   /** Function to get list role (used for permissions) */
   getListRole: (listId: string, userId: string) => Promise<'view' | 'admin' | 'edit' | null>;
+  /** Get list collaborators (for shared list completion mode 'all': participant ids) */
+  getListCollaborators: (listId: string, ownerId?: string) => Promise<import('../../types').ListCollaborator[]>;
+  /** Called after tasks are successfully synced to server (e.g. to broadcast to other tabs) */
+  onTasksSyncedToServer?: (tasks: Task[]) => void;
 }
 
 /**
  * Return type for useTasks hook
  */
+/** Options for addTask: quickAdd = true keeps duplicate naming " (01)"; false = restore inactive same-name task to new date instead */
+export type AddTaskOptions = { quickAdd?: boolean };
+
 interface UseTasksReturn {
-  /** Add a new task */
-  addTask: (taskData: Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'>) => Promise<void>;
+  /** Add a new task. When quickAdd is false and a same-name inactive task exists, it is moved to the new date instead of creating "Title (01)". */
+  addTask: (taskData: Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'>, options?: AddTaskOptions) => Promise<void>;
   /** Update an existing task */
   updateTask: (task: Task) => Promise<void>;
   /** Update the order of tasks */
@@ -82,6 +94,25 @@ const handleApiError = async (error: unknown, contextMessage: string) => {
 };
 
 /**
+ * Return next unique title for the list: "Title" -> "Title (01)", then "Title (02)", etc.
+ * Used when user adds a task with the same name as existing one — we create a new task with suffixed name.
+ */
+function getNextUniqueTitle(baseTitle: string, tasksInList: Task[]): string {
+  const base = baseTitle.trim();
+  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const exactMatch = tasksInList.some((t) => t.title.trim() === base);
+  const pattern = new RegExp(`^${escaped} \\((\\d+)\\)$`);
+  const numbers: number[] = [];
+  if (exactMatch) numbers.push(0);
+  tasksInList.forEach((t) => {
+    const m = t.title.trim().match(pattern);
+    if (m) numbers.push(parseInt(m[1], 10));
+  });
+  const next = numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
+  return `${base} (${String(next).padStart(2, '0')})`;
+}
+
+/**
  * Custom React hook for managing task CRUD operations.
  *
  * @param {UseTasksParams} params - Parameters including tasks state, online status, and utility functions.
@@ -90,6 +121,7 @@ const handleApiError = async (error: unknown, contextMessage: string) => {
 export const useTasks = ({
   tasks,
   setTasks,
+  tasksRef,
   lists,
   listsRef,
   isOnline,
@@ -99,14 +131,18 @@ export const useTasks = ({
   getCurrentUserId,
   userRef,
   getListRole,
+  getListCollaborators,
+  onTasksSyncedToServer,
 }: UseTasksParams): UseTasksReturn => {
+  const listSyncPromiseRef = useRef<Map<string, Promise<void>>>(new Map());
+  const updateTaskRef = useRef<(task: Task) => Promise<void>>(null!);
+
   const canManageTasksForList = useCallback(
     async (listId: string, userId: string): Promise<boolean> => {
       const list = listsRef.current?.find((l) => l.id === listId) || lists.find((l) => l.id === listId);
       if (!list) return false;
-      if (list.ownerId === userId || list.userId === userId) return true;
       const role = await getListRole(listId, userId);
-      return role === 'admin' || role === 'edit';
+      return canManageTasksByRole(list, userId, role);
     },
     [listsRef, lists, getListRole]
   );
@@ -115,18 +151,30 @@ export const useTasks = ({
     async (listId: string, userId: string): Promise<boolean> => {
       const list = listsRef.current?.find((l) => l.id === listId) || lists.find((l) => l.id === listId);
       if (!list) return false;
-      if (list.ownerId === userId || list.userId === userId) return true;
       const role = await getListRole(listId, userId);
-      return role === 'edit';
+      return canDeleteTasksByRole(list, userId, role);
     },
     [listsRef, lists, getListRole]
   );
+
+  const canToggleTaskCompletionForList = useCallback(
+    async (listId: string, userId: string): Promise<boolean> => {
+      const list = listsRef.current?.find((l) => l.id === listId) || lists.find((l) => l.id === listId);
+      if (!list) return false;
+      const role = await getListRole(listId, userId);
+      // Toggling task completion uses the same permissions as general task management:
+      // owners, admins and editors can toggle; viewers cannot.
+      return canManageTasksByRole(list, userId, role);
+    },
+    [listsRef, lists, getListRole]
+  );
+
   /**
    * Add a new task
    * Uses optimistic updates and handles network errors gracefully
    */
   const addTask = useCallback(
-    async (taskData: Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'>): Promise<void> => {
+    async (taskData: Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'>, options?: AddTaskOptions): Promise<void> => {
         setIsMutating(true);
         
         const currentUserId = getCurrentUserId();
@@ -170,16 +218,15 @@ export const useTasks = ({
         const tasksInList = tasks.filter(t => t.listId === taskData.listId);
         const maxPosition = tasksInList.length > 0 ? Math.max(...tasksInList.map(t => t.position)) : -1;
         
-        // Проверка на дубликаты: ищем задачу с таким же названием в том же списке
-        const existingTask = tasksInList.find(t => 
+        // Проверка на дубликаты по названию: если такая задача уже есть в списке,
+        // создаём новую с суффиксом " (01)", " (02)" и т.д., а не обновляем существующую.
+        const existingTask = tasksInList.find(t =>
             t.title.trim().toLowerCase() === taskData.title.trim().toLowerCase()
         );
-        
+
         if (existingTask) {
             // Сравниваем все поля кроме dueDate и completedOn
             const detailsMatch = (existingTask.details || '') === (taskData.details || '');
-            
-            // Сравнение подзадач: нормализуем и сравниваем по содержимому (без учета id и completedOn)
             const normalizeSubtasks = (subtasks: SubTask[] | undefined) => {
                 if (!subtasks || subtasks.length === 0) return [];
                 return subtasks
@@ -196,67 +243,38 @@ export const useTasks = ({
             const existingSubtasks = normalizeSubtasks(existingTask.subtasks);
             const newSubtasks = normalizeSubtasks(taskData.subtasks);
             const subtasksMatch = JSON.stringify(existingSubtasks) === JSON.stringify(newSubtasks);
-            
             const repeatMatch = JSON.stringify(existingTask.repeat) === JSON.stringify(taskData.repeat);
             const reminderMatch = (existingTask.reminder || null) === (taskData.reminder || null);
             const carryOverMatch = (existingTask.carryOver ?? true) === (taskData.carryOver ?? true);
-            
-            // Если отличается только датой - восстанавливаем существующую задачу
+
             if (detailsMatch && subtasksMatch && repeatMatch && reminderMatch && carryOverMatch) {
-                logger.debug('addTask: Found duplicate task, restoring on new date', existingTask.id, 'useTasks');
-                
-                // Обновляем дату и убираем completedOn для новой даты
-                const updatedTask: Task = {
-                    ...existingTask,
-                    dueDate: taskData.dueDate,
-                    completedOn: existingTask.completedOn.filter(d => d !== taskData.dueDate), // Убираем completedOn для новой даты
-                    updatedAt: new Date().toISOString(),
-                };
-                
-                const previousTasks = tasks;
-                setTasks(tasks.map(t => t.id === existingTask.id ? updatedTask : t));
-                
-                if (isOnline) {
-                    const supabaseData = mapAppTaskToSupabaseTask(updatedTask);
-                    logger.debug('addTask: Updating existing task in Supabase', supabaseData, 'useTasks');
-                    // @ts-ignore - Supabase типизация ограничена для update операций
-                    const { error } = await (supabase as any).from('tasks').update({
-                        due_date: supabaseData.due_date,
-                        completed_on: supabaseData.completed_on,
-                        updated_at: supabaseData.updated_at
-                    } as any).eq('id', existingTask.id);
-                    
-                    if (error) {
-                        logger.error('addTask: Supabase update error', error, 'useTasks');
-                        await handleApiError(error, 'Ошибка обновления задачи');
-                        await addToSyncQueue({
-                            type: 'update',
-                            table: 'tasks',
-                            data: supabaseData
-                        });
-                        setTasks(previousTasks);
-                        setIsMutating(false);
-                        throw error;
-                    } else {
-                        updateLastSyncSuccessAt();
-                    }
-                } else {
-                    // Офлайн - сохранить в очередь
-                    await addToSyncQueue({
-                        type: 'update',
-                        table: 'tasks',
-                        data: mapAppTaskToSupabaseTask(updatedTask)
+                // Quick add: always create new with suffix " (01)". Full form: restore inactive task to new date.
+                if (options?.quickAdd) {
+                    const uniqueTitle = getNextUniqueTitle(taskData.title.trim(), tasksInList);
+                    logger.debug('addTask: Quick add duplicate title, creating new task with unique name', uniqueTitle, 'useTasks');
+                    taskData = { ...taskData, title: uniqueTitle };
+                } else if (existingTask.dueDate !== taskData.dueDate) {
+                    // Full form: same name + same settings + existing is for another date → restore (move to new date)
+                    logger.debug('addTask: Restoring inactive same-name task to new date', { id: existingTask.id, newDueDate: taskData.dueDate }, 'useTasks');
+                    setIsMutating(false);
+                    await updateTaskRef.current({
+                        ...existingTask,
+                        dueDate: taskData.dueDate,
+                        position: maxPosition + 1,
+                        updatedAt: new Date().toISOString(),
                     });
+                    return;
+                } else {
+                    const uniqueTitle = getNextUniqueTitle(taskData.title.trim(), tasksInList);
+                    logger.debug('addTask: Duplicate title same date, creating new task with unique name', uniqueTitle, 'useTasks');
+                    taskData = { ...taskData, title: uniqueTitle };
                 }
-                
-                setIsMutating(false);
-                return; // Выходим, не создавая новую задачу
             } else {
                 logger.debug('addTask: Task with same title but different properties, creating new task', undefined, 'useTasks');
             }
         }
-        
-        // Создаем новую задачу (либо дубликата нет, либо он отличается чем-то кроме даты)
+
+        // Создаем новую задачу
         const newTask: Task = {
             id: uuidv4(),
             ...taskData,
@@ -329,36 +347,17 @@ export const useTasks = ({
             });
         }
         
-        // Schedule reminder notification ONLY for today if enabled
-        if (newTask.reminder) {
+        // Пересчитать напоминания для всех задач (включая новую) в фоне
+        // Используем единый источник правды: updateAllTaskReminders
+        (async () => {
             try {
-                const today = new Date();
-                const todayStr = today.toISOString().split('T')[0];
-                
-                let shouldScheduleToday = false;
-                let dueDateForToday = todayStr;
-                
-                if (newTask.repeat) {
-                    // For repeating tasks: schedule only if today matches the repeat pattern
-                    if (doesDateMatchRepeatPattern(todayStr, newTask.repeat)) {
-                        shouldScheduleToday = true;
-                        dueDateForToday = todayStr;
-                    }
-                } else {
-                    // For non-repeating tasks: schedule only if dueDate is today
-                    if (newTask.dueDate === todayStr) {
-                        shouldScheduleToday = true;
-                        dueDateForToday = newTask.dueDate;
-                    }
-                }
-                
-                if (shouldScheduleToday && !newTask.completedOn.includes(dueDateForToday)) {
-                    await scheduleTaskReminder(newTask.id, newTask.title, dueDateForToday, newTask.reminder);
-                }
+                const currentTasks = [...tasks, newTask];
+                const currentLists = listsRef.current && listsRef.current.length > 0 ? listsRef.current : lists;
+                await updateAllTaskReminders(currentTasks, currentLists);
             } catch (error) {
-                logger.error('Error scheduling task reminder', error, 'useTasks');
+                logger.error('Error updating reminders after addTask', error, 'useTasks');
             }
-        }
+        })();
         
         setIsMutating(false);
         logger.debug('addTask completed successfully', undefined, 'useTasks');
@@ -438,8 +437,7 @@ export const useTasks = ({
                 logger.debug('updateTask: Supabase success, returned', data, 'useTasks');
                 // Успешно обновлено - обновляем lastSyncSuccessAt
                 updateLastSyncSuccessAt();
-                // Realtime должен получить событие автоматически и обновить локальное состояние
-                // Оптимистичное обновление уже применено выше, Realtime подтвердит через событие
+                onTasksSyncedToServer?.([taskWithTimestamp]);
             } catch (error: unknown) {
                 logger.error('updateTask: Failed after retries', error, 'useTasks');
                 logger.error('updateTask: Error details', {
@@ -470,6 +468,7 @@ export const useTasks = ({
                         } else {
                             logger.debug('updateTask: Successfully updated without reminder field', undefined, 'useTasks');
                             updateLastSyncSuccessAt();
+                            onTasksSyncedToServer?.([{ ...task, updatedAt: new Date().toISOString() }]);
                         }
                     } catch (retryError) {
                         await handleApiError(retryError, 'Ошибка обновления задачи');
@@ -511,100 +510,36 @@ export const useTasks = ({
         // This doesn't block the UI from closing
         (async () => {
             try {
-                logger.debug('Starting reminder notification update for task', { 
+                logger.debug('Starting reminder notification update for task (global rebalance)', { 
                     taskId: task.id, 
                     reminder: task.reminder,
+                    previousReminder: previousTask?.reminder,
                     previousDueDate: previousTask?.dueDate,
                     newDueDate: task.dueDate,
-                    dueDateChanged: previousDueDate !== task.dueDate
+                    dueDateChanged: previousDueDate !== task.dueDate,
+                    reminderChanged: previousTask?.reminder !== task.reminder
                 }, 'useTasks');
-                
-                const today = new Date();
-                const todayStr = today.toISOString().split('T')[0];
-                
-                // Cancel old notifications if reminder was removed, changed, or dueDate changed
-                if (previousTask?.reminder) {
-                    logger.debug('Cancelling old notifications for task', { 
-                        taskId: previousTask.id, 
-                        previousDueDate: previousTask.dueDate,
-                        newDueDate: task.dueDate
-                    }, 'useTasks');
-                    
-                    // Cancel all old notifications for this task
-                    if (previousTask.repeat) {
-                        // For repeating tasks, cancel notifications for the next 30 days
-                        for (let i = 0; i < 30; i++) {
-                            const checkDate = new Date(today);
-                            checkDate.setDate(checkDate.getDate() + i);
-                            const checkDateStr = checkDate.toISOString().split('T')[0];
-                            if (doesDateMatchRepeatPattern(checkDateStr, previousTask.repeat)) {
-                                await cancelTaskReminder(previousTask.id, checkDateStr, previousTask.reminder);
-                            }
-                        }
-                    } else {
-                        // For non-repeating tasks, cancel notification on the old dueDate
-                        await cancelTaskReminder(previousTask.id, previousTask.dueDate, previousTask.reminder);
-                    }
+
+                // Всегда отменяем старые напоминания для этой задачи (если они были)
+                // Это важно даже если reminder был null раньше - на случай если были "висячие" записи
+                if (previousTask) {
+                    await cancelAllTaskReminders(previousTask.id);
                 }
+
+                // Затем пересчитаем напоминания для всех задач (горизонт 30 дней)
+                // Используем актуальное состояние tasks после setTasks выше
+                const currentTasks = tasks.map(t => (t.id === task.id ? task : t));
+                const currentLists = listsRef.current && listsRef.current.length > 0 ? listsRef.current : lists;
                 
-                // Schedule new notifications if reminder is enabled
-                if (task.reminder) {
-                    logger.debug('Scheduling notifications for task with reminder', { 
-                        taskId: task.id, 
-                        reminder: task.reminder,
-                        dueDate: task.dueDate,
-                        isRepeating: !!task.repeat
-                    }, 'useTasks');
-                    
-                    if (task.repeat) {
-                        // For repeating tasks: schedule for dates that match the repeat pattern
-                        // Schedule for the next 30 days
-                        for (let i = 0; i < 30; i++) {
-                            const checkDate = new Date(today);
-                            checkDate.setDate(checkDate.getDate() + i);
-                            const checkDateStr = checkDate.toISOString().split('T')[0];
-                            
-                            // Only schedule if date matches pattern and task is not completed on that date
-                            if (doesDateMatchRepeatPattern(checkDateStr, task.repeat)) {
-                                if (!task.completedOn.includes(checkDateStr)) {
-                                    logger.debug('Scheduling reminder for repeating task', { 
-                                        taskId: task.id, 
-                                        date: checkDateStr 
-                                    }, 'useTasks');
-                                    await scheduleTaskReminder(task.id, task.title, checkDateStr, task.reminder);
-                                }
-                            }
-                        }
-                    } else {
-                        // For non-repeating tasks: schedule only if dueDate is today or in the future
-                        if (task.dueDate >= todayStr) {
-                            // Only schedule if task is not completed on the dueDate
-                            if (!task.completedOn.includes(task.dueDate)) {
-                                logger.debug('Scheduling reminder for non-repeating task', { 
-                                    taskId: task.id, 
-                                    dueDate: task.dueDate 
-                                }, 'useTasks');
-                                await scheduleTaskReminder(task.id, task.title, task.dueDate, task.reminder);
-                            } else {
-                                logger.debug('Task already completed on dueDate, skipping notification', { 
-                                    dueDate: task.dueDate 
-                                }, 'useTasks');
-                            }
-                        } else {
-                            logger.debug('Task dueDate is in the past, skipping notification', { 
-                                dueDate: task.dueDate 
-                            }, 'useTasks');
-                        }
-                    }
-                } else {
-                    logger.debug('No reminder set for task, skipping notification scheduling', undefined, 'useTasks');
-                }
+                // Важно: вызываем updateAllTaskReminders даже если reminder был null/undefined
+                // Функция сама проверит, какие задачи имеют reminder
+                await updateAllTaskReminders(currentTasks, currentLists);
             } catch (error) {
                 logger.error('Error updating task reminder notifications', error, 'useTasks');
             }
         })();
     },
-    [tasks, setTasks, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, userRef, canManageTasksForList]
+    [tasks, setTasks, lists, listsRef, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, userRef, canManageTasksForList, onTasksSyncedToServer]
   );
 
 
@@ -652,43 +587,86 @@ export const useTasks = ({
    */
   const updateTaskOrder = useCallback(
     async (reorderedTasks: Task[]): Promise<void> => {
-        if (reorderedTasks.length === 0) return;
-        setIsMutating(true);
-        
-        const currentUserId = getCurrentUserId();
-        if (!currentUserId) {
-            logger.error('updateTaskOrder: No authenticated user - aborting', undefined, 'useTasks');
-            setIsMutating(false);
-            throw new Error('No authenticated user. Please sign in again.');
-        }
+      if (reorderedTasks.length === 0) return;
+      setIsMutating(true);
 
-        const previousTasks = tasks;
-        const listId = reorderedTasks[0].listId;
-        const otherTasks = tasks.filter(t => t.listId !== listId);
-        if (!(await canManageTasksForList(listId, currentUserId))) {
-            setIsMutating(false);
-            throw new Error('No permission to reorder tasks in this list');
-        }
-        
-        setTasks([...otherTasks, ...reorderedTasks]);
-        
-        if (currentUserId) {
-            const updates = reorderedTasks.map(t => mapAppTaskToSupabaseTask({ ...t, userId: currentUserId }));
-            // Мгновенная синхронизация без задержки
-            try {
-                await syncTaskOrder(updates);
-            } catch (error) {
-                logger.error('updateTaskOrder: Sync failed', error, 'useTasks');
-                // Восстанавливаем предыдущее состояние при ошибке
-                setTasks(previousTasks);
-                setIsMutating(false);
-                throw error;
-            }
-        }
-        
+      const currentUserId = getCurrentUserId();
+      if (!currentUserId) {
+        logger.error('updateTaskOrder: No authenticated user - aborting', undefined, 'useTasks');
         setIsMutating(false);
+        throw new Error('No authenticated user. Please sign in again.');
+      }
+
+      const listId = reorderedTasks[0].listId;
+      if (!(await canManageTasksForList(listId, currentUserId))) {
+        setIsMutating(false);
+        throw new Error('No permission to reorder tasks in this list');
+      }
+
+      const now = new Date().toISOString();
+      const tasksWithTimestamp = reorderedTasks.map((t) => ({ ...t, updatedAt: now }));
+
+      // Remember full previous state, but on failure we will only roll back positions,
+      // keeping other optimistic fields like completedOn so checkbox state stays consistent.
+      let previousTasksSnapshot: Task[] = [];
+      setTasks((prev) => {
+        previousTasksSnapshot = prev;
+        const otherTasks = prev.filter((t) => t.listId !== listId);
+        const newTasks = [...otherTasks, ...tasksWithTimestamp];
+        if (tasksRef.current) tasksRef.current = newTasks;
+        return newTasks;
+      });
+
+      if (currentUserId) {
+        // Use full task payload so new tasks (not yet present on the server)
+        // can be inserted without violating NOT NULL constraints.
+        // tasksWithTimestamp already contains the latest completion state,
+        // so we won't lose completed_on/completed_by.
+        const updates = tasksWithTimestamp.map((t) =>
+          mapAppTaskToSupabaseTask({ ...t, userId: currentUserId })
+        ) as unknown as SupabaseTaskRow[];
+        const prevPromise = listSyncPromiseRef.current.get(listId) ?? Promise.resolve();
+        const ourPromise = prevPromise
+          .catch(() => {})
+          .then(() => syncTaskOrder(updates))
+          .finally(() => {
+            if (listSyncPromiseRef.current.get(listId) === ourPromise) {
+              listSyncPromiseRef.current.delete(listId);
+            }
+          });
+        listSyncPromiseRef.current.set(listId, ourPromise);
+        try {
+          await ourPromise;
+          onTasksSyncedToServer?.(tasksWithTimestamp);
+        } catch (error) {
+          logger.error('updateTaskOrder: Sync failed', error, 'useTasks');
+
+          // Roll back only positions to their previous values.
+          // Do NOT roll back other fields (like completedOn), so checkbox completion
+          // stays updated even if network sync fails.
+          setTasks((current) => {
+            const previousPositionById = new Map<string, number | undefined>();
+            previousTasksSnapshot.forEach((t) => {
+              previousPositionById.set(t.id, t.position);
+            });
+
+            const merged = current.map((t) => {
+              const prevPos = previousPositionById.get(t.id);
+              return prevPos === undefined ? t : { ...t, position: prevPos };
+            });
+
+            if (tasksRef.current) tasksRef.current = merged;
+            return merged;
+          });
+
+          setIsMutating(false);
+          throw error;
+        }
+      }
+
+      setIsMutating(false);
     },
-    [tasks, setTasks, isOnline, setIsMutating, getCurrentUserId, syncTaskOrder, canManageTasksForList]
+    [setTasks, tasksRef, isOnline, setIsMutating, getCurrentUserId, syncTaskOrder, canManageTasksForList, onTasksSyncedToServer]
   );
 
 
@@ -710,23 +688,12 @@ export const useTasks = ({
             throw new Error('No permission to delete tasks in this list');
         }
         setTasks(tasks.filter(t => t.id !== taskId));
-        
+        addPendingDeletion('tasks', taskId);
+
         // Cancel all reminder notifications for this task
         if (taskToDelete?.reminder) {
             try {
-                if (taskToDelete.repeat) {
-                    const today = new Date();
-                    for (let i = 0; i < 30; i++) {
-                        const checkDate = new Date(today);
-                        checkDate.setDate(checkDate.getDate() + i);
-                        const checkDateStr = checkDate.toISOString().split('T')[0];
-                        if (doesDateMatchRepeatPattern(checkDateStr, taskToDelete.repeat)) {
-                            await cancelTaskReminder(taskToDelete.id, checkDateStr, taskToDelete.reminder);
-                        }
-                    }
-                } else {
-                    await cancelTaskReminder(taskToDelete.id, taskToDelete.dueDate, taskToDelete.reminder);
-                }
+                await cancelAllTaskReminders(taskToDelete.id);
             } catch (error) {
                 logger.error('Error cancelling task reminder notifications', error, 'useTasks');
             }
@@ -771,114 +738,162 @@ export const useTasks = ({
    * @param date - The date for which to toggle completion
    */
   const toggleTaskCompletion = useCallback(
-      async (taskId: string, date: string) => {
-        logger.debug('toggleTaskCompletion START', {
-            taskId,
-            date,
-            userId: userRef.current?.id || null,
-            isOnline,
-            timestamp: new Date().toISOString()
-        }, 'useTasks');
-        
-        const task = tasks.find(t => t.id === taskId);
-        if (!task) {
-            logger.warn('toggleTaskCompletion: Task not found', taskId, 'useTasks');
-            return;
+    async (taskId: string, date: string) => {
+      logger.debug(
+        'toggleTaskCompletion START',
+        {
+          taskId,
+          date,
+          userId: userRef.current?.id || null,
+          isOnline,
+          timestamp: new Date().toISOString(),
+        },
+        'useTasks'
+      );
+
+      const task = tasks.find((t) => t.id === taskId);
+      if (!task) {
+        logger.warn('toggleTaskCompletion: Task not found', taskId, 'useTasks');
+        return;
+      }
+
+      const currentUserId = getCurrentUserId();
+      if (!currentUserId) {
+        throw new Error('No authenticated user. Please sign in again.');
+      }
+      if (!(await canManageTasksForList(task.listId, currentUserId))) {
+        throw new Error('No permission to update tasks in this list');
+      }
+
+      logger.debug(
+        'toggleTaskCompletion: Task found',
+        {
+          id: task.id,
+          title: task.title,
+          currentCompletedOn: task.completedOn,
+          currentCompletedOnLength: task.completedOn?.length || 0,
+        },
+        'useTasks'
+      );
+
+      const isCompleted = task.completedOn.includes(date);
+      let newCompletedOn: string[];
+      let updatedSubtasks = task.subtasks || [];
+      let newCompletedBy: Record<string, string | string[]> | undefined = task.completedBy;
+
+      if (isCompleted) {
+        newCompletedOn = task.completedOn.filter((d) => d !== date);
+        // Remove current user from completedBy for this date
+        if (task.completedBy) {
+          const existing = task.completedBy[date];
+          const ids = Array.isArray(existing)
+            ? existing.filter((id) => id !== currentUserId)
+            : existing === currentUserId
+            ? []
+            : existing
+            ? [existing]
+            : [];
+          newCompletedBy = { ...task.completedBy };
+          if (ids.length === 0) {
+            delete newCompletedBy[date];
+          } else if (ids.length === 1) {
+            newCompletedBy[date] = ids[0];
+          } else {
+            newCompletedBy[date] = ids;
+          }
+          if (Object.keys(newCompletedBy).length === 0) newCompletedBy = undefined;
         }
-        const currentUserId = getCurrentUserId();
-        if (!currentUserId) {
-            throw new Error('No authenticated user. Please sign in again.');
-        }
-        if (!(await canManageTasksForList(task.listId, currentUserId))) {
-            throw new Error('No permission to update tasks in this list');
-        }
-        
-        logger.debug('toggleTaskCompletion: Task found', {
-            id: task.id,
-            title: task.title,
-            currentCompletedOn: task.completedOn,
-            currentCompletedOnLength: task.completedOn?.length || 0
-        }, 'useTasks');
-        
-        const isCompleted = task.completedOn.includes(date);
-        let newCompletedOn: string[];
-        let updatedSubtasks = task.subtasks || [];
-        
-        if (isCompleted) {
-            newCompletedOn = task.completedOn.filter(d => d !== date);
-            updatedSubtasks = updatedSubtasks.map(st => {
-                if (isSubtaskForDate(st, task.dueDate, date, task.repeat)) {
-                    return { ...st, completedOn: st.completedOn.filter(d => d !== date) };
-                }
-                return st;
-            });
-        } else {
-            newCompletedOn = [...task.completedOn, date];
-            updatedSubtasks = updatedSubtasks.map(st => {
-                if (isSubtaskForDate(st, task.dueDate, date, task.repeat) && !st.completedOn.includes(date)) {
-                    return { ...st, completedOn: [...st.completedOn, date] };
-                }
-                return st;
-            });
-        }
-        
-        logger.debug('toggleTaskCompletion: Updating task with', {
-            taskId: task.id,
-            oldCompletedOn: task.completedOn,
-            newCompletedOn: newCompletedOn,
-            action: isCompleted ? 'UNCOMPLETE' : 'COMPLETE'
-        }, 'useTasks');
-        
-        const updatedTask = { ...task, completedOn: newCompletedOn, subtasks: updatedSubtasks };
-        
-        // CRITICAL FIX: Reorder tasks BEFORE updating to avoid multiple updates
-        // Get all tasks in the same list
-        const tasksInList = tasks.filter(t => t.listId === task.listId);
-        
-        // Determine new order based on completion status
-        let reorderedTasks: Task[];
-        
-        if (!isCompleted) {
-            // Task was just completed - move it to the very end
-            const otherTasks = tasksInList.filter(t => t.id !== taskId);
-            const sortedOtherTasks = [...otherTasks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-            reorderedTasks = [...sortedOtherTasks, updatedTask];
-        } else {
-            // Task was uncompleted - move it to the end of uncompleted tasks
-            const uncompletedTasks = tasksInList.filter(t => 
-                t.id !== taskId && !t.completedOn.includes(date)
-            );
-            const completedTasks = tasksInList.filter(t => 
-                t.id !== taskId && t.completedOn.includes(date)
-            );
-            
-            // Sort each group by position to preserve relative order
-            const sortedUncompleted = [...uncompletedTasks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-            const sortedCompleted = [...completedTasks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-            
-            // Put uncompleted task at the end of uncompleted group
-            reorderedTasks = [...sortedUncompleted, updatedTask, ...sortedCompleted];
-        }
-        
-        // Update positions
-        const reorderedTasksWithPositions = reorderedTasks.map((t, index) => ({
-            ...t,
-            position: index
-        }));
-        
-        // Update all tasks in one batch to avoid multiple Realtime events
-        if (reorderedTasksWithPositions.length > 0) {
-            await updateTaskOrder(reorderedTasksWithPositions);
-        }
-        
-        logger.debug('toggleTaskCompletion END', {
-            taskId,
-            finalCompletedOn: newCompletedOn,
-            success: true,
-            reordered: reorderedTasks.length
-        }, 'useTasks');
+
+        updatedSubtasks = updatedSubtasks.map((st) => {
+          if (isSubtaskForDate(st, task.dueDate, date, task.repeat)) {
+            return { ...st, completedOn: st.completedOn.filter((d) => d !== date) };
+          }
+          return st;
+        });
+      } else {
+        newCompletedOn = [...task.completedOn, date];
+        // Mark current user as completer for this date
+        const existing = task.completedBy?.[date];
+        const ids = Array.isArray(existing)
+          ? Array.from(new Set([...existing, currentUserId]))
+          : existing
+          ? Array.from(new Set([existing, currentUserId]))
+          : [currentUserId];
+        newCompletedBy = { ...(task.completedBy || {}), [date]: ids.length === 1 ? ids[0] : ids };
+
+        updatedSubtasks = updatedSubtasks.map((st) => {
+          if (isSubtaskForDate(st, task.dueDate, date, task.repeat) && !st.completedOn.includes(date)) {
+            return { ...st, completedOn: [...st.completedOn, date] };
+          }
+          return st;
+        });
+      }
+
+      logger.debug(
+        'toggleTaskCompletion: Updating task with',
+        {
+          taskId: task.id,
+          oldCompletedOn: task.completedOn,
+          newCompletedOn,
+          action: isCompleted ? 'UNCOMPLETE' : 'COMPLETE',
+        },
+        'useTasks'
+      );
+
+      const updatedTask: Task = {
+        ...task,
+        completedOn: newCompletedOn,
+        completedBy: newCompletedBy,
+        subtasks: updatedSubtasks,
+      };
+
+      // Reorder tasks within the list as in original implementation
+      const tasksInList = tasks.filter((t) => t.listId === task.listId);
+      let reorderedTasks: Task[];
+
+      if (!isCompleted) {
+        const otherTasks = tasksInList.filter((t) => t.id !== taskId);
+        const sortedOtherTasks = [...otherTasks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+        reorderedTasks = [...sortedOtherTasks, updatedTask];
+      } else {
+        const uncompletedTasks = tasksInList.filter(
+          (t) => t.id !== taskId && !t.completedOn.includes(date)
+        );
+        const completedTasks = tasksInList.filter(
+          (t) => t.id !== taskId && t.completedOn.includes(date)
+        );
+
+        const sortedUncompleted = [...uncompletedTasks].sort(
+          (a, b) => (a.position ?? 0) - (b.position ?? 0)
+        );
+        const sortedCompleted = [...completedTasks].sort(
+          (a, b) => (a.position ?? 0) - (b.position ?? 0)
+        );
+
+        reorderedTasks = [...sortedUncompleted, updatedTask, ...sortedCompleted];
+      }
+
+      const reorderedTasksWithPositions = reorderedTasks.map((t, index) => ({
+        ...t,
+        position: index,
+      }));
+
+      if (reorderedTasksWithPositions.length > 0) {
+        await updateTaskOrder(reorderedTasksWithPositions);
+      }
+
+      logger.debug(
+        'toggleTaskCompletion END',
+        {
+          taskId,
+          finalCompletedOn: newCompletedOn,
+          success: true,
+          reordered: reorderedTasks.length,
+        },
+        'useTasks'
+      );
     },
-    [tasks, setTasks, isOnline, setIsMutating, getCurrentUserId, userRef, updateTaskOrder, canManageTasksForList]
+    [tasks, getCurrentUserId, userRef, isOnline, updateTaskOrder, canManageTasksForList]
   );
 
   /**
@@ -936,6 +951,8 @@ export const useTasks = ({
     },
     [tasks, updateTask, isOnline, userRef]
   );
+
+  updateTaskRef.current = updateTask;
 
   return {
     addTask,

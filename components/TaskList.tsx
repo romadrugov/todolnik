@@ -1,10 +1,12 @@
-import React, { useState, useRef, useEffect, useMemo, useLayoutEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import type { List, Task, SubTask } from '../types';
 import TaskItem from './TaskItem';
 import { useStore } from '../context/AppContext';
 import QuickAddTaskItem from './QuickAddTaskItem';
 import { migrateOldColorFormat } from '../utils/listColors';
 import { logger } from '../utils/logger';
+import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
+import { motion } from 'framer-motion';
 
 interface TaskListProps {
   list: List;
@@ -21,6 +23,10 @@ interface TaskListProps {
   onToggleExpanded: (listId: string) => void;
   showCompleted: boolean;
   onToggleShowCompleted: (listId: string) => void;
+  /** When provided and user can edit list, opens list edit (e.g. navigate to Lists and open edit dialog) */
+  onEditList?: (list: List) => void;
+  /** When true, task wrappers use plain divs so they move rigidly with the list during day swipe (no layout animation) */
+  isSwipeAnimating?: boolean;
 }
 
 const TaskList: React.FC<TaskListProps> = ({
@@ -38,57 +44,101 @@ const TaskList: React.FC<TaskListProps> = ({
   onToggleExpanded,
   showCompleted,
   onToggleShowCompleted,
+  onEditList,
+  isSwipeAnimating = false,
 }) => {
-  const { updateTaskOrder, uncompleteAllTasksInList, completeAllTasksInList, addTask, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder, addSubtask } = useStore();
+  const { user, updateTaskOrder, uncompleteAllTasksInList, completeAllTasksInList, addTask, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder, addSubtask, getListRole } = useStore();
+
+  const dateNorm = (s: string) => (s || '').slice(0, 10);
+  const completedOnIncludes = (arr: string[] | undefined, d: string) =>
+    (arr || []).some((x) => dateNorm(x) === dateNorm(d));
+  const getByDate = <T,>(m: Record<string, T> | undefined, d: string): T | undefined => {
+    if (!d || !m) return undefined;
+    const norm = dateNorm(d);
+    const key = Object.keys(m).find((k) => dateNorm(k) === norm);
+    return key !== undefined ? m[key] : undefined;
+  };
+
+  // For shared lists in "all" mode, completion is per‑user: the task is
+  // considered completed for the current user only if they are in
+  // completedBy/acknowledgedBy for this date. For all other cases we
+  // fall back to completedOn.
+  const isTaskCompletedForCurrentUser = (task: Task): boolean => {
+    if (!currentDate) return false;
+    const completionMode = task.completionMode ?? 'any';
+    const isSharedList = !!list.isShared;
+    const userId = user?.id;
+
+    if (completionMode === 'all' && isSharedList && userId) {
+      const completedByForDate = getByDate(task.completedBy, currentDate);
+      const acknowledgedForDate = getByDate(task.acknowledgedBy, currentDate) ?? [];
+      const completedIds = Array.isArray(completedByForDate)
+        ? completedByForDate
+        : completedByForDate
+          ? [completedByForDate]
+          : [];
+      return completedIds.includes(userId) || acknowledgedForDate.includes(userId);
+    }
+
+    return completedOnIncludes(task.completedOn, currentDate);
+  };
+
   // Filter visible tasks first (same as subtasks - work with visible tasks directly)
-  const visibleTasks = initialTasks.filter(task => showCompleted || !task.completedOn.includes(currentDate));
+  const visibleTasks = initialTasks.filter(task => showCompleted || !isTaskCompletedForCurrentUser(task));
   const [localTasksState, setLocalTasksState] = useState(visibleTasks);
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+  const [listRole, setListRole] = useState<'view' | 'admin' | 'edit' | null>(null);
+  const canAddTasks = listRole !== 'view'; // owner (role null), admin, edit can add; viewer cannot
+  const canEditList = listRole === 'admin' || listRole === null; // only owner and admin can edit list; editor cannot
   const [quickAddKey, setQuickAddKey] = useState(0);
+  const [justToggledTaskId, setJustToggledTaskId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const dragTask = useRef<Task | null>(null);
 
-  // Track previous tasks to detect completion changes and order changes
-  const prevTasksRef = useRef<Task[]>(initialTasks);
-  const prevSortedTaskIdsRef = useRef<string[]>([]);
-  // const _taskElementsRef = useRef<Map<string, HTMLElement>>(new Map()); // Зарезервировано на будущее
-  const isInitialMountRef = useRef(true);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const justFinishedDragRef = useRef(false); // Flag to skip animation after drag end
-  
-  // Use useMemo to compute localTasks synchronously to avoid disappearing tasks
-  // This ensures tasks are always visible, even during state updates
-  const localTasks = useMemo(() => {
-    if (draggedTaskId) {
-      // During drag, use state to preserve drag order
-      return localTasksState;
-    }
-    // Otherwise, use computed visible tasks directly (synchronous)
-    return visibleTasks;
-  }, [visibleTasks, localTasksState, draggedTaskId]);
-  
+  const handleToggleCompletion = (taskId: string) => {
+    setJustToggledTaskId(taskId);
+    onToggleCompletion(taskId, list.id, currentDate);
+    setTimeout(() => setJustToggledTaskId(null), 550);
+  };
+
   useEffect(() => {
     // Sync state only when NOT dragging to avoid conflicts with handleDragEnter
     // During drag, handleDragEnter manages localTasksState directly
     if (!draggedTaskId) {
-      // Always sync with visibleTasks when not dragging to ensure tasks don't disappear
-      // Compare both IDs and length to catch any changes
+      // Sync with visibleTasks while preserving current local order when possible.
+      // This keeps fresh task objects (updated completion, etc.) but doesn't break
+      // the visual order established by DnD unless IDs actually changed.
       setLocalTasksState(prevState => {
-        const currentIds = prevState.map(t => t.id).sort().join(',');
-        const newIds = visibleTasks.map(t => t.id).sort().join(',');
-        // Only update if IDs or length changed
-        if (currentIds !== newIds || prevState.length !== visibleTasks.length) {
+        if (prevState.length === 0) {
           return visibleTasks;
         }
-        return prevState;
+
+        const visibleById = new Map(visibleTasks.map(t => [t.id, t]));
+        const next: Task[] = [];
+        const seen = new Set<string>();
+
+        // Preserve existing order, but replace items with up‑to‑date versions from visibleTasks
+        for (const task of prevState) {
+          const updated = visibleById.get(task.id);
+          if (updated) {
+            next.push(updated);
+            seen.add(task.id);
+          }
+        }
+
+        // Append any new tasks that weren't in prevState (e.g. newly created)
+        for (const task of visibleTasks) {
+          if (!seen.has(task.id)) {
+            next.push(task);
+          }
+        }
+
+        return next;
       });
     }
-    
-    // Update ref
-    prevTasksRef.current = initialTasks;
-  }, [visibleTasks, draggedTaskId, initialTasks]);
+  }, [visibleTasks, draggedTaskId]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -102,240 +152,19 @@ const TaskList: React.FC<TaskListProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isMenuOpen]);
 
-  // Use the order from the local `localTasksState` during drag, not the persistent `position`.
-  // During drag, preserve array order from localTasksState (which is updated in handleDragEnter)
-  // Use useMemo to sort only when NOT dragging (exactly like subtasks)
-  const sortedTasks = useMemo(() => {
-    // During drag, use the order from localTasksState directly WITHOUT re-grouping
-    // This preserves the live preview order from handleDragEnter
-    // The grouping is already correct because handleDragEnter only allows reordering within the same group
-    if (draggedTaskId) {
-      // During drag, localTasksState contains the reordered tasks
-      // We use it directly to preserve the exact order from handleDragEnter
-      // Use localTasksState directly (not through localTasks) to avoid any async issues
-      return [...localTasksState];
-    }
-    
-    // Only sort by position when NOT dragging (to maintain consistent order from server)
-    // CRITICAL: Completed tasks must always be at the bottom
-    return [...localTasks].sort((a, b) => {
-      const aCompleted = a.completedOn.includes(currentDate);
-      const bCompleted = b.completedOn.includes(currentDate);
-      
-      // First, separate completed from not completed
-      // Not completed tasks come first (return -1), completed come last (return 1)
-      if (aCompleted !== bCompleted) {
-        return aCompleted ? 1 : -1;
-      }
-      
-      // Within the same group (both completed or both not completed), sort by position
-      const positionDiff = (a.position ?? 0) - (b.position ?? 0);
-      if (positionDiff !== 0) return positionDiff;
-      
-      // Fallback to indexOf only if positions are equal (shouldn't happen normally)
-      return localTasks.indexOf(a) - localTasks.indexOf(b);
-    });
-  }, [localTasks, localTasksState, draggedTaskId, currentDate]);
-  
-  // FLIP animation for task reordering when completion status changes
-  const prevTaskPositionsRef = useRef<Map<string, DOMRect>>(new Map());
-  const animationFrameRef = useRef<number | null>(null);
-  const prevShowCompletedRef = useRef(showCompleted);
-  const prevCurrentDateRef = useRef(currentDate);
-  const prevVisibleTasksIdsRef = useRef<string[]>([]);
-  
-  // Reset positions when showCompleted or currentDate changes (major filter change)
-  // Use useLayoutEffect to ensure this runs synchronously BEFORE the animation useLayoutEffect
-  // This prevents incorrect animations when tasks appear/disappear
-  useLayoutEffect(() => {
-    const currentVisibleIds = visibleTasks.map(t => t.id);
-    const visibleIdsChanged = currentVisibleIds.length !== prevVisibleTasksIdsRef.current.length ||
-      currentVisibleIds.some((id, index) => id !== prevVisibleTasksIdsRef.current[index]);
-    
-    if (prevShowCompletedRef.current !== showCompleted || 
-        prevCurrentDateRef.current !== currentDate ||
-        visibleIdsChanged) {
-      // Cancel any pending animations
-      if (animationFrameRef.current !== null) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-      
-      // Clear any transform styles that might be left from previous animations
-      if (containerRef.current) {
-        const taskElements = Array.from(containerRef.current.querySelectorAll('[data-task-id]')) as HTMLElement[];
-        taskElements.forEach(el => {
-          el.style.removeProperty('transform');
-          el.style.removeProperty('transition');
-          el.style.removeProperty('will-change');
-        });
-      }
-      
-      // Clear old positions since the set of visible tasks has fundamentally changed
-      prevTaskPositionsRef.current.clear();
-      prevSortedTaskIdsRef.current = [];
-      
-      // Reset initial mount flag to skip animation on next render
-      isInitialMountRef.current = true;
-      
-      // Update refs
-      prevShowCompletedRef.current = showCompleted;
-      prevCurrentDateRef.current = currentDate;
-      prevVisibleTasksIdsRef.current = currentVisibleIds;
-    }
-  }, [showCompleted, currentDate, visibleTasks]);
-  
-  // Apply FLIP animation when task order changes (same pattern as subtasks)
-  useLayoutEffect(() => {
-    if (!containerRef.current || draggedTaskId) return;
-    
-    const currentSortedIds = sortedTasks.map(t => t.id);
-    const prevSortedIds = prevSortedTaskIdsRef.current;
-    const container = containerRef.current;
-    const taskElements = Array.from(container.querySelectorAll('[data-task-id]')) as HTMLElement[];
-    
-    // Skip animation on initial mount or after filter change - just save positions
-    if (isInitialMountRef.current) {
-      const currentPositions = new Map<string, DOMRect>();
-      taskElements.forEach(el => {
-        const taskId = el.getAttribute('data-task-id');
-        if (taskId) {
-          currentPositions.set(taskId, el.getBoundingClientRect());
-        }
-      });
-      prevTaskPositionsRef.current = currentPositions;
-      prevSortedTaskIdsRef.current = currentSortedIds;
-      isInitialMountRef.current = false;
+  useEffect(() => {
+    if (!list.id || !user?.id) {
+      setListRole(null);
       return;
     }
-    
-    // Skip animation if we just finished dragging (user already moved the task visually)
-    if (justFinishedDragRef.current) {
-      // Just update positions without animation
-      const currentPositions = new Map<string, DOMRect>();
-      taskElements.forEach(el => {
-        const taskId = el.getAttribute('data-task-id');
-        if (taskId) {
-          currentPositions.set(taskId, el.getBoundingClientRect());
-        }
-      });
-      prevTaskPositionsRef.current = currentPositions;
-      prevSortedTaskIdsRef.current = currentSortedIds;
-      // Reset flag after a short delay to allow for future animations
-      setTimeout(() => {
-        justFinishedDragRef.current = false;
-      }, 100);
-      return;
-    }
-    
-    // Check if order actually changed
-    const orderChanged = currentSortedIds.length !== prevSortedIds.length ||
-      currentSortedIds.some((id, index) => id !== prevSortedIds[index]);
-    
-    if (!orderChanged) {
-      // Still save positions and update refs for next render
-      const currentPositions = new Map<string, DOMRect>();
-      taskElements.forEach(el => {
-        const taskId = el.getAttribute('data-task-id');
-        if (taskId) {
-          currentPositions.set(taskId, el.getBoundingClientRect());
-        }
-      });
-      prevTaskPositionsRef.current = currentPositions;
-      prevSortedTaskIdsRef.current = currentSortedIds;
-      return;
-    }
-    
-    // Order changed - apply FLIP animation
-    const prevPositions = prevTaskPositionsRef.current;
-    
-    // Cancel any pending animation
-    if (animationFrameRef.current !== null) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-    
-    // FLIP: Invert - move elements back to their old positions
-    // Only animate elements that existed in both old and new states
-    const elementsToAnimate: Array<{ el: HTMLElement; deltaX: number; deltaY: number }> = [];
-    const prevIdsSet = new Set(prevSortedIds);
-    const currentIdsSet = new Set(currentSortedIds);
-    
-    taskElements.forEach(el => {
-      const taskId = el.getAttribute('data-task-id');
-      if (!taskId) return;
-      
-      // Skip elements that are new (didn't exist in previous state) or disappeared
-      // Only animate elements that exist in both states
-      if (!prevIdsSet.has(taskId) || !currentIdsSet.has(taskId)) {
-        // Ensure new elements don't have leftover transform styles
-        el.style.removeProperty('transform');
-        el.style.removeProperty('transition');
-        el.style.removeProperty('will-change');
-        return;
-      }
-      
-      const oldRect = prevPositions.get(taskId);
-      if (!oldRect) {
-        // Element existed in prevSortedIds but not in prevPositions (shouldn't happen, but handle it)
-        return;
-      }
-      
-      const newRect = el.getBoundingClientRect();
-      const deltaX = oldRect.left - newRect.left;
-      const deltaY = oldRect.top - newRect.top;
-      
-      // Only animate if position actually changed (more than 1px)
-      if (Math.abs(deltaX) > 1 || Math.abs(deltaY) > 1) {
-        elementsToAnimate.push({ el, deltaX, deltaY });
-        // Invert: move element back to old position immediately (no transition)
-        el.style.setProperty('transform', `translate(${deltaX}px, ${deltaY}px)`, 'important');
-        el.style.setProperty('transition', 'none', 'important');
-        el.style.setProperty('will-change', 'transform', 'important');
-      }
+    let cancelled = false;
+    getListRole(list.id, user.id).then((role) => {
+      if (!cancelled) setListRole(role ?? null);
+    }).catch(() => {
+      if (!cancelled) setListRole(null);
     });
-    
-    // Update refs for next render
-    prevSortedTaskIdsRef.current = currentSortedIds;
-    
-    // FLIP: Play - animate to new positions
-    if (elementsToAnimate.length > 0) {
-      // Use double requestAnimationFrame to ensure browser has painted
-      animationFrameRef.current = requestAnimationFrame(() => {
-        animationFrameRef.current = requestAnimationFrame(() => {
-          elementsToAnimate.forEach(({ el, deltaX: _deltaX, deltaY: _deltaY }) => {
-            // Play: remove transform to animate to new position
-            el.style.removeProperty('transform');
-            el.style.setProperty('transition', 'transform 0.5s cubic-bezier(0.4, 0, 0.2, 1)', 'important');
-            
-            // Clean up will-change after animation
-            setTimeout(() => {
-              el.style.removeProperty('will-change');
-              el.style.removeProperty('transition');
-            }, 500);
-          });
-          animationFrameRef.current = null;
-        });
-      });
-    }
-    
-    // Save positions AFTER animation is set up (for next render)
-    const currentPositions = new Map<string, DOMRect>();
-    taskElements.forEach(el => {
-      const taskId = el.getAttribute('data-task-id');
-      if (taskId) {
-        currentPositions.set(taskId, el.getBoundingClientRect());
-      }
-    });
-    if (currentPositions.size > 0) {
-      prevTaskPositionsRef.current = currentPositions;
-    }
-    
-    return () => {
-      if (animationFrameRef.current !== null) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [sortedTasks, draggedTaskId, showCompleted, currentDate]);
+    return () => { cancelled = true; };
+  }, [list.id, user?.id, getListRole]);
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>, task: Task) => {
     // Prevent starting a drag from interactive elements like buttons
@@ -353,7 +182,7 @@ const TaskList: React.FC<TaskListProps> = ({
     const completed: Task[] = [];
     
     visibleTasks.forEach(t => {
-      if (t.completedOn.includes(currentDate)) {
+      if (isTaskCompletedForCurrentUser(t)) {
         completed.push(t);
       } else {
         notCompleted.push(t);
@@ -430,8 +259,8 @@ const TaskList: React.FC<TaskListProps> = ({
     
     // Check if both tasks are in the same completion group
     // This prevents dragging completed tasks into active section and vice versa
-    const draggedCompleted = dragTask.current.completedOn.includes(currentDate);
-    const hoverCompleted = task.completedOn.includes(currentDate);
+    const draggedCompleted = isTaskCompletedForCurrentUser(dragTask.current);
+    const hoverCompleted = isTaskCompletedForCurrentUser(task);
     
     // Only allow reordering within the same group (completed or not completed)
     if (draggedCompleted !== hoverCompleted) {
@@ -466,34 +295,35 @@ const TaskList: React.FC<TaskListProps> = ({
       setDraggedTaskId(null);
       return;
     }
-    
-    // Set flag to skip animation after drag end (user already moved the task visually)
-    justFinishedDragRef.current = true;
-    
-    // Use the final reordered localTasksState (which contains the drag result)
-    // During drag, localTasks comes from localTasksState via useMemo
-    const finalTasks = localTasks;
-    
-    // Ensure we have valid tasks before updating
-    if (finalTasks.length === 0) {
+
+    // When "Completed" is collapsed, localTasksState only has uncompleted tasks.
+    // updateTaskOrder replaces the whole list with the array we pass, so we must pass
+    // ALL tasks (uncompleted in new order + completed) to avoid removing completed from context.
+    const hasCompletedInLocal = localTasksState.some((t) => isTaskCompletedForCurrentUser(t));
+    const fullOrderedTasks = hasCompletedInLocal
+      ? localTasksState
+      : (() => {
+          const completedOrdered = initialTasks
+            .filter((t) => isTaskCompletedForCurrentUser(t))
+            .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+          return [...localTasksState, ...completedOrdered];
+        })();
+
+    if (fullOrderedTasks.length === 0) {
       dragTask.current = null;
       setDraggedTaskId(null);
       return;
     }
-    
-    // Map tasks to their new positions, maintaining the order from localTasksState
-    const reorderedTasksWithPositions = finalTasks.map((task, index) => ({
+
+    const reorderedTasksWithPositions = fullOrderedTasks.map((task, index) => ({
       ...task,
       position: index,
     }));
-    
-    // Persist the new order
+
     updateTaskOrder(reorderedTasksWithPositions).catch((error) => {
       logger.error('Failed to update task order', error, 'TaskList');
-      // On error, the state will be restored by AppContext
     });
 
-    // Reset drag state - localTasksState will sync from props after update completes
     dragTask.current = null;
     setDraggedTaskId(null);
   };
@@ -509,10 +339,10 @@ const TaskList: React.FC<TaskListProps> = ({
     
     if (!dragTask.current) return;
     
-    // Get current tasks state (during drag, use localTasksState)
-    const currentTasks = draggedTaskId ? localTasksState : localTasks;
+    // Get current tasks state (during drag, use localTasksState; otherwise derived from visibleTasks/localTasksState sync)
+    const currentTasks = draggedTaskId ? localTasksState : (localTasksState.length > 0 ? localTasksState : visibleTasks);
     const draggedItem = dragTask.current;
-    const draggedCompleted = draggedItem.completedOn.includes(currentDate);
+    const draggedCompleted = isTaskCompletedForCurrentUser(draggedItem);
     
     // Find the dragged item in current tasks
     const draggedItemIndex = currentTasks.findIndex(t => t.id === draggedItem.id);
@@ -524,7 +354,7 @@ const TaskList: React.FC<TaskListProps> = ({
     
     currentTasks.forEach((t, index) => {
       if (index === draggedItemIndex) return; // Skip dragged item
-      if (t.completedOn.includes(currentDate)) {
+      if (isTaskCompletedForCurrentUser(t)) {
         completed.push(t);
       } else {
         notCompleted.push(t);
@@ -553,7 +383,7 @@ const TaskList: React.FC<TaskListProps> = ({
               dueDate: currentDate,
               repeat: null,
               carryOver: true,
-          });
+          }, { quickAdd: true });
           // Force React to create a new QuickAddTaskItem instance with clean state
           setQuickAddKey(prev => prev + 1);
       } catch (error) {
@@ -564,7 +394,9 @@ const TaskList: React.FC<TaskListProps> = ({
       }
   };
 
-  const completedCount = initialTasks.filter(t => t.completedOn.includes(currentDate)).length;
+  const completedCount = initialTasks.filter(t =>
+    isTaskFullyCompletedForDate(t, list, currentDate, user?.id)
+  ).length;
   const allCompleted = initialTasks.length > 0 && completedCount === initialTasks.length;
 
   // Migrate old color format to new one if needed
@@ -575,8 +407,32 @@ const TaskList: React.FC<TaskListProps> = ({
   return (
     <div className={`rounded-2xl transition-all duration-300 ${displayColor}`}>
       <div className={`p-4 flex justify-between items-center cursor-pointer`} onClick={() => onToggleExpanded(list.id)}>
-        <div className="flex-grow flex items-center pr-2">
-          <span className={`font-bold text-title-medium ${displayTextColor}`}>{list.name}</span>
+        <div className="flex-grow flex items-center gap-2 pr-2 min-w-0">
+          {list.sharedWithAvatars && list.sharedWithAvatars.some((a) => a.userId !== user?.id) && (
+            <div className="flex flex-shrink-0" aria-hidden>
+              {list.sharedWithAvatars.slice(0, 4).map((a, i) => {
+                const isCurrentUser = a.userId === user?.id;
+                const avatarUrl = isCurrentUser ? user?.picture : a.avatarUrl;
+                return (
+                  <div
+                    key={a.userId}
+                    className={`rounded-full overflow-hidden ring-2 flex-shrink-0 w-6 h-6 -ml-3 first:ml-0 ${displayColor.replace(/\bbg-/g, 'ring-')}`}
+                    style={{ zIndex: i }}
+                    title="Shared list"
+                  >
+                    {avatarUrl ? (
+                      <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-on-surface-light/20 dark:bg-on-surface-dark/20 flex items-center justify-center text-[10px] font-medium text-on-surface-light dark:text-on-surface-dark">
+                        ?
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <span className={`font-bold text-title-medium truncate ${displayTextColor}`}>{list.name}</span>
           {allCompleted ? (
             <span className="ml-2 flex items-center" aria-label="All tasks completed">
               <svg 
@@ -597,12 +453,22 @@ const TaskList: React.FC<TaskListProps> = ({
           )}
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">
-          <button onClick={e => { e.stopPropagation(); setIsAdding(true); if (!isExpanded) { onToggleExpanded(list.id); } }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={`Quickly add a task to ${list.name}`}><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+          {canAddTasks && (
+            <button onClick={e => { e.stopPropagation(); setIsAdding(true); if (!isExpanded) { onToggleExpanded(list.id); } }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={`Quickly add a task to ${list.name}`}><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+          )}
           <div className="relative flex-shrink-0" ref={menuRef}>
             <button onClick={(e) => { e.stopPropagation(); setIsMenuOpen(p => !p); }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={`More options for ${list.name} list`}><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
             {isMenuOpen && (
               <div className="absolute right-0 top-full mt-1 w-48 bg-surface-light dark:bg-surface-variant-dark rounded-xl shadow-lg ring-1 ring-black/5 dark:ring-white/5 z-30">
                 <div className="py-1">
+                  {canEditList && onEditList && (
+                    <button onClick={(e) => { e.stopPropagation(); onEditList(list); setIsMenuOpen(false); }} className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.5L15.232 5.232z" />
+                      </svg>
+                      <span>Edit list</span>
+                    </button>
+                  )}
                   {allCompleted ? (
                     <button onClick={(e) => { e.stopPropagation(); uncompleteAllTasksInList(list.id, currentDate); setIsMenuOpen(false); }} className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5">
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
@@ -614,14 +480,6 @@ const TaskList: React.FC<TaskListProps> = ({
                        <span>Mark all as complete</span>
                     </button>
                   )}
-                  <button onClick={(e) => { e.stopPropagation(); onToggleShowCompleted(list.id); setIsMenuOpen(false); }} className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5">
-                    {showCompleted ? (
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z" /><path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.022 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd" /></svg>
-                    ) : (
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781z" clipRule="evenodd" /><path d="M12.454 16.697L9.75 13.992a4 4 0 01-3.742-3.742L2.335 6.578A9.98 9.98 0 00.458 10c1.274 4.057 5.022 7 9.542 7 .847 0 1.669-.105 2.454-.303z" /></svg>
-                    )}
-                    <span>{showCompleted ? 'Hide completed' : 'Show completed'}</span>
-                  </button>
                 </div>
               </div>
             )}
@@ -640,103 +498,169 @@ const TaskList: React.FC<TaskListProps> = ({
         }}
       >
         <div className="px-4 pb-2 pt-0" onDragOver={(e) => e.preventDefault()} onDrop={handleListDrop}>
-          <div ref={containerRef} className="divide-y divide-outline-light/20 dark:divide-outline-dark/20 task-list-container">
+          <div className="divide-y divide-outline-light/20 dark:divide-outline-dark/20 task-list-container">
               {(() => {
-                // Split tasks into uncompleted and completed
-                const uncompletedTasks = sortedTasks.filter(task => !task.completedOn.includes(currentDate));
-                const completedTasks = sortedTasks.filter(task => task.completedOn.includes(currentDate));
-                
+                // Split tasks into uncompleted and completed for the current user,
+                // preserving the order from localTasksState (which is updated by DnD)
+                const sourceTasks = localTasksState.length > 0 ? localTasksState : visibleTasks;
+                const uncompletedTasks = sourceTasks.filter(task => !isTaskCompletedForCurrentUser(task));
+                // Completed count and list from initialTasks so we can show the button and section even when collapsed
+                const completedCountFromInitial = initialTasks.filter(task => isTaskCompletedForCurrentUser(task)).length;
+                const uncompletedCountFromInitial = initialTasks.length - completedCountFromInitial;
+                const completedTasksForSection = completedCountFromInitial > 0
+                  ? [...initialTasks].filter(task => isTaskCompletedForCurrentUser(task)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+                  : [];
+
+                const enableLayoutAnimation = !isSwipeAnimating && !draggedTaskId;
+                const TaskWrapper: React.ElementType = isSwipeAnimating ? 'div' : motion.div;
+
                 return (
                   <>
                     {/* Uncompleted tasks */}
                     {uncompletedTasks.map((task) => (
-                      <TaskItem
+                      <TaskWrapper
                         key={task.id}
-                        dataTaskId={task.id}
-                        task={task}
-                        onToggle={() => onToggleCompletion(task.id, list.id, currentDate)}
-                        onEdit={onEditTask}
-                        onDelete={onDeleteTask}
-                        onSkip={onSkipTask}
-                        onMoveDate={onMoveDate}
-                        onMoveSubtaskDate={onMoveSubtaskDate}
-                        onToggleSubtask={(taskId, subtaskId) => toggleSubtaskCompletion(taskId, subtaskId, currentDate)}
-                        onDeleteSubtask={(taskId, subtaskId) => deleteSubtask(taskId, subtaskId)}
-                        onUpdateSubtaskOrder={(taskId, reorderedSubtasks) => updateSubtaskOrder(taskId, reorderedSubtasks)}
-                        onEditSubtask={onEditSubtask}
-                        onAddSubtask={async (taskId, title) => {
-                          await addSubtask(taskId, { 
-                            title, 
-                            details: '',
-                            carryOver: true,
-                            repeat: null,
-                            // dueDate is optional, will use parent task's dueDate
-                          });
-                        }}
-                        currentDate={currentDate}
-                        showCompleted={showCompleted}
-                        draggable={true}
-                        onDragStart={(e) => handleDragStart(e, task)}
-                        onDragEnter={(e) => {
-                          e.preventDefault();
-                          handleDragEnter(e, task);
-                        }}
-                        onDragEnd={handleDragEnd}
-                        onDrop={handleDrop}
-                        isBeingDragged={draggedTaskId === task.id}
-                      />
+                        {...(enableLayoutAnimation && {
+                          layout: true,
+                          layoutId: task.id,
+                          transition: {
+                            type: 'spring' as const,
+                            stiffness: 380,
+                            damping: 32,
+                            mass: 0.8,
+                          },
+                        })}
+                      >
+                        <TaskItem
+                          dataTaskId={task.id}
+                          task={task}
+                          onToggle={() => onToggleCompletion(task.id, list.id, currentDate)}
+                          onEdit={onEditTask}
+                          onDelete={canAddTasks ? onDeleteTask : undefined}
+                          onSkip={onSkipTask}
+                          onMoveDate={onMoveDate}
+                          onMoveSubtaskDate={onMoveSubtaskDate}
+                          onToggleSubtask={(taskId, subtaskId) => toggleSubtaskCompletion(taskId, subtaskId, currentDate)}
+                          onDeleteSubtask={canAddTasks ? (taskId, subtaskId) => deleteSubtask(taskId, subtaskId) : undefined}
+                          onUpdateSubtaskOrder={canAddTasks ? updateSubtaskOrder : undefined}
+                          onEditSubtask={canAddTasks ? onEditSubtask : undefined}
+                          onAddSubtask={canAddTasks ? async (taskId, title) => {
+                            await addSubtask(taskId, { 
+                              title, 
+                              details: '',
+                              carryOver: true,
+                              repeat: null,
+                            });
+                          } : undefined}
+                          currentDate={currentDate}
+                          showCompleted={showCompleted}
+                          draggable={true}
+                          onDragStart={(e) => handleDragStart(e, task)}
+                          onDragEnter={(e) => {
+                            e.preventDefault();
+                            handleDragEnter(e, task);
+                          }}
+                          onDragEnd={handleDragEnd}
+                          onDrop={handleDrop}
+                          isBeingDragged={draggedTaskId === task.id}
+                          list={list}
+                          showTaskMenu={canAddTasks}
+                        />
+                      </TaskWrapper>
                     ))}
-                    {/* Quick add input - positioned above completed tasks */}
-                    {isAdding && (
+                    {/* Quick add input - positioned above completed section */}
+                    {canAddTasks && isAdding && (
                       <QuickAddTaskItem
                         key={quickAddKey}
                         onSave={handleQuickAddSave}
                         onDone={() => setIsAdding(false)}
                       />
                     )}
-                    {/* Completed tasks */}
-                    {completedTasks.map((task) => (
-                      <TaskItem
-                        key={task.id}
-                        dataTaskId={task.id}
-                        task={task}
-                        onToggle={() => onToggleCompletion(task.id, list.id, currentDate)}
-                        onEdit={onEditTask}
-                        onDelete={onDeleteTask}
-                        onSkip={onSkipTask}
-                        onMoveDate={onMoveDate}
-                        onMoveSubtaskDate={onMoveSubtaskDate}
-                        onToggleSubtask={(taskId, subtaskId) => toggleSubtaskCompletion(taskId, subtaskId, currentDate)}
-                        onDeleteSubtask={(taskId, subtaskId) => deleteSubtask(taskId, subtaskId)}
-                        onUpdateSubtaskOrder={(taskId, reorderedSubtasks) => updateSubtaskOrder(taskId, reorderedSubtasks)}
-                        onEditSubtask={onEditSubtask}
-                        onAddSubtask={async (taskId, title) => {
-                          await addSubtask(taskId, { 
-                            title, 
-                            details: '',
-                            carryOver: true,
-                            repeat: null,
-                            // dueDate is optional, will use parent task's dueDate
-                          });
-                        }}
-                        currentDate={currentDate}
-                        showCompleted={showCompleted}
-                        draggable={true}
-                        onDragStart={(e) => handleDragStart(e, task)}
-                        onDragEnter={(e) => {
-                          e.preventDefault();
-                          handleDragEnter(e, task);
-                        }}
-                        onDragEnd={handleDragEnd}
-                        onDrop={handleDrop}
-                        isBeingDragged={draggedTaskId === task.id}
-                      />
-                    ))}
+                    {/* Completed: button row only when both uncompleted and completed exist (use counts from initialTasks so drag doesn't hide it); completed list when mixed (expanded) or when all completed */}
+                    {completedCountFromInitial > 0 && (() => {
+                      const showCompletedList = uncompletedCountFromInitial > 0 ? showCompleted : true;
+                      return (
+                        <>
+                          {uncompletedCountFromInitial > 0 && (
+                            <div className="flex items-center gap-3 py-2 !border-t-0">
+                              <span className="flex-1 border-t border-outline-light/20 dark:border-outline-dark/20" aria-hidden />
+                              <button
+                                type="button"
+                                onClick={() => onToggleShowCompleted(list.id)}
+                                className={`inline-flex items-center gap-1.5 py-1.5 px-3 text-body-small shrink-0 transition-opacity ${displayTextColor} opacity-80 hover:opacity-100 active:opacity-100`}
+                                aria-expanded={showCompleted}
+                                aria-label={showCompleted ? 'Hide completed tasks' : 'Show completed tasks'}
+                              >
+                                <span>Completed</span>
+                                <span className="opacity-70">({completedCountFromInitial})</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-200 ${showCompleted ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="currentColor">
+                                  <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                                </svg>
+                              </button>
+                              <span className="flex-1 border-t border-outline-light/20 dark:border-outline-dark/20" aria-hidden />
+                            </div>
+                          )}
+                          {showCompletedList && completedTasksForSection.map((task, completedIndex) => (
+                            <TaskWrapper
+                              key={task.id}
+                              className={completedIndex === 0 ? '!border-t-0' : undefined}
+                              {...(enableLayoutAnimation && {
+                                layout: true,
+                                layoutId: task.id,
+                                transition: {
+                                  type: 'spring' as const,
+                                  stiffness: 380,
+                                  damping: 32,
+                                  mass: 0.8,
+                                },
+                              })}
+                            >
+                              <TaskItem
+                                dataTaskId={task.id}
+                                task={task}
+                                onToggle={() => handleToggleCompletion(task.id)}
+                                onEdit={onEditTask}
+                                onDelete={canAddTasks ? onDeleteTask : undefined}
+                                onSkip={onSkipTask}
+                                onMoveDate={onMoveDate}
+                                onMoveSubtaskDate={onMoveSubtaskDate}
+                                onToggleSubtask={(taskId, subtaskId) => toggleSubtaskCompletion(taskId, subtaskId, currentDate)}
+                                onDeleteSubtask={canAddTasks ? (taskId, subtaskId) => deleteSubtask(taskId, subtaskId) : undefined}
+                                onUpdateSubtaskOrder={canAddTasks ? updateSubtaskOrder : undefined}
+                                onEditSubtask={canAddTasks ? onEditSubtask : undefined}
+                                onAddSubtask={canAddTasks ? async (taskId, title) => {
+                                  await addSubtask(taskId, { 
+                                    title, 
+                                    details: '',
+                                    carryOver: true,
+                                    repeat: null,
+                                  });
+                                } : undefined}
+                                currentDate={currentDate}
+                                showCompleted={showCompleted}
+                                draggable={true}
+                                onDragStart={(e) => handleDragStart(e, task)}
+                                onDragEnter={(e) => {
+                                  e.preventDefault();
+                                  handleDragEnter(e, task);
+                                }}
+                                onDragEnd={handleDragEnd}
+                                onDrop={handleDrop}
+                                isBeingDragged={draggedTaskId === task.id}
+                                list={list}
+                                showTaskMenu={canAddTasks}
+                                justToggledTaskId={justToggledTaskId}
+                              />
+                            </TaskWrapper>
+                          ))}
+                        </>
+                      );
+                    })()}
                   </>
                 );
               })()}
           </div>
-          {!isAdding && sortedTasks.length === 0 && (
+          {!isAdding && initialTasks.length === 0 && (
             <p className={`text-center py-4 text-sm ${displayTextColor} opacity-80`}>No tasks for this day.</p>
           )}
         </div>

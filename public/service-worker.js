@@ -1,6 +1,6 @@
 importScripts('https://unpkg.com/dexie@3.2.7/dist/dexie.js');
 
-const CACHE_NAME = 'todolnik-cache-v0-3-38'; // Версия обновляется автоматически из package.json при сборке
+const CACHE_NAME = 'todolnik-cache-v0-4-47'; // Версия обновляется автоматически из package.json при сборке
 
 const db = new Dexie('todolnikDB');
 db.version(1).stores({
@@ -266,10 +266,12 @@ self.addEventListener('fetch', event => {
 // NOTIFICATION HANDLING
 // ============================================================================
 
-// Use native IndexedDB API instead of Dexie to avoid version conflicts
+// DB version must match client (notifications.ts). Bump when schema changes.
+const NOTIFICATION_DB_VERSION = 100001;
+
 function openNotificationDBSW() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('todolnikNotifications', 100000);
+    const request = indexedDB.open('todolnikNotifications', NOTIFICATION_DB_VERSION);
     
     request.onerror = () => {
       console.error('Error opening notification DB:', request.error);
@@ -287,6 +289,10 @@ function openNotificationDBSW() {
         store.createIndex('taskId', 'taskId', { unique: false });
         store.createIndex('scheduledFor', 'scheduledFor', { unique: false });
       }
+      if (!db.objectStoreNames.contains('taskCompletionCache')) {
+        const cacheStore = db.createObjectStore('taskCompletionCache', { keyPath: 'key' });
+        cacheStore.createIndex('taskId', 'taskId', { unique: false });
+      }
     };
   });
 }
@@ -303,8 +309,8 @@ if ('alarms' in self) {
       });
       
       // Also check all notifications to catch any missed ones
-      checkAndShowNotifications().catch(() => {
-        // Ignore errors
+      checkAndShowNotifications().catch((error) => {
+        console.error('Error checking notifications after alarm:', error);
       });
     }
   });
@@ -322,14 +328,18 @@ self.addEventListener('message', event => {
     
     // Also cancel Web Alarm if it exists
     if ('alarms' in self) {
-      self.alarms.clear(data.notificationId).catch(() => {
-        // Ignore errors - alarm might not exist
+      self.alarms.clear(data.notificationId).catch((error) => {
+        console.warn('Error clearing Web Alarm for notification:', data.notificationId, error);
       });
     }
   } else if (type === 'CHECK_TASK_COMPLETION') {
     // Response from client about task completion status
     handleTaskCompletionCheck(data);
+    // Update activity time when we get responses
+    lastActivityTime = Date.now();
   } else if (type === 'CHECK_NOTIFICATIONS_NOW') {
+    // Update activity time on manual check requests
+    lastActivityTime = Date.now();
     // Client requests immediate check for notifications
     // Check immediately and restart periodic check
     checkAndShowNotifications()
@@ -380,6 +390,7 @@ async function scheduleNotification(data) {
         const now = Date.now();
         const delay = scheduledTime - now;
         
+        // Only create alarm for future times (positive delay)
         if (delay > 0 && delay < 30 * 24 * 60 * 60 * 1000) { // Within 30 days
           await self.alarms.create(notificationId, {
             scheduledTime: scheduledTime,
@@ -392,24 +403,22 @@ async function scheduleNotification(data) {
           });
         }
       } catch (alarmError) {
-        // Silently ignore alarm errors
+        console.warn('Error creating Web Alarm for notification:', notificationId, alarmError);
       }
     }
     
-    // Also try to use native Notification scheduling if delay is reasonable
-    // This creates a native notification that will fire even if SW is suspended
+    // Check if notification should be shown immediately (past time or very soon)
     const scheduledTime = new Date(scheduledFor).getTime();
     const now = Date.now();
     const delay = scheduledTime - now;
     
-    // For short delays (< 5 minutes), use setTimeout as backup
-    // For longer delays, rely on periodic checks and alarms
-    if (delay > 0 && delay < 5 * 60 * 1000) {
-      setTimeout(() => {
-        checkAndShowNotifications().catch(() => {
-          // Ignore errors - this is a backup check
-        });
-      }, delay);
+    // If time has passed or is very soon (< 5 minutes), check immediately
+    // This ensures notifications show even if SW was suspended
+    if (delay < 5 * 60 * 1000) {
+      // Check immediately for past/soon notifications
+      checkAndShowNotifications().catch((error) => {
+        console.warn('Error in immediate notification check:', error);
+      });
     }
   } catch (error) {
     console.error('Error scheduling notification:', error);
@@ -442,7 +451,7 @@ async function cancelNotification(notificationId) {
       try {
         await self.alarms.clear(notificationId);
       } catch (alarmError) {
-        // Ignore errors - alarm might not exist
+        console.warn('Error clearing Web Alarm during cancelNotification:', notificationId, alarmError);
       }
     }
   } catch (error) {
@@ -453,7 +462,70 @@ async function cancelNotification(notificationId) {
 // Store for pending completion checks
 const pendingCompletionChecks = new Map();
 
+// Cache task completion status in IndexedDB. If store is missing (old DB), skip cache so notification still shows.
+async function getCachedCompletionStatus(taskId, dueDate) {
+  try {
+    const db = await openNotificationDBSW();
+    if (!db.objectStoreNames.contains('taskCompletionCache')) {
+      db.close();
+      return null;
+    }
+    const key = `${taskId}-${dueDate}`;
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction(['taskCompletionCache'], 'readonly');
+      const req = tx.objectStore('taskCompletionCache').get(key);
+      req.onsuccess = () => {
+        const data = req.result;
+        if (data && Date.now() - data.timestamp < 24 * 60 * 60 * 1000) {
+          resolve(data.isCompleted);
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return result;
+  } catch (error) {
+    console.warn('[SW] Error reading completion cache:', error);
+    return null;
+  }
+}
+
+async function setCachedCompletionStatus(taskId, dueDate, isCompleted) {
+  try {
+    const db = await openNotificationDBSW();
+    if (!db.objectStoreNames.contains('taskCompletionCache')) {
+      db.close();
+      return;
+    }
+    const key = `${taskId}-${dueDate}`;
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(['taskCompletionCache'], 'readwrite');
+      tx.objectStore('taskCompletionCache').put({
+        key,
+        taskId,
+        dueDate,
+        isCompleted,
+        timestamp: Date.now()
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (error) {
+    console.warn('[SW] Error writing completion cache:', error);
+  }
+}
+
 async function checkTaskCompletion(taskId, dueDate) {
+  // First check cache
+  const cached = await getCachedCompletionStatus(taskId, dueDate);
+  if (cached !== null) {
+    return cached;
+  }
+  
+  // Cache miss - query client
   return new Promise((resolve) => {
     const checkId = `${taskId}-${dueDate}-${Date.now()}`;
     pendingCompletionChecks.set(checkId, resolve);
@@ -491,7 +563,7 @@ function handleTaskCompletionCheck(data) {
   if (!data) {
     return;
   }
-  const { checkId, isCompleted } = data;
+  const { checkId, isCompleted, taskId, dueDate } = data;
   if (!checkId) {
     return;
   }
@@ -499,6 +571,12 @@ function handleTaskCompletionCheck(data) {
   if (resolver) {
     resolver(isCompleted);
     pendingCompletionChecks.delete(checkId);
+    // Cache the result for future use
+    if (taskId && dueDate) {
+      setCachedCompletionStatus(taskId, dueDate, isCompleted).catch(() => {
+        // Ignore cache errors
+      });
+    }
   }
 }
 
@@ -506,17 +584,22 @@ async function showNotification(taskId, taskTitle, dueDate, listName) {
   // Check if task is completed before showing (with timeout to avoid blocking)
   let isCompleted = false;
   try {
-    // Use Promise.race to timeout the check after 1 second
+    // Timeout aligned with client response timeout (2s) to reduce false positives for completed tasks
     isCompleted = await Promise.race([
       checkTaskCompletion(taskId, dueDate),
-      new Promise(resolve => setTimeout(() => resolve(false), 1000))
+      new Promise(resolve => setTimeout(() => resolve(false), 2000))
     ]);
   } catch (error) {
-    // Show notification anyway if check fails
     isCompleted = false;
   }
   
   if (isCompleted) {
+    return;
+  }
+  
+  // Skip showing if permission was revoked (e.g. in browser settings)
+  if (typeof self.Notification !== 'undefined' && self.Notification.permission === 'denied') {
+    console.warn('[SW] Notification permission denied, skipping show');
     return;
   }
   
@@ -556,17 +639,13 @@ async function showNotification(taskId, taskTitle, dueDate, listName) {
   };
 
   try {
-    // Check if we have registration
     if (!self.registration) {
       throw new Error('Service Worker registration not available');
     }
-    
-    // Show notification
     await self.registration.showNotification(notificationTitle, notificationOptions);
   } catch (error) {
     console.error('Error showing notification:', error);
-    // Re-throw to let caller know notification failed
-    throw error;
+    // Do not re-throw so periodic check continues; permission may have been revoked
   }
 }
 
@@ -626,6 +705,9 @@ self.addEventListener('notificationclick', event => {
 
 // Mark task as complete (this will be handled by the client via message)
 async function markTaskComplete(taskId, dueDate) {
+  // Update cache immediately
+  await setCachedCompletionStatus(taskId, dueDate, true);
+  
   // Notify client to mark task as complete
   const clients = await self.clients.matchAll();
   clients.forEach(client => {
@@ -693,37 +775,46 @@ async function checkAndShowNotifications() {
       return scheduledTime <= nowTime + GRACE_PERIOD && scheduledTime > oneHourAgo;
     });
     
+    if (notificationsToShow.length === 0) {
+      consecutiveMisses++;
+    } else {
+      consecutiveMisses = 0;
+      lastActivityTime = Date.now();
+    }
+    
     for (const notification of notificationsToShow) {
       const scheduledFor = new Date(notification.scheduledFor);
-      
-      // If notification time has passed, show it now
-      if (scheduledFor <= now) {
+      if (scheduledFor > now) continue;
+
+      try {
         await showNotification(notification.taskId, notification.taskTitle, notification.dueDate, notification.listName);
-        // Remove from IndexedDB after showing
-        try {
-          const deleteDb = await openNotificationDBSW();
-          await new Promise((resolve, reject) => {
-            const transaction = deleteDb.transaction(['scheduledNotifications'], 'readwrite');
-            const store = transaction.objectStore('scheduledNotifications');
-            const request = store.delete(notification.id);
-            request.onsuccess = () => resolve(undefined);
-            request.onerror = () => reject(request.error);
+      } catch (showError) {
+        console.error('[SW] Error showing notification:', showError);
+        continue;
+      }
+
+      // Remove from IndexedDB after showing
+      try {
+        const deleteDb = await openNotificationDBSW();
+        await new Promise((resolve, reject) => {
+          const transaction = deleteDb.transaction(['scheduledNotifications'], 'readwrite');
+          const store = transaction.objectStore('scheduledNotifications');
+          const request = store.delete(notification.id);
+          request.onsuccess = () => resolve(undefined);
+          request.onerror = () => reject(request.error);
+        });
+        deleteDb.close();
+
+        const clients = await self.clients.matchAll();
+        clients.forEach(client => {
+          client.postMessage({
+            type: 'NOTIFICATION_SHOWN',
+            taskId: notification.taskId,
+            dueDate: notification.dueDate
           });
-          deleteDb.close();
-          
-          // For repeating tasks, ask client to schedule next notification
-          // Note: We'll check if task is repeating in the client
-          const clients = await self.clients.matchAll();
-          clients.forEach(client => {
-            client.postMessage({
-              type: 'NOTIFICATION_SHOWN',
-              taskId: notification.taskId,
-              dueDate: notification.dueDate
-            });
-          });
-        } catch (deleteError) {
-          console.error('Error deleting notification from DB:', deleteError);
-        }
+        });
+      } catch (deleteError) {
+        console.error('Error deleting notification from DB:', deleteError);
       }
     }
   } catch (error) {
@@ -736,9 +827,22 @@ async function checkAndShowNotifications() {
 
 // Check notifications periodically (when Service Worker is active)
 // Use setTimeout with recursion instead of setInterval for better reliability on mobile
-// This ensures checks continue even after Service Worker wakes up from suspension
+// Adaptive interval: more frequent when active, less frequent in background to save battery
 let checkTimeout = null;
 let isChecking = false; // Prevent concurrent checks
+let lastActivityTime = Date.now();
+let consecutiveMisses = 0; // Track how many checks found no notifications
+
+// Adaptive check interval: 15s when active, up to 60s when idle
+function getCheckInterval() {
+  const timeSinceActivity = Date.now() - lastActivityTime;
+  // If we've been idle for > 5 minutes, check less frequently
+  if (timeSinceActivity > 5 * 60 * 1000) {
+    return Math.min(60000, 15000 + consecutiveMisses * 5000); // Max 60s
+  }
+  // Active: check every 15 seconds
+  return 15000;
+}
 
 function scheduleNextCheck() {
   // Clear any existing timeout
@@ -746,33 +850,34 @@ function scheduleNextCheck() {
     clearTimeout(checkTimeout);
   }
   
-  // Schedule next check in 15 seconds (more frequent for better reliability)
+  const interval = getCheckInterval();
   checkTimeout = setTimeout(() => {
     if (!isChecking) {
       isChecking = true;
-      // Use waitUntil to keep Service Worker alive during check
       const checkPromise = checkAndShowNotifications()
+        .then(() => {
+          // Reset misses if we found notifications
+          consecutiveMisses = 0;
+          lastActivityTime = Date.now();
+        })
         .catch(error => {
           console.error('Error in periodic check:', error);
         })
         .finally(() => {
           isChecking = false;
-          // Schedule next check regardless of success/failure
           scheduleNextCheck();
         });
       
       // Extend Service Worker lifetime during check
       if (self.registration && self.registration.active) {
-        // Keep Service Worker alive
         self.clients.matchAll().then(() => {
           // This helps keep SW alive
         });
       }
     } else {
-      // If already checking, schedule next check anyway
       scheduleNextCheck();
     }
-  }, 15000); // Check every 15 seconds for better reliability on mobile
+  }, interval);
 }
 
 function startPeriodicCheck() {
@@ -816,8 +921,8 @@ if ('sync' in self.registration) {
       // This ensures continuous background checking
       setTimeout(() => {
         if ('sync' in self.registration) {
-          self.registration.sync.register('check-notifications-background').catch(() => {
-            // Silently ignore registration errors
+          self.registration.sync.register('check-notifications-background').catch((error) => {
+            console.warn('Error re-registering background sync for notifications:', error);
           });
         }
       }, 1000);
@@ -828,11 +933,11 @@ if ('sync' in self.registration) {
   // This will be called when the browser decides to sync
   try {
     // Register both tags for redundancy
-    self.registration.sync.register('check-notifications').catch(() => {
-      // Silently ignore registration errors
+    self.registration.sync.register('check-notifications').catch((error) => {
+      console.warn('Error registering sync (check-notifications):', error);
     });
-    self.registration.sync.register('check-notifications-background').catch(() => {
-      // Silently ignore registration errors
+    self.registration.sync.register('check-notifications-background').catch((error) => {
+      console.warn('Error registering sync (check-notifications-background):', error);
     });
   } catch (err) {
     // Silently ignore API availability errors
@@ -857,8 +962,8 @@ if ('periodicSync' in self.registration) {
   try {
     self.registration.periodicSync.register('check-notifications-periodic', {
       minInterval: 30 * 1000 // 30 seconds minimum interval for more frequent checks
-    }).catch(() => {
-      // Silently ignore registration errors
+    }).catch((error) => {
+      console.warn('Error registering periodicSync for notifications:', error);
     });
   } catch (err) {
     // Silently ignore API availability errors

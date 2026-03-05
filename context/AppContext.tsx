@@ -35,8 +35,10 @@ import {
   mapSupabaseUserToAppUser,
   mapAppTaskToSupabaseTask,
   ensureTaskDefaults,
+  isLocalTaskNewer,
 } from './services/mapperService';
-import { saveToCache } from './services/cacheService';
+import { saveToCache, addLeftListId, getLeftListIds, removeLeftListId } from './services/cacheService';
+import { filterPendingDeletions } from './services/pendingDeletionsRegistry';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useUiState } from './hooks/useUiState';
 import { useDataLoading } from './hooks/useDataLoading';
@@ -109,10 +111,15 @@ interface StoreContextType {
     declineInvite: (inviteId: string) => Promise<void>;
     updateCollaboratorRole: (listId: string, userId: string, newRole: ListRole) => Promise<void>;
     removeCollaborator: (listId: string, userId: string) => Promise<void>;
-    getListCollaborators: (listId: string) => Promise<ListCollaborator[]>;
+    leaveList: (listId: string) => Promise<void>;
+    getListCollaborators: (listId: string, ownerId?: string) => Promise<ListCollaborator[]>;
     getUserInvites: () => Promise<ListCollaborator[]>;
     getListRole: (listId: string, userId: string) => Promise<ListRole | null>;
     getProfileByEmail: (email: string) => Promise<UserProfile | null>;
+    /** Remove a list from local state (e.g. after leaving a shared list) */
+    removeListFromView: (listId: string) => void;
+    /** Reload lists/tasks/habits from server (e.g. after accepting an invite so the new list appears). Pass accepted list IDs to remove them from "left" set so they show up. */
+    refreshUserData: (acceptedListIds?: string[]) => Promise<void>;
 }
 
 const AppContext = createContext<StoreContextType | undefined>(undefined);
@@ -126,9 +133,12 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [lists, setLists] = useState<List[]>([]);
     const [habits, setHabits] = useState<Habit[]>([]);
-    const [defaultListId, setDefaultListIdState] = useState<string | null>(null);
+    const [defaultListId, rawSetDefaultListIdState] = useState<string | null>(null);
     
+    const defaultListIdLockedRef = useRef(false);
     const [isMutating, setIsMutating] = useState(false);
+    const isMutatingRef = useRef(false);
+    useEffect(() => { isMutatingRef.current = isMutating; }, [isMutating]);
     
     const isOnline = useOnlineStatus();
 
@@ -139,6 +149,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const sessionRef = useRef<Session | null>(null);
     const dataLoadedRef = useRef(false);
     const isLoadingDataRef = useRef(false);
+    const tasksSyncChannelRef = useRef<BroadcastChannel | null>(null);
     
     // Use UI state hook
     const {
@@ -154,6 +165,26 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       isOnline,
       userRef,
     });
+
+    // Custom setter for defaultListId used by hooks (auth, lists, realtime).
+    // Once user explicitly chooses a default list via setDefaultListId, we lock
+    // defaultListId against being overwritten by late async initializers.
+    const setDefaultListIdState: React.Dispatch<React.SetStateAction<string | null>> = useCallback(
+      (valueOrUpdater) => {
+        rawSetDefaultListIdState((prev) => {
+          if (defaultListIdLockedRef.current) {
+            // Ignore external updates after user made an explicit choice.
+            return prev;
+          }
+          const next =
+            typeof valueOrUpdater === 'function'
+              ? (valueOrUpdater as (prev: string | null) => string | null)(prev)
+              : valueOrUpdater;
+          return next;
+        });
+      },
+      []
+    );
 
     // Use data loading hook
     const { loadUserData, loadUiStateForUser, carryOverTasks } = useDataLoading();
@@ -175,7 +206,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       listsRef,
       habitsRef,
       userRef,
-      isMutating,
+      isMutatingRef,
       defaultListId,
       loadUserData,
     });
@@ -204,6 +235,51 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => { tasksRef.current = tasks; }, [tasks]);
     useEffect(() => { listsRef.current = lists; }, [lists]);
     useEffect(() => { habitsRef.current = habits; }, [habits]);
+
+    // Sync tasks across same-origin tabs (fallback when Supabase Realtime is delayed or unavailable)
+    const onTasksSyncedToServer = useCallback((updatedTasks: Task[]) => {
+        if (updatedTasks.length === 0) return;
+        if (typeof BroadcastChannel === 'undefined') return;
+        try {
+            const ch = tasksSyncChannelRef.current;
+            if (ch) ch.postMessage({ type: 'TASKS_UPDATED', tasks: updatedTasks });
+        } catch (e) {
+            logger.warn('BroadcastChannel postMessage failed', e, 'AppContext');
+        }
+    }, []);
+
+    useEffect(() => {
+        const uid = user?.id;
+        if (!uid || typeof BroadcastChannel === 'undefined') {
+            if (tasksSyncChannelRef.current) {
+                tasksSyncChannelRef.current.close();
+                tasksSyncChannelRef.current = null;
+            }
+            return;
+        }
+        const ch = new BroadcastChannel(`todolnik-tasks-${uid}`);
+        tasksSyncChannelRef.current = ch;
+        ch.onmessage = (event: MessageEvent) => {
+            const data = event.data as { type?: string; tasks?: Task[] };
+            if (data?.type !== 'TASKS_UPDATED' || !Array.isArray(data.tasks) || data.tasks.length === 0) return;
+            setTasks((prev) => {
+                const byId = new Map(data.tasks!.map((t) => [t.id, ensureTaskDefaults(t)]));
+                let changed = false;
+                const next = prev.map((local) => {
+                    const incoming = byId.get(local.id);
+                    if (!incoming) return local;
+                    if (isLocalTaskNewer(local, incoming)) return local;
+                    changed = true;
+                    return incoming;
+                });
+                return changed ? next : prev;
+            });
+        };
+        return () => {
+            ch.close();
+            tasksSyncChannelRef.current = null;
+        };
+    }, [user?.id, setTasks]);
 
     // Утилита: есть ли сейчас активная Supabase-сессия
     const getCurrentUserId = useCallback(() => {
@@ -234,6 +310,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       declineInvite,
       updateCollaboratorRole,
       removeCollaborator,
+      leaveList,
       getListCollaborators,
       getUserInvites,
       getListRole,
@@ -243,6 +320,31 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       userRef,
       updateLastSyncSuccessAt,
     });
+
+    const removeListFromView = useCallback((listId: string) => {
+        if (user?.id) addLeftListId(user.id, listId);
+        const nextLists = listsRef.current.filter((l) => l.id !== listId);
+        const nextTasks = tasksRef.current.filter((t) => t.listId !== listId);
+        setLists(nextLists);
+        setTasks(nextTasks);
+        if (user?.id) saveToCache(user.id, nextLists, nextTasks, uiState);
+    }, [user?.id, uiState]);
+
+    const refreshUserData = useCallback(async (acceptedListIds?: string[]) => {
+        const uid = userRef.current?.id;
+        if (!uid) return;
+        if (acceptedListIds?.length) {
+            acceptedListIds.forEach((listId) => removeLeftListId(uid, listId));
+        }
+        const result = await loadUserData(uid);
+        const leftIds = new Set(getLeftListIds(uid));
+        const listsFiltered = result.lists.filter((l) => !leftIds.has(l.id));
+        const tasksFiltered = result.tasks.filter((t) => !t.listId || !leftIds.has(t.listId));
+        setLists(listsFiltered);
+        setTasks(tasksFiltered);
+        setHabits(result.habits);
+        if (uid) saveToCache(uid, listsFiltered, tasksFiltered, uiState);
+    }, [loadUserData, uiState]);
 
     // Use lists hook (with collaboration permissions)
     const { addList, updateList, deleteList, updateListOrder } = useLists({
@@ -267,6 +369,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const { addTask, updateTask, updateTaskOrder, deleteTask, toggleTaskCompletion, skipTask } = useTasks({
       tasks,
       setTasks,
+      tasksRef,
       lists,
       listsRef,
       isOnline,
@@ -276,6 +379,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       getCurrentUserId,
       userRef,
       getListRole,
+      getListCollaborators,
+      onTasksSyncedToServer,
     });
 
     // Use habits hook
@@ -317,6 +422,23 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [user, isOnline, isFetching, syncPendingOperations]);
 
+    // Run carry-over when app comes back online (e.g. user opened app offline, then connected)
+    const wasOfflineRef = useRef(false);
+    useEffect(() => {
+        if (!isOnline) {
+            wasOfflineRef.current = true;
+            return;
+        }
+        if (!wasOfflineRef.current || !user?.id || !dataLoadedRef.current) return;
+        wasOfflineRef.current = false;
+        const today = toLocalISOString(new Date());
+        const lastVisit = typeof localStorage !== 'undefined' ? localStorage.getItem('lastVisitDate') : null;
+        if (lastVisit === today) return;
+        carryOverTasks(user.id, () => true, setTasks).catch((e) => {
+            logger.error('carryOverTasks (on reconnect) failed', e, 'AppContext');
+        });
+    }, [isOnline, user?.id, carryOverTasks]);
+
     // ========================================================================
     // ПРОВЕРКА ИЗМЕНЕНИЙ ДЛЯ НАДЁЖНОЙ СИНХРОНИЗАЦИИ
     // ========================================================================
@@ -324,93 +446,134 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     // Периодическая проверка удалена - полагаемся только на Realtime для мгновенной синхронизации
     // Проверка при восстановлении фокуса/видимости остаётся ниже
 
-    // Проверка изменений при возврате фокуса
+    // Проверка изменений при возврате фокуса (с debounce и учётом pending deletions)
+    const visibilityDebounceRef = useRef<NodeJS.Timeout | null>(null);
+    const VISIBILITY_DEBOUNCE_MS = 600;
     useEffect(() => {
         if (!user || !isOnline) return;
 
-        const handleVisibilityChange = async () => {
-            if (document.visibilityState === 'visible') {
-                const currentUserId = userRef.current?.id;
-                if (!currentUserId) return;
+        const runVisibilityCheck = async () => {
+            if (isMutating) return; // Не мержить во время локальной мутации
+            const currentUserId = userRef.current?.id;
+            if (!currentUserId) return;
 
-
+            try {
+                let serverLists: List[] = [];
+                let serverTasks: Task[] = [];
+                let serverHabits: Habit[] = [];
                 try {
-                    let serverLists: List[] = [];
-                    let serverTasks: Task[] = [];
-                    try {
-                        const result = await loadUserData(currentUserId);
-                        serverLists = result.lists;
-                        serverTasks = result.tasks;
-                    } catch (error) {
-                        logger.error('Visibility check: loadUserData failed', error, 'AppContext');
-                        // Продолжаем с пустыми массивами, чтобы не сломать логику сравнения
-                        return;
-                    }
-
-                    // Сравнить и обновить задачи
-                    setTasks(prev => {
-                        const serverTasksMap = new Map(serverTasks.map(t => [t.id, t]));
-                        const updatedTasks = prev.map(localTask => {
-                            const serverTask = serverTasksMap.get(localTask.id);
-                            if (!serverTask) return localTask;
-
-                            const localCompletedOn = (localTask.completedOn || []).sort();
-                            const serverCompletedOn = (serverTask.completedOn || []).sort();
-                            const completedOnChanged = JSON.stringify(localCompletedOn) !== JSON.stringify(serverCompletedOn);
-
-                            if (completedOnChanged) {
-                                logger.debug('Focus check: completedOn changed', {
-                                    taskId: localTask.id,
-                                    local: localCompletedOn,
-                                    server: serverCompletedOn
-                                }, 'AppContext');
-                            }
-
-                            if (completedOnChanged || JSON.stringify(localTask) !== JSON.stringify(serverTask)) {
-                                return ensureTaskDefaults(serverTask);
-                            }
-                            return localTask;
-                        });
-
-                        const localTaskIds = new Set(prev.map(t => t.id));
-                        const newTasks = serverTasks.filter(t => !localTaskIds.has(t.id));
-                        if (newTasks.length > 0) {
-                            return [...updatedTasks, ...newTasks.map(ensureTaskDefaults)];
-                        }
-
-                        return updatedTasks;
-                    });
-
-                    // Сравнить и обновить списки
-                    setLists(prev => {
-                        const serverListsMap = new Map(serverLists.map(l => [l.id, l]));
-                        const updatedLists = prev.map(localList => {
-                            const serverList = serverListsMap.get(localList.id);
-                            if (!serverList) return localList;
-                            if (JSON.stringify(localList) !== JSON.stringify(serverList)) {
-                                return serverList;
-                            }
-                            return localList;
-                        });
-
-                        const localListIds = new Set(prev.map(l => l.id));
-                        const newLists = serverLists.filter(l => !localListIds.has(l.id));
-                        if (newLists.length > 0) {
-                            return [...updatedLists, ...newLists];
-                        }
-
-                        return updatedLists;
-                    });
-
+                    const result = await loadUserData(currentUserId);
+                    const leftIds = new Set(getLeftListIds(currentUserId));
+                    serverLists = result.lists.filter((l) => !leftIds.has(l.id));
+                    serverTasks = result.tasks.filter((t) => !t.listId || !leftIds.has(t.listId));
+                    serverHabits = result.habits;
                 } catch (error) {
-                    logger.error('Focus check error', error, 'AppContext');
+                    logger.error('Visibility check: loadUserData failed', error, 'AppContext');
+                    return;
                 }
+
+                setTasks(prev => {
+                    const serverTasksMap = new Map(serverTasks.map(t => [t.id, t]));
+                    const updatedTasks = prev.map(localTask => {
+                        const serverTask = serverTasksMap.get(localTask.id);
+                        if (!serverTask) return localTask;
+
+                        const hasDiff = JSON.stringify(localTask) !== JSON.stringify(serverTask);
+                        if (!hasDiff) return localTask;
+
+                        // Last-write-wins: if local is newer (by updatedAt), keep local to avoid stale server overwrite
+                        if (isLocalTaskNewer(localTask, serverTask)) {
+                            logger.debug('Focus check: keeping local (newer)', { taskId: localTask.id }, 'AppContext');
+                            return localTask;
+                        }
+
+                        const localCompletedOn = (localTask.completedOn || []).sort();
+                        const serverCompletedOn = (serverTask.completedOn || []).sort();
+                        const completedOnChanged = JSON.stringify(localCompletedOn) !== JSON.stringify(serverCompletedOn);
+                        if (completedOnChanged) {
+                            logger.debug('Focus check: taking server (newer)', {
+                                taskId: localTask.id,
+                                local: localCompletedOn,
+                                server: serverCompletedOn
+                            }, 'AppContext');
+                        }
+                        return ensureTaskDefaults(serverTask);
+                    });
+
+                    const localTaskIds = new Set(prev.map(t => t.id));
+                    const candidates = serverTasks.filter(t => !localTaskIds.has(t.id));
+                    const newTasks = filterPendingDeletions('tasks', candidates);
+                    if (newTasks.length > 0) {
+                        return [...updatedTasks, ...newTasks.map(ensureTaskDefaults)];
+                    }
+                    return updatedTasks;
+                });
+
+                setLists(prev => {
+                    const serverListsMap = new Map(serverLists.map(l => [l.id, l]));
+                    const updatedLists = prev.map(localList => {
+                        const serverList = serverListsMap.get(localList.id);
+                        if (!serverList) return localList;
+                        if (JSON.stringify(localList) !== JSON.stringify(serverList)) {
+                            return serverList;
+                        }
+                        return localList;
+                    });
+
+                    const localListIds = new Set(prev.map(l => l.id));
+                    const candidates = serverLists.filter(l => !localListIds.has(l.id));
+                    const newLists = filterPendingDeletions('lists', candidates);
+                    if (newLists.length > 0) {
+                        return [...updatedLists, ...newLists];
+                    }
+                    return updatedLists;
+                });
+
+                setHabits(prev => {
+                    const serverHabitsMap = new Map(serverHabits.map(h => [h.id, h]));
+                    const updatedHabits = prev.map(localHabit => {
+                        const serverHabit = serverHabitsMap.get(localHabit.id);
+                        if (!serverHabit) return localHabit;
+                        if (JSON.stringify(localHabit) !== JSON.stringify(serverHabit)) {
+                            return serverHabit;
+                        }
+                        return localHabit;
+                    });
+
+                    const localHabitIds = new Set(prev.map(h => h.id));
+                    const candidates = serverHabits.filter(h => !localHabitIds.has(h.id));
+                    const newHabits = filterPendingDeletions('habits', candidates);
+                    if (newHabits.length > 0) {
+                        return [...updatedHabits, ...newHabits];
+                    }
+                    return updatedHabits;
+                });
+            } catch (error) {
+                logger.error('Focus check error', error, 'AppContext');
             }
         };
 
+        const handleVisibilityChange = () => {
+            if (document.visibilityState !== 'visible') return;
+            if (visibilityDebounceRef.current) {
+                clearTimeout(visibilityDebounceRef.current);
+                visibilityDebounceRef.current = null;
+            }
+            visibilityDebounceRef.current = setTimeout(() => {
+                visibilityDebounceRef.current = null;
+                runVisibilityCheck();
+            }, VISIBILITY_DEBOUNCE_MS);
+        };
+
         document.addEventListener('visibilitychange', handleVisibilityChange);
-        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-    }, [user, isOnline, loadUserData]);
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            if (visibilityDebounceRef.current) {
+                clearTimeout(visibilityDebounceRef.current);
+                visibilityDebounceRef.current = null;
+            }
+        };
+    }, [user, isOnline, loadUserData, isMutating]);
 
 
 
@@ -457,6 +620,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         }
 
         const previousTasks = tasks;
+        const now = new Date().toISOString();
         const updatedTasks = tasks.map(t => {
             if (t.listId === listId && !t.completedOn.includes(date)) {
                 const updatedSubtasks = (t.subtasks || []).map(st => {
@@ -465,7 +629,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                     }
                     return st;
                 });
-                return { ...t, completedOn: [...t.completedOn, date], subtasks: updatedSubtasks };
+                const newCompletedBy = { ...(t.completedBy || {}), [date]: currentUserId };
+                return { ...t, completedOn: [...t.completedOn, date], completedBy: newCompletedBy, subtasks: updatedSubtasks, updatedAt: now };
             }
             return t;
         });
@@ -520,6 +685,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         }
 
         const previousTasks = tasks;
+        const now = new Date().toISOString();
         const updatedTasks = tasks.map(t => {
             if (t.listId === listId && t.completedOn.includes(date)) {
                 const updatedSubtasks = (t.subtasks || []).map(st => {
@@ -528,7 +694,13 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                     }
                     return st;
                 });
-                return { ...t, completedOn: t.completedOn.filter(d => d !== date), subtasks: updatedSubtasks };
+                let newCompletedBy: Record<string, string> | undefined = t.completedBy;
+                if (newCompletedBy && date in newCompletedBy) {
+                    newCompletedBy = { ...newCompletedBy };
+                    delete newCompletedBy[date];
+                    if (Object.keys(newCompletedBy).length === 0) newCompletedBy = undefined;
+                }
+                return { ...t, completedOn: t.completedOn.filter(d => d !== date), completedBy: newCompletedBy, subtasks: updatedSubtasks, updatedAt: now };
             }
             return t;
         });
@@ -579,11 +751,13 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const getTasksByList = (listId: string) => tasks.filter(t => t.listId === listId);
 
     const setDefaultListId = async (listId: string | null) => {
-        setDefaultListIdState(listId);
+        // This is an explicit user action – update state directly and
+        // lock against external async overrides (auth/realtime).
+        defaultListIdLockedRef.current = true;
+        rawSetDefaultListIdState(listId);
         
-        // Сохраняем в Supabase через ui_state
+        // Persist to Supabase via ui_state
         if (userRef.current) {
-            // Получаем текущий uiState для сохранения вместе с defaultListId
             const currentUiState = uiState;
             await persistUiState(currentUiState, listId);
         }
@@ -612,7 +786,21 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
             logger.debug('updateUser: Success, new picture', updatedAppUser.picture, 'AppContext');
             setUser(updatedAppUser);
             userRef.current = updatedAppUser;
-            
+            // Sync to user_profiles so other users (shared lists, completions) see the same avatar/name
+            const u = data.user;
+            const customAvatar = u.user_metadata?.custom_avatar_url as string | undefined;
+            const oauthAvatar = u.user_metadata?.avatar_url as string | undefined;
+            supabase
+                .from('user_profiles')
+                .upsert({
+                    id: u.id,
+                    email: u.email ?? '',
+                    full_name: (u.user_metadata?.full_name as string) ?? null,
+                    avatar_url: customAvatar ?? oauthAvatar ?? null,
+                    updated_at: new Date().toISOString(),
+                }, { onConflict: 'id' })
+                .then(({ error }) => { if (error) logger.error('updateUser: user_profiles sync failed', error, 'AppContext'); })
+                .catch((e) => logger.error('updateUser: user_profiles sync error', e, 'AppContext'));
             // Принудительно обновляем сессию, чтобы изменения сохранились
             const { data: { session } } = await supabase.auth.getSession();
             if (session) {
@@ -909,12 +1097,12 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                 if (task && task.repeat && task.reminder) {
                     logger.debug('Notification shown for repeating task, scheduling next one', { taskId, dueDate }, 'AppContext');
                     
-                    // Find next date that matches repeat pattern
+                    // Find next date that matches repeat pattern (use local date)
                     const today = new Date();
                     for (let i = 1; i <= 30; i++) {
                         const checkDate = new Date(today);
                         checkDate.setDate(checkDate.getDate() + i);
-                        const checkDateStr = checkDate.toISOString().split('T')[0];
+                        const checkDateStr = toLocalISOString(checkDate);
                         
                         if (doesDateMatchRepeatPattern(checkDateStr, task.repeat)) {
                             // Check if task is not completed on that date
@@ -1044,10 +1232,13 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         declineInvite,
         updateCollaboratorRole,
         removeCollaborator,
+        leaveList,
         getListCollaborators,
         getUserInvites,
         getListRole,
         getProfileByEmail,
+        removeListFromView,
+        refreshUserData,
     };
 
     return (

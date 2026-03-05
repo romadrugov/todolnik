@@ -8,12 +8,37 @@ import { Session } from '@supabase/supabase-js';
 import { supabase } from '../../supabaseClient';
 import { clearLocalData } from '../../db';
 import { mapSupabaseUserToAppUser } from '../services/mapperService';
-import { loadFromCache, clearCache } from '../services/cacheService';
+import { loadFromCache, clearCache, getLeftListIds } from '../services/cacheService';
 import { updateAllTaskReminders } from '../../utils/notifications';
 import { logger } from '../../utils/logger';
 import type { User, Task, List, Habit } from '../../types';
 import type { UiState } from '../types/uiStateTypes';
 import { defaultUiState } from '../types/uiStateTypes';
+
+/** Upsert current user into user_profiles so invite-by-email and shared lists show the same avatar as in the app. Fire-and-forget. */
+function ensureUserProfile(user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> }): void {
+  const email = user.email ?? '';
+  const fullName = (user.user_metadata?.full_name as string | undefined) ?? null;
+  const customAvatar = user.user_metadata?.custom_avatar_url as string | undefined;
+  const oauthAvatar = user.user_metadata?.avatar_url as string | undefined;
+  const avatarUrl = customAvatar ?? oauthAvatar ?? null;
+  supabase
+    .from('user_profiles')
+    .upsert(
+      {
+        id: user.id,
+        email,
+        full_name: fullName,
+        avatar_url: avatarUrl,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    )
+    .then(({ error }) => {
+      if (error) logger.error('ensureUserProfile failed', error, 'useAuth');
+    })
+    .catch((e) => logger.error('ensureUserProfile error', e, 'useAuth'));
+}
 
 /**
  * Hook parameters
@@ -154,15 +179,19 @@ export const useAuth = ({
         const { lists: loadedLists, tasks: loadedTasks, habits: loadedHabits } = userData;
         const { uiState: loadedUiState, defaultListId: loadedDefaultListId } = loadedUiStateData;
 
-        setTasks(loadedTasks);
-        setLists(loadedLists);
+        const leftIds = new Set(getLeftListIds(userId));
+        const lists = loadedLists.filter((l) => !leftIds.has(l.id));
+        const tasks = loadedTasks.filter((t) => !t.listId || !leftIds.has(t.listId));
+
+        setTasks(tasks);
+        setLists(lists);
         setHabits(loadedHabits);
 
-        if (loadedLists.length > 0 || loadedTasks.length > 0 || loadedHabits.length > 0) {
-          saveToCache(userId, loadedLists, loadedTasks, loadedUiState);
+        if (lists.length > 0 || tasks.length > 0 || loadedHabits.length > 0) {
+          saveToCache(userId, lists, tasks, loadedUiState);
         }
 
-        return { lists: loadedLists, tasks: loadedTasks, habits: loadedHabits, uiState: loadedUiState, defaultListId: loadedDefaultListId };
+        return { lists, tasks, habits: loadedHabits, uiState: loadedUiState, defaultListId: loadedDefaultListId };
       } finally {
         isLoadingDataRef.current = false;
       }
@@ -328,6 +357,7 @@ export const useAuth = ({
           return;
         }
         sessionRef.current = foundSession;
+        ensureUserProfile(foundSession.user);
         const appUser = mapSupabaseUserToAppUser(foundSession.user);
         if (mounted) {
           setUser(appUser);
@@ -531,6 +561,7 @@ export const useAuth = ({
             if (refreshData?.session) {
               effectiveSession = refreshData.session;
               sessionRef.current = refreshData.session;
+              ensureUserProfile(refreshData.session.user);
               const appUser = mapSupabaseUserToAppUser(refreshData.session.user);
               setUser(appUser);
               userRef.current = appUser;
@@ -558,6 +589,7 @@ export const useAuth = ({
             if (!refreshError && refreshData?.session?.user) {
               effectiveSession = refreshData.session;
               sessionRef.current = refreshData.session;
+              ensureUserProfile(refreshData.session.user);
               const appUser = mapSupabaseUserToAppUser(refreshData.session.user);
               if (mounted) {
                 setUser(appUser);
@@ -593,6 +625,7 @@ export const useAuth = ({
 
       // На этом этапе effectiveSession.user гарантированно есть
       sessionRef.current = effectiveSession;
+      ensureUserProfile(effectiveSession.user);
       const appUser = mapSupabaseUserToAppUser(effectiveSession.user);
 
       if (mounted) {
@@ -958,6 +991,7 @@ export const useAuth = ({
           }
 
           sessionRef.current = session;
+          ensureUserProfile(session.user);
           const appUser = mapSupabaseUserToAppUser(session.user);
           setUser(appUser);
           userRef.current = appUser;
@@ -1072,6 +1106,7 @@ export const useAuth = ({
         }
 
         sessionRef.current = session;
+        ensureUserProfile(session.user);
         const appUser = mapSupabaseUserToAppUser(session.user);
         setUser(appUser);
         userRef.current = appUser;
@@ -1127,6 +1162,7 @@ export const useAuth = ({
         // This ensures user state stays in sync with session
         sessionRef.current = session;
         if (session.user) {
+          ensureUserProfile(session.user);
           const appUser = mapSupabaseUserToAppUser(session.user);
           setUser(appUser);
           userRef.current = appUser;
@@ -1197,7 +1233,7 @@ export const useAuth = ({
 
     // For PWA: use full URL with hash to ensure OAuth callback works correctly
     // CRITICAL: Always use current origin, not hardcoded URL
-    const redirectTo = window.location.origin + window.location.pathname + '#tasks';
+    let redirectTo = window.location.origin + window.location.pathname + '#tasks';
     logger.debug('AUTH FIX v2 - redirectTo', redirectTo, 'useAuth');
     logger.debug('redirectTo', redirectTo, 'useAuth');
     logger.debug('redirectTo will be used for OAuth callback', undefined, 'useAuth');

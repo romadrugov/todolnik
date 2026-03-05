@@ -8,10 +8,13 @@ import { v4 as uuidv4 } from 'uuid';
 import { supabase } from '../../supabaseClient';
 import { addToSyncQueue } from '../../db';
 import { validateList } from '../../utils/validation';
+import { canEditList as canEditListByRole } from '../../utils/listPermissions';
 import { mapAppListToSupabaseList } from '../services/mapperService';
+import { updateListNameInScheduledNotifications, cancelNotificationsForList } from '../../utils/notifications';
 import type { List, Task, User } from '../../types';
 import type { SupabaseListRow } from '../types/supabaseTypes';
 import { logger } from '../../utils/logger';
+import { addPendingDeletion, addPendingDeletions } from '../services/pendingDeletionsRegistry';
 import type { UiState } from '../types/uiStateTypes';
 
 /**
@@ -113,9 +116,8 @@ export const useLists = ({
     async (list: List): Promise<boolean> => {
       const currentUserId = getCurrentUserId();
       if (!currentUserId) return false;
-      if (list.ownerId === currentUserId || list.userId === currentUserId) return true;
       const role = await getListRole(list.id, currentUserId);
-      return role === 'edit';
+      return canEditListByRole(list, currentUserId, role);
     },
     [getCurrentUserId, getListRole]
   );
@@ -289,6 +291,14 @@ export const useLists = ({
         });
       }
 
+      // Update listName in scheduled task notifications when list is renamed
+      const prevList = previousLists.find((l) => l.id === list.id);
+      if (prevList && prevList.name !== list.name) {
+        updateListNameInScheduledNotifications(list.id, list.name).catch((err) =>
+          logger.warn('Failed to update list name in notifications', err, 'useLists')
+        );
+      }
+
       setIsMutating(false);
     },
     [lists, setLists, isOnline, setIsMutating, updateLastSyncSuccessAt, getCurrentUserId, canEditList]
@@ -406,6 +416,16 @@ export const useLists = ({
 
       setLists(lists.filter((l) => l.id !== listId));
       setTasks(tasks.filter((t) => t.listId !== listId));
+      addPendingDeletion('lists', listId);
+      const taskIdsInList = tasks.filter((t) => t.listId === listId).map((t) => t.id);
+      if (taskIdsInList.length > 0) {
+        addPendingDeletions('tasks', taskIdsInList);
+      }
+
+      // Cancel all scheduled notifications for tasks that were in this list
+      cancelNotificationsForList(listId).catch((err) =>
+        logger.warn('Failed to cancel notifications for deleted list', err, 'useLists')
+      );
 
       // If the deleted list was selected as default, reset defaultListId
       if (defaultListId === listId) {

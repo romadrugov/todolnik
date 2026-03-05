@@ -14,6 +14,9 @@ export interface SupabaseTaskRow {
   list_id: string;
   due_date: string;
   completed_on?: string[] | null;
+  completed_by?: Record<string, string | string[]> | null;
+  acknowledged_by?: Record<string, string[]> | null;
+  completion_mode?: 'any' | 'all' | null;
   skipped_on?: string[] | null;
   repeat?: unknown | null;
   position?: number | null;

@@ -15,7 +15,7 @@ interface HabitsScreenProps {
     onUpdateGoalProgress?: (habitId: string, date: string, progress: number) => void;
     onEditHabit?: (habit: Habit) => void;
     onDeleteHabit?: (habitId: string) => void;
-    onShowStats?: (habit: Habit) => void;
+    onUpdateHabit?: (habit: Habit) => Promise<void>;
     onUpdateHabitOrder?: (reorderedHabits: Habit[]) => Promise<void>;
     currentDate?: string;
     setCurrentDate?: (date: string) => void;
@@ -29,7 +29,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     onUpdateGoalProgress,
     onEditHabit,
     onDeleteHabit,
-    onShowStats,
+    onUpdateHabit,
     onUpdateHabitOrder,
     currentDate: propCurrentDate,
     setCurrentDate: propSetCurrentDate,
@@ -1023,7 +1023,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
             )}
             <div 
                 ref={habitsContainerRef}
-                className="flex-1 overflow-y-auto px-4 py-6"
+                className="flex-1 overflow-y-auto scrollbar-hide px-4 py-6"
                 style={{
                     transform: `translateX(${swipeOffset}px)`,
                     transition: isAnimating ? 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
@@ -1087,7 +1087,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                 }}
                                 onEdit={handleEditHabit}
                                 onDelete={onDeleteHabit}
-                                onShowStats={onShowStats}
+                                onUpdateHabit={onUpdateHabit}
                                 currentDate={currentDate}
                                 isExpanded={expandedHabits[habit.id] !== false}
                                 onToggleExpanded={() => toggleHabitExpanded(habit.id)}
@@ -1317,15 +1317,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3
-                                                    onClick={(e) => {
-                                                        if (onShowStats) {
-                                                            e.stopPropagation();
-                                                            onShowStats(habit);
-                                                        }
-                                                    }}
-                                                    className={`text-title-medium font-bold ${habit.textColor} truncate ${
-                                                        onShowStats ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
-                                                    }`}
+                                                    className={`text-title-medium font-bold ${habit.textColor} truncate`}
                                                 >
                                                     {habit.title}
                                                 </h3>
@@ -1423,32 +1415,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                         />
                                                                     </svg>
                                                                     <span>Edit</span>
-                                                                </button>
-                                                            )}
-                                                            {onShowStats && (
-                                                                <button 
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        onShowStats(habit);
-                                                                        setMenuOpenForHabit(null);
-                                                                    }} 
-                                                                    className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                                                                >
-                                                                    <svg
-                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                        className="h-5 w-5"
-                                                                        fill="none"
-                                                                        viewBox="0 0 24 24"
-                                                                        stroke="currentColor"
-                                                                        strokeWidth={2}
-                                                                    >
-                                                                        <path
-                                                                            strokeLinecap="round"
-                                                                            strokeLinejoin="round"
-                                                                            d="M3 13l8 0M3 6l8 0M3 20l8 0M13 6l8 0M13 13l8 0M13 20l8 0"
-                                                                        />
-                                                                    </svg>
-                                                                    <span>Show stats</span>
                                                                 </button>
                                                             )}
                                                             {onDeleteHabit && (
@@ -2109,15 +2075,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3
-                                                    onClick={(e) => {
-                                                        if (onShowStats) {
-                                                            e.stopPropagation();
-                                                            onShowStats(habit);
-                                                        }
-                                                    }}
-                                                    className={`text-title-medium font-bold ${habit.textColor} truncate ${
-                                                        onShowStats ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
-                                                    }`}
+                                                    className={`text-title-medium font-bold ${habit.textColor} truncate`}
                                                 >
                                                     {habit.title}
                                                 </h3>
@@ -2215,32 +2173,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                         />
                                                                     </svg>
                                                                     <span>Edit</span>
-                                                                </button>
-                                                            )}
-                                                            {onShowStats && (
-                                                                <button 
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        onShowStats(habit);
-                                                                        setMenuOpenForHabit(null);
-                                                                    }} 
-                                                                    className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                                                                >
-                                                                    <svg
-                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                        className="h-5 w-5"
-                                                                        fill="none"
-                                                                        viewBox="0 0 24 24"
-                                                                        stroke="currentColor"
-                                                                        strokeWidth={2}
-                                                                    >
-                                                                        <path
-                                                                            strokeLinecap="round"
-                                                                            strokeLinejoin="round"
-                                                                            d="M3 13l8 0M3 6l8 0M3 20l8 0M13 6l8 0M13 13l8 0M13 20l8 0"
-                                                                        />
-                                                                    </svg>
-                                                                    <span>Show stats</span>
                                                                 </button>
                                                             )}
                                                             {onDeleteHabit && (

@@ -10,6 +10,7 @@ import { addToSyncQueue } from '../../db';
 import { mapAppHabitToSupabaseHabit } from '../services/mapperService';
 import { retryWithBackoff } from '../../utils/retry';
 import { logger } from '../../utils/logger';
+import { addPendingDeletion } from '../services/pendingDeletionsRegistry';
 import type { Habit, User } from '../../types';
 import type { SupabaseHabitRow } from '../types/supabaseTypes';
 import { getToday, getYesterday, toLocalISOString } from '../../utils/dateUtils';
@@ -399,6 +400,7 @@ export const useHabits = ({
 
       // Optimistic update
       setHabits((prev) => prev.filter((h) => h.id !== habitId));
+      addPendingDeletion('habits', habitId);
 
       try {
         if (isOnline) {

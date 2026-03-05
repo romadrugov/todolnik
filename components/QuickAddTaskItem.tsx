@@ -82,24 +82,17 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone }) =
       const titleToSave = title.trim();
       const saveSource = saveSourceRef.current || 'enter';
       
-      // CRITICAL for iOS Safari: Don't clear title immediately
-      // Instead, keep the field focused and let the new component instance handle clearing
-      // This prevents keyboard dismissal when the field becomes empty
+      // Clear input immediately to avoid flash of previous title when parent remounts
+      // (next line would briefly show the saved title otherwise)
+      setTitle('');
       
-      // Maintain focus throughout the operation
+      // Maintain focus throughout the operation (helps keep keyboard open on iOS)
       if (saveSource === 'enter' && inputRef.current) {
-        // Keep focus active during save operation
         inputRef.current.focus();
       }
       
       try {
-        // Call onSave directly - don't wrap in requestAnimationFrame to avoid error handling issues
         await onSave(titleToSave);
-        
-        // Clear title AFTER successful save
-        // The component will be remounted with new key, so state will be reset anyway
-        // But we clear it here to prevent flash of old text if remount is delayed
-        setTitle('');
         
         // Фокусируем поле только если сохранение было через Enter
         // При blur режим уже закрыт в handleBlur

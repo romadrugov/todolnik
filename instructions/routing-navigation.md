@@ -5,7 +5,8 @@
 ### 1. Текущее состояние
 
 - Роутинг реализован вручную в `App.tsx` через:
-  - `window.location.hash` (`#tasks`, `#lists`, `#habits`, `#addTask`, `#addHabit`, `#habitStats`, `#listDetail`, `#profile`, `#login`, `#landing`);
+  - `window.location.hash` (`#tasks`, `#lists`, `#habits`, `#addTask`, `#addHabit`, `#listDetail`, `#profile`, `#login`, `#landing`);
+  - *(Экран статистики привычек `#habitStats` временно убран; при переходе по старой ссылке выполняется редирект на `#habits`. План доработки — `instructions/habitstat.md`.)*
   - `window.history.pushState` / `replaceState` + события `popstate` и `hashchange`.
 - Состояние текущего экрана хранится в `view: View` + дублируется в `history.state`.
 - Дополнительные данные для экранов (`listDetailId`, `taskToEdit`, `habitForStats`, `subtaskToEdit`) частично живут в состоянии React, частично кладутся в `history.state` и/или `localStorage`.
@@ -34,7 +35,7 @@
 4. **Рендер:**
    - В `renderContent` добавляем ветку для нового экрана: `if (view === 'analytics') return <AnalyticsScreen ... />;`.
 5. **Особые правила:**
-   - Если экран защищён авторизацией — повторяем паттерн, используемый для `addTask` / `addHabit` / `habitStats` / `listDetail`.
+   - Если экран защищён авторизацией — повторяем паттерн, используемый для `addTask` / `addHabit` / `listDetail`.
 
 ### 4. Переход к нормальному роутеру (план)
 
@@ -43,7 +44,7 @@
 1. **Единый источник правды:**
    - Роутер управляет URL и историей; React‑состояние `view` либо убирается, либо становится тонкой обёрткой над роутером.
 2. **Параметры в URL:**
-   - Для `habitStats` и `listDetail` используем параметры/поиск (`/habit/:habitId`, `/list/:listId`, `?habitId=` и т.п.) вместо ручного парсинга `window.location.search`.
+   - Для детальных экранов (в т.ч. будущей статистики привычек) и `listDetail` используем параметры/поиск (`/list/:listId`, `?habitId=` и т.п.) вместо ручного парсинга `window.location.search`.
 3. **Scroll‑restore через роутер:**
    - Реализуем отдельный хук `useScrollRestoration(routeKey, ref)`, который будет работать поверх роутера, а не через глобальные `hashchange`/`popstate`.
 4. **Auth‑guard:**

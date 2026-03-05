@@ -12,6 +12,11 @@ import { logger } from '../../utils/logger';
 const CACHE_KEY = 'todolnik_cache';
 
 /**
+ * Key for list IDs the user has left (unsubscribed) — we never re-show these until re-invited
+ */
+const LEFT_LISTS_KEY = 'todolnik_left_list_ids';
+
+/**
  * Current cache version - increment when cache structure changes
  */
 const CACHE_VERSION = 2;
@@ -120,9 +125,13 @@ export const loadFromCache = (
       return null;
     }
 
+    const leftIds = new Set(getLeftListIds(userId));
+    const lists = (data.lists ?? []).filter((l) => !leftIds.has(l.id));
+    const tasks = (data.tasks ?? []).filter((t) => !t.listId || !leftIds.has(t.listId));
+
     return {
-      lists: data.lists,
-      tasks: data.tasks,
+      lists,
+      tasks,
       uiState: data.uiState || defaultUiState,
       isFresh
     };
@@ -137,5 +146,57 @@ export const loadFromCache = (
  */
 export const clearCache = (): void => {
   localStorage.removeItem(CACHE_KEY);
+  // Do not clear LEFT_LISTS_KEY so that after re-login the user still does not see left lists
+};
+
+/**
+ * Get list IDs the user has left (unsubscribed). These lists must never be shown again until re-invited.
+ */
+export const getLeftListIds = (userId: string): string[] => {
+  try {
+    const raw = localStorage.getItem(LEFT_LISTS_KEY);
+    if (!raw) return [];
+    const data: Record<string, string[]> = JSON.parse(raw);
+    return data[userId] ?? [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Mark a list as left so it is never re-shown (until re-invited).
+ */
+export const addLeftListId = (userId: string, listId: string): void => {
+  try {
+    const raw = localStorage.getItem(LEFT_LISTS_KEY);
+    const data: Record<string, string[]> = raw ? JSON.parse(raw) : {};
+    const listIds = data[userId] ?? [];
+    if (!listIds.includes(listId)) {
+      data[userId] = [...listIds, listId];
+      localStorage.setItem(LEFT_LISTS_KEY, JSON.stringify(data));
+    }
+  } catch (e) {
+    logger.error('addLeftListId failed', e, 'cacheService');
+  }
+};
+
+/**
+ * Remove a list from left list (e.g. when user is re-invited).
+ */
+export const removeLeftListId = (userId: string, listId: string): void => {
+  try {
+    const raw = localStorage.getItem(LEFT_LISTS_KEY);
+    if (!raw) return;
+    const data: Record<string, string[]> = JSON.parse(raw);
+    const listIds = (data[userId] ?? []).filter((id) => id !== listId);
+    if (listIds.length === 0) {
+      delete data[userId];
+    } else {
+      data[userId] = listIds;
+    }
+    localStorage.setItem(LEFT_LISTS_KEY, JSON.stringify(data));
+  } catch (e) {
+    logger.error('removeLeftListId failed', e, 'cacheService');
+  }
 };
 

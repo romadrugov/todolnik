@@ -29,7 +29,9 @@
 - `position: number` — порядок отображения.
 - `color: string` — Tailwind‑класс цвета фона.
 - `textColor: string` — Tailwind‑класс цвета текста.
-- `userId` — владелец.
+- `userId` — владелец (legacy).
+- `ownerId` — явный владелец списка; при создании списка `ownerId = userId`. Для прав доступа при совместной работе используется `ownerId` (и при необходимости `userId`).
+- Участники списка хранятся в `list_collaborators`; роли: `view`, `admin`, `edit`. Проверки прав — в `utils/listPermissions.ts` и в хуках `useLists`/`useTasks`. Подробнее: `docs/COLLABORATION.md`, `instructions/collaboration-plan.md`.
 
 **Инварианты и правила:**
 

@@ -58,6 +58,19 @@ export const mapSupabaseUserToAppUser = (supabaseUser: SupabaseUser): User => {
   };
 };
 
+/** Normalize completed_by from DB: may be string (legacy/any) or string[] (all mode) per date */
+function normalizeCompletedBy(
+  raw: Record<string, string | string[]> | null | undefined
+): Record<string, string | string[]> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: Record<string, string | string[]> = {};
+  for (const [date, val] of Object.entries(raw)) {
+    if (Array.isArray(val)) out[date] = val;
+    else if (typeof val === 'string') out[date] = val;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /**
  * Convert Supabase task row to app Task format
  * Handles migration from old image formats (string[]) to new format (TaskImage[])
@@ -72,6 +85,9 @@ export const mapSupabaseTaskToAppTask = (t: SupabaseTaskRow): Task => ({
   listId: t.list_id,
   dueDate: t.due_date,
   completedOn: t.completed_on || [],
+  completedBy: normalizeCompletedBy(t.completed_by),
+  acknowledgedBy: (t.acknowledged_by as Record<string, string[]> | null) ?? undefined,
+  completionMode: t.completion_mode === 'all' ? 'all' : 'any',
   skippedOn: t.skipped_on || undefined,
   repeat: (t.repeat as RepeatConfig | null) ?? null,
   position: t.position ?? 0,
@@ -159,6 +175,65 @@ export const mapSupabaseTaskToAppTask = (t: SupabaseTaskRow): Task => ({
 });
 
 /**
+ * Check if local task is newer than server task (last-write-wins for merge).
+ * Uses updatedAt comparison: ISO 8601 strings compare correctly lexicographically.
+ * @param local - Local task
+ * @param server - Server task (from loadUserData)
+ * @returns true if local should be kept (local is newer or server has no timestamp)
+ */
+export const isLocalTaskNewer = (local: Task, server: Task): boolean => {
+  const localTs = local.updatedAt;
+  const serverTs = server.updatedAt;
+  if (!localTs) return false; // No local timestamp → prefer server
+  if (!serverTs) return true;  // No server timestamp → prefer local
+  return localTs > serverTs;   // ISO 8601 strings compare correctly lexicographically
+};
+
+/** Turn completed_by value (string or string[]) into string[] */
+function completedByToIds(val: string | string[] | undefined): string[] {
+  if (val == null) return [];
+  return Array.isArray(val) ? val : [val];
+}
+
+/**
+ * Merge completion data from existing and incoming task so we never drop
+ * another user's completion (e.g. when Realtime delivers an update that
+ * was written before the DB trigger merged completions).
+ * Used when applying Realtime task UPDATE.
+ */
+export const mergeTaskCompletion = (existing: Task, incoming: Task): Task => {
+  const localOn = (existing.completedOn || []).slice();
+  const remoteOn = (incoming.completedOn || []).slice();
+  const remoteIsSubset = remoteOn.length < localOn.length && remoteOn.every((d) => localOn.includes(d));
+  const mergedOn = remoteIsSubset ? remoteOn : Array.from(new Set([...localOn, ...remoteOn])).sort();
+
+  const mergedBy: Record<string, string | string[]> = {};
+  for (const date of mergedOn) {
+    const localIds = completedByToIds(existing.completedBy?.[date]);
+    const remoteIds = completedByToIds(incoming.completedBy?.[date]);
+    const ids = Array.from(new Set([...localIds, ...remoteIds]));
+    if (ids.length === 1) mergedBy[date] = ids[0];
+    else if (ids.length > 1) mergedBy[date] = ids;
+  }
+
+  const localAck = (existing.acknowledgedBy || {}) as Record<string, string[]>;
+  const remoteAck = (incoming.acknowledgedBy || {}) as Record<string, string[]>;
+  const ackDates = new Set([...Object.keys(localAck), ...Object.keys(remoteAck)]);
+  const acknowledgedBy: Record<string, string[]> = {};
+  for (const date of ackDates) {
+    const ids = Array.from(new Set([...(localAck[date] || []), ...(remoteAck[date] || [])]));
+    if (ids.length > 0) acknowledgedBy[date] = ids;
+  }
+
+  return {
+    ...incoming,
+    completedOn: mergedOn,
+    completedBy: Object.keys(mergedBy).length ? mergedBy : undefined,
+    acknowledgedBy: Object.keys(acknowledgedBy).length ? acknowledgedBy : undefined,
+  };
+};
+
+/**
  * Ensure task has all required default values
  * Sets default values for carryOver and subtask properties
  * @param task - Task to ensure defaults for
@@ -191,6 +266,9 @@ export const mapAppTaskToSupabaseTask = (
     list_id: t.listId,
     due_date: t.dueDate,
     completed_on: t.completedOn,
+    completed_by: t.completedBy ?? null,
+    acknowledged_by: t.acknowledgedBy ?? null,
+    completion_mode: t.completionMode ?? 'any',
     skipped_on: t.skippedOn || null, // Send null instead of undefined to ensure field is updated
     repeat: t.repeat,
     position: t.position,

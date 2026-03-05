@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useLayoutEffect, useEffect } from 'react';
 import { useStore } from '../context/AppContext';
-import type { Task, SubTask } from '../types';
+import type { Task, SubTask, ListRole } from '../types';
 import TaskItem from '../components/TaskItem';
 import QuickAddTaskItem from '../components/QuickAddTaskItem';
 import { migrateOldColorFormat } from '../utils/listColors';
@@ -44,14 +44,40 @@ const DeleteTaskDialog = ({
 };
 
 const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onEditTask, onEditSubtask }) => {
-  const { lists, getTasksByList, deleteTask, addTask, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder } = useStore();
+  const { lists, getTasksByList, deleteTask, addTask, toggleTaskCompletion, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder, user, getListRole } = useStore();
   const [filter, setFilter] = useState<'active' | 'completed'>('active');
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [quickAddKey, setQuickAddKey] = useState(0);
+  const [justToggledTaskId, setJustToggledTaskId] = useState<string | null>(null);
+  const [listRole, setListRole] = useState<ListRole | null | undefined>(undefined); // undefined = loading, null = not a collaborator
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
+  const handleToggleCompletion = (taskId: string) => {
+    const t = tasks.find((x) => x.id === taskId);
+    if (t) {
+      setJustToggledTaskId(taskId);
+      toggleTaskCompletion(taskId, t.dueDate);
+      setTimeout(() => setJustToggledTaskId(null), 550);
+    }
+  };
+
   const list = useMemo(() => lists.find(l => l.id === listId), [lists, listId]);
+
+  useEffect(() => {
+    if (!listId || !user?.id) {
+      setListRole(undefined);
+      return;
+    }
+    getListRole(listId, user.id).then((role) => setListRole(role ?? null));
+  }, [listId, user?.id, getListRole]);
+
+  const isOwner = useMemo(() => !!list && !!user?.id && (list.ownerId === user.id || list.userId === user.id), [list, user?.id]);
+  const canManageTasks = useMemo(() => isOwner || listRole === 'admin' || listRole === 'edit', [isOwner, listRole]);
+  // Toggling task completion shares the same permissions as general task management
+  const canToggleCompletion = canManageTasks;
+  const canDeleteTasks = useMemo(() => isOwner || listRole === 'edit', [isOwner, listRole]);
+  const isShared = useMemo(() => !!list && !!user?.id && !isOwner, [list, user?.id, isOwner]);
   const tasks = useMemo(() => {
     // Sort tasks by position before filtering
     return getTasksByList(listId).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
@@ -148,7 +174,7 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
         dueDate: today,
         repeat: null,
         carryOver: true,
-    });
+    }, { quickAdd: true });
     // Force React to create a new QuickAddTaskItem instance with clean state
     setQuickAddKey(prev => prev + 1);
   };
@@ -235,6 +261,11 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
           </svg>
         </button>
         <h2 className={`text-title-large ml-2 font-medium ${displayTextColor}`}>{list.name}</h2>
+        {isShared && (
+          <span className="ml-2 px-2 py-0.5 rounded-full text-label-small bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark">
+            Shared
+          </span>
+        )}
       </header>
       
       <div className="p-4">
@@ -256,24 +287,25 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
                   key={task.id}
                   dataTaskId={task.id}
                   task={task}
-                  onEdit={onEditTask}
-                  onDelete={handleDeleteRequest}
-                  onToggleSubtask={(taskId, subtaskId, date) => {
-                    // Use provided date (from subtask's dueDate) or fallback to today
+                  list={list ?? null}
+                  onEdit={canManageTasks ? onEditTask : undefined}
+                  onDelete={canDeleteTasks ? handleDeleteRequest : undefined}
+                  onToggle={canToggleCompletion ? () => handleToggleCompletion(task.id) : undefined}
+                  onToggleSubtask={canManageTasks ? (taskId, subtaskId, date) => {
                     const dateToUse = date || new Date().toISOString().split('T')[0];
                     toggleSubtaskCompletion(taskId, subtaskId, dateToUse);
-                  }}
-                  onDeleteSubtask={(taskId, subtaskId) => deleteSubtask(taskId, subtaskId)}
-                  onUpdateSubtaskOrder={(taskId, reorderedSubtasks) => updateSubtaskOrder(taskId, reorderedSubtasks)}
-                  onEditSubtask={onEditSubtask}
+                  } : undefined}
+                  onDeleteSubtask={canDeleteTasks ? (taskId, subtaskId) => deleteSubtask(taskId, subtaskId) : undefined}
+                  onUpdateSubtaskOrder={canManageTasks ? (taskId, reorderedSubtasks) => updateSubtaskOrder(taskId, reorderedSubtasks) : undefined}
+                  onEditSubtask={canManageTasks ? onEditSubtask : undefined}
                   isCompletedOverride={filter === 'completed'}
-                  // Dummy props for drag-and-drop - not enabled on this screen
                   draggable={false}
                   onDragStart={() => {}}
                   onDragEnter={() => {}}
                   onDragEnd={() => {}}
                   onDrop={() => {}}
                   isBeingDragged={false}
+                  justToggledTaskId={justToggledTaskId}
                 />
               ))}
               {isAdding && filter === 'active' && (
@@ -298,7 +330,7 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
              </div>
          )}
       </div>
-       {!isAdding && filter === 'active' && (
+       {!isAdding && filter === 'active' && canManageTasks && (
             <button
                 onClick={handleFabClick}
                 className="fixed bottom-6 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"

@@ -47,6 +47,12 @@ export interface Task {
   listId: string;
   dueDate: string; // ISO string 'YYYY-MM-DD'
   completedOn: string[]; // Array of 'YYYY-MM-DD' strings
+  /** Maps date (YYYY-MM-DD) to userId (any mode) or userId[] (all mode) who completed on that date */
+  completedBy?: Record<string, string | string[]>;
+  /** Maps date (YYYY-MM-DD) to userId[] who acknowledged completion (any mode: tap after someone else completed) */
+  acknowledgedBy?: Record<string, string[]>;
+  /** For shared list: complete when one person checks ('any') or all must check ('all'). Default 'any'. */
+  completionMode?: 'any' | 'all';
   skippedOn?: string[]; // Array of 'YYYY-MM-DD' strings - dates when task was skipped
   repeat: RepeatConfig | null;
   position: number; // Used for sorting
@@ -69,9 +75,11 @@ export interface List {
   ownerId?: string;
   isShared?: boolean;
   collaborators?: ListCollaborator[];
+  /** For shared list header: avatars of other users with access (owner + accepted collaborators, excluding current user) */
+  sharedWithAvatars?: { userId: string; avatarUrl?: string | null }[];
 }
 
-export type View = 'tasks' | 'lists' | 'habits' | 'addTask' | 'addHabit' | 'profile' | 'listDetail' | 'login' | 'habitStats' | 'landing';
+export type View = 'tasks' | 'lists' | 'habits' | 'addTask' | 'addHabit' | 'profile' | 'listDetail' | 'login' | 'landing';
 
 export type DateFilter = 'Today' | 'Tomorrow' | 'Other';
 export type HabitView = 'Today' | 'Weekly' | 'Overall';
@@ -98,6 +106,12 @@ export interface ListCollaborator {
   userName?: string;
   userEmail?: string;
   userPicture?: string;
+  /** Display name of the user who sent the invite (for incoming invites) */
+  invitedByName?: string;
+  /** List name (for incoming invites when list is not yet in user's lists) */
+  listName?: string;
+  /** True when this entry represents the list owner (for display in Collaborators dialog) */
+  isOwner?: boolean;
 }
 
 export interface UserProfile {

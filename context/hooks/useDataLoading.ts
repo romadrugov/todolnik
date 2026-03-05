@@ -129,7 +129,11 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
               .in('id', collabListIds);
 
             if (sharedLists.error) {
+              logger.warn('loadUserData: shared lists query failed', { error: sharedLists.error, collabListIds }, 'useDataLoading');
               return ownLists;
+            }
+            if (collabListIds.length > 0 && (!sharedLists.data || sharedLists.data.length === 0)) {
+              logger.warn('loadUserData: shared lists empty (RLS may block)', { collabListIds }, 'useDataLoading');
             }
 
             const merged = [
@@ -274,6 +278,8 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
     const loadedTasks = (tasksResult?.data || []).map(mapSupabaseTaskToAppTask).map(ensureTaskDefaults);
     const loadedHabits = (habitsResult?.data || []).map(mapSupabaseHabitToAppHabit);
 
+    let listsWithShared: List[] = loadedLists;
+
     // Load collaborators and profiles for offline use
     try {
       const listIds = loadedLists.map((l) => l.id);
@@ -301,6 +307,34 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
         collaboratorRows.push(...(inviteData as SupabaseListCollaboratorRow[]));
       }
 
+      const profileIds = new Set<string>(collaboratorRows.map((c) => c.user_id));
+      loadedLists.forEach((l) => {
+        if (l.ownerId) profileIds.add(l.ownerId);
+      });
+
+      let profileMap = new Map<string, { avatar_url: string | null }>();
+      if (profileIds.size > 0) {
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('user_profiles')
+          .select('*')
+          .in('id', Array.from(profileIds));
+
+        if (!profilesError && profilesData) {
+          const rows = profilesData as SupabaseUserProfileRow[];
+          rows.forEach((p) => {
+            profileMap.set(p.id, { avatar_url: p.avatar_url ?? null });
+          });
+          await saveLocalUserProfiles(
+            rows.map((p) => ({
+              id: p.id,
+              email: p.email,
+              fullName: p.full_name ?? null,
+              avatarUrl: p.avatar_url ?? null,
+            }))
+          );
+        }
+      }
+
       if (collaboratorRows.length > 0) {
         await saveLocalListCollaborators(
           collaboratorRows.map((c) => ({
@@ -314,30 +348,42 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
             updatedAt: c.updated_at,
           }))
         );
-
-        const profileIds = Array.from(new Set(collaboratorRows.map((c) => c.user_id)));
-        if (profileIds.length > 0) {
-          const { data: profilesData, error: profilesError } = await supabase
-            .from('user_profiles')
-            .select('*')
-            .in('id', profileIds);
-
-          if (!profilesError && profilesData) {
-            const profiles = (profilesData as SupabaseUserProfileRow[]).map((p) => ({
-              id: p.id,
-              email: p.email,
-              fullName: p.full_name ?? null,
-              avatarUrl: p.avatar_url ?? null,
-            }));
-            await saveLocalUserProfiles(profiles);
-          }
-        }
       }
+
+      listsWithShared = loadedLists.map((list) => {
+        const ownerId = list.ownerId ?? undefined;
+        const acceptedRows = collaboratorRows.filter((r) => r.list_id === list.id && r.status === 'accepted');
+        const acceptedUserIds = acceptedRows.map((r) => r.user_id);
+        const hasCollaborators = acceptedUserIds.length > 0;
+        const sharedIds = Array.from(new Set([ownerId, ...acceptedUserIds].filter((id): id is string => id != null)));
+        const sharedWithAvatars = hasCollaborators
+          ? sharedIds.map((uid) => ({
+              userId: uid,
+              avatarUrl: profileMap.get(uid)?.avatar_url ?? null,
+            }))
+          : undefined;
+        const collaborators = acceptedRows.map((r) => ({
+          id: r.id,
+          listId: r.list_id,
+          userId: r.user_id,
+          role: r.role as 'view' | 'admin' | 'edit',
+          invitedBy: r.invited_by,
+          status: r.status as 'pending' | 'accepted' | 'declined',
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
+        }));
+        return {
+          ...list,
+          isShared: hasCollaborators,
+          sharedWithAvatars,
+          collaborators: collaborators.length > 0 ? collaborators : undefined,
+        };
+      });
     } catch (collabLoadError) {
       logger.warn('loadUserData: failed to load collaborators/profiles', collabLoadError, 'useDataLoading');
     }
 
-    return { lists: loadedLists, tasks: loadedTasks, habits: loadedHabits };
+    return { lists: listsWithShared, tasks: loadedTasks, habits: loadedHabits };
   } catch (error) {
     logger.error('loadUserData EXCEPTION', error, 'useDataLoading');
     // If timeout or network error, return empty arrays
@@ -395,7 +441,25 @@ export const carryOverTasks = async (
   }
 
   try {
-    const listIds = lists.map((l) => l.id);
+    // Load list IDs the user has access to (own + shared), same logic as loadUserData
+    const ownLists = await supabase
+      .from('lists')
+      .select('id')
+      .or(`owner_id.eq.${userId},user_id.eq.${userId}`);
+    if (ownLists.error) {
+      logger.error('carryOverTasks: failed to load own lists', ownLists.error, 'useDataLoading');
+      return;
+    }
+    const ownListIds = (ownLists.data || []).map((r: { id: string }) => r.id);
+
+    const { data: collabRows } = await supabase
+      .from('list_collaborators')
+      .select('list_id')
+      .eq('user_id', userId)
+      .eq('status', 'accepted');
+    const sharedListIds = Array.from(new Set((collabRows || []).map((r: { list_id: string }) => r.list_id)));
+    const listIds = Array.from(new Set([...ownListIds, ...sharedListIds]));
+
     const { data: serverTasks, error } = listIds.length > 0
       ? await supabase.from('tasks').select('*').in('list_id', listIds)
       : { data: [], error: null };
@@ -462,13 +526,32 @@ export const carryOverTasks = async (
       }
 
       if (task.repeat) {
-        // CRITICAL FIX: Check if task was manually moved to a date that doesn't match the pattern
-        // If dueDate doesn't match the pattern, task was manually moved and should NOT be auto-carried over
-        // This prevents tasks from appearing every day after being moved
-        const dueDateMatchesPattern = doesDateMatchRepeatPattern(task.dueDate, task.repeat);
+        // Normalize dueDate to a plain date string for comparisons
+        const taskDueDate = (task.dueDate || '').slice(0, 10);
+
+        // CRITICAL FIX: Do not auto-carry repeating tasks whose start date (dueDate)
+        // is today or in the future.
+        //
+        // New repeating tasks are often created with dueDate set to a future
+        // occurrence (e.g. next Wednesday). Previously, we looked backwards
+        // for the "last scheduled date" purely by pattern and treated it as
+        // missed, even if taskDueDate was in the future. That caused brand new
+        // weekly tasks to be auto-moved to "today" and then carried over to
+        // non-pattern days (Mon/Tue) before their first real occurrence.
+        //
+        // By requiring taskDueDate < today, we ensure carry-over for repeating
+        // tasks only starts after their configured start date.
+        if (!taskDueDate || taskDueDate >= today) {
+          continue;
+        }
+
+        // CRITICAL FIX: Check if task was manually moved to a date that doesn't match the pattern.
+        // If dueDate doesn't match the pattern, task was manually moved and should NOT be auto-carried over.
+        // This prevents tasks from appearing every day after being moved.
+        const dueDateMatchesPattern = doesDateMatchRepeatPattern(taskDueDate, task.repeat);
         
-        // If task was manually moved to a date that doesn't match the pattern, don't auto-carry over
-        // The task should stay on the moved date until user manually moves it again or completes it
+        // If task was manually moved to a date that doesn't match the pattern, don't auto-carry over.
+        // The task should stay on the moved date until user manually moves it again or completes it.
         if (!dueDateMatchesPattern) {
           // Task was manually moved - don't auto-carry over
           continue;
@@ -498,7 +581,7 @@ export const carryOverTasks = async (
           // Update subtasks for repeating tasks too
           const updatedSubtasks = (task.subtasks || []).map((st) => {
             if (st.carryOver === false) return st;
-            const stDueDate = st.dueDate || task.dueDate;
+            const stDueDate = st.dueDate || taskDueDate;
             
             // For repeating subtasks, find their last scheduled date
             if (st.repeat) {
@@ -539,12 +622,23 @@ export const carryOverTasks = async (
       if (upsertError) {
         logger.error('carryOver: Error saving tasks', upsertError, 'useDataLoading');
       } else {
-        // After successful update in Supabase, realtime subscription should update local state
-        // But just in case, check that data was actually updated
+        // Apply carried-over tasks to local state immediately so UI shows correct dueDates
+        // without waiting for Realtime (which may be delayed or not yet connected)
+        if (_isMounted()) {
+          _updateTasks((prev) => {
+            const byId = new Map(prev.map((t) => [t.id, t]));
+            for (const t of tasksToUpdate) {
+              byId.set(t.id, t);
+            }
+            return Array.from(byId.values());
+          });
+        }
+        localStorage.setItem('lastVisitDate', today);
       }
+    } else {
+      // No tasks to carry over — still mark visit so we don't re-run today
+      localStorage.setItem('lastVisitDate', today);
     }
-
-    localStorage.setItem('lastVisitDate', today);
   } catch (error) {
     logger.error('carryOver error', error, 'useDataLoading');
   }

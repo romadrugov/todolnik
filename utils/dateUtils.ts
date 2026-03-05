@@ -10,6 +10,20 @@ export const toLocalISOString = (date: Date): string => {
 
 export const getToday = (): string => toLocalISOString(new Date());
 
+/**
+ * Create a Date in the **local timezone** from a calendar date (YYYY-MM-DD)
+ * and time (HH:mm). This avoids смешения UTC/локального времени и должна
+ * использоваться для вычисления момента показа локальных уведомлений.
+ */
+export const createLocalDateTimeFromDateAndTime = (
+    dateStr: string,
+    timeStr: string
+): Date => {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return new Date(year, month - 1, day, hours, minutes, 0, 0);
+};
+
 export const getTomorrow = (): string => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -108,22 +122,36 @@ export const getDayOfWeekAbbr = (dateStr: string): string => {
     return dayNames[date.getUTCDay()];
 };
 
-// Helper function to check if a date matches the repeat pattern
+// Helper function to check if a date matches the repeat pattern.
+// date is a local calendar date (YYYY-MM-DD); we use local day-of-week and day-of-month.
 export const doesDateMatchRepeatPattern = (date: string, repeat: RepeatConfig | null | undefined): boolean => {
-    if (!repeat) return false;
-    
-    const dateObj = new Date(`${date}T12:00:00.000Z`);
-    
+    if (!repeat || typeof repeat !== 'object') return false;
+
+    const parts = date.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
+    const [y, m, d] = parts;
+    const dateObj = new Date(y, m - 1, d); // local midnight
+
     if (repeat.type === 'weekly') {
-        const dayOfWeek = (dateObj.getUTCDay() + 6) % 7; // Monday = 0
+        const days = repeat.days;
+        if (!Array.isArray(days) || days.length === 0) return false;
+        const dayOfWeek = (dateObj.getDay() + 6) % 7; // Monday = 0 (JS: Sunday = 0)
         const dayMap = [DayOfWeek.M, DayOfWeek.T, DayOfWeek.W, DayOfWeek.Th, DayOfWeek.F, DayOfWeek.S, DayOfWeek.Su];
-        return repeat.days.includes(dayMap[dayOfWeek]);
+        const localDay = dayMap[dayOfWeek];
+        // Accept string (DayOfWeek) and numeric as JS getDay() (0=Sun..6=Sat) -> our index (0=Mon..6=Sun)
+        const normalizedDays = days.map((d: unknown) =>
+            typeof d === 'number' && d >= 0 && d <= 6 ? dayMap[(d + 6) % 7] : (d as string)
+        );
+        return normalizedDays.includes(localDay);
     }
-    
+
     if (repeat.type === 'monthly') {
-        return repeat.days.includes(dateObj.getUTCDate());
+        const days = repeat.days;
+        if (!Array.isArray(days) || days.length === 0) return false;
+        const dayOfMonth = dateObj.getDate();
+        return days.some((day: unknown) => Number(day) === dayOfMonth);
     }
-    
+
     return false;
 };
 
@@ -401,10 +429,9 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         
         // ВАЖНО: Показывать задачу на вчера для истории, если:
         // 1. Задача была выполнена вчера (для истории выполненных задач), ИЛИ
-        // 2. Задача была перенесена на сегодня (dueDate = today) и не была выполнена вчера
-        //    (это означает, что задача была на вчера и перенесена на сегодня), ИЛИ
-        // 3. Задача была на вчера (dueDate = вчера) и не была выполнена вчера
-        //    (для истории невыполненных задач, которые были на вчера)
+        // 2. Задача была на вчера или раньше и не была выполнена вчера
+        //    (для истории всех невыполненных задач, которые "потащились" вперёд carryOver‑ом),
+        //    даже если позже dueDate был вручную перенесён дальше.
         if (date === yesterdayStr && task.carryOver !== false) {
             const wasCompletedYesterday = task.completedOn.includes(yesterdayStr);
             
@@ -420,23 +447,14 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
                 return true;
             }
             
-            // Показываем на вчера, если задача была перенесена на сегодня через carryOver
-            // (dueDate = today, но была создана/запланирована раньше, в прошлом)
-            // КРИТИЧНО: НЕ показываем задачи с dueDate = today, если они были созданы сегодня
-            // Мы определяем это так: если задача была перенесена, она должна иметь dueDate < today до переноса
-            // Но после переноса dueDate становится today. Поэтому мы не показываем задачи с dueDate = today на вчера,
-            // так как это может быть новая задача, созданная сегодня.
-            // Задачи, которые были перенесены на сегодня, будут показаны через проверку completedOn выше
-            // или через проверку dueDate < today ниже.
-            
-            // Показываем на вчера, если задача должна быть перенесена на сегодня
-            // (dueDate < today и не была выполнена на её dueDate)
-            // Это означает, что задача была запланирована на вчера или раньше
-            if (task.dueDate < today && !wasCompletedYesterday) {
+            // Если задача не была выполнена ни на dueDate, ни вчера, и carryOver включён,
+            // считаем, что она "зависла" как невыполненная на вчера и должна быть видна в истории,
+            // независимо от того, куда её потом перенесли (на сегодня, завтра и т.д.).
+            if (!wasCompletedYesterday) {
                 const wasCompletedOnDueDate = task.completedOn.includes(task.dueDate);
                 if (!wasCompletedOnDueDate) {
-                    // Задача не была выполнена на её dueDate, значит она должна быть перенесена на сегодня
-                    // Показываем на вчера для истории
+                    // Задача не была выполнена на её dueDate и не была выполнена вчера —
+                    // показываем на вчера для истории.
                     return true;
                 }
             }
@@ -445,9 +463,47 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         return false;
     }
 
-    // For repeating tasks
+    // For repeating tasks: normalize due_date to YYYY-MM-DD to avoid timezone/timestamp issues
+    const dueDateStr = (task.dueDate || '').slice(0, 10);
+    if (dueDateStr.length !== 10) return false;
     const targetDate = new Date(`${date}T12:00:00.000Z`);
-    const dueDate = new Date(`${task.dueDate}T12:00:00.000Z`);
+    const dueDate = new Date(`${dueDateStr}T12:00:00.000Z`);
+
+    // CRITICAL: Carry-over for repeating tasks — show on TODAY only when YESTERDAY was a scheduled
+    // occurrence (by repeat pattern) and the task was not completed (or skipped) then. We must
+    // restrict to date === today so we don't show the task on "tomorrow" or future dates just
+    // because the previous day is a pattern day (e.g. don't show Mon task on next Tue when
+    // viewing next Tuesday; don't show Wed task on Thu when viewing tomorrow).
+    if (task.carryOver !== false && date === today && date >= dueDateStr) {
+      const previousDay = getPreviousDay(date); // yesterday when date === today
+      const wasSkippedOnPreviousDay = task.skippedOn && task.skippedOn.includes(previousDay);
+      const wasCompletedOnPreviousDay = task.completedOn.includes(previousDay);
+      const previousDayMatchesPattern = doesDateMatchRepeatPattern(previousDay, task.repeat);
+      const previousDayWasScheduled =
+        dueDateStr <= previousDay &&
+        (previousDayMatchesPattern || (dueDateStr === previousDay && doesDateMatchRepeatPattern(dueDateStr, task.repeat)));
+      if (
+        !wasSkippedOnPreviousDay &&
+        !wasCompletedOnPreviousDay &&
+        previousDayWasScheduled
+      ) {
+        return true;
+      }
+    }
+
+    // Если смотрим на "сегодня" и задача была отмечена выполненной "вчера",
+    // и СЕГОДНЯ не входит в паттерн повторения, не показываем её на сегодня.
+    // Это покрывает кейс, когда задача перенеслась с понедельника на вторник
+    // (вторник не в паттерне), но пользователь задним числом отметил её
+    // выполненной в понедельник. Для ежедневных или других паттернов,
+    // где today является запланированным днём, это правило не срабатывает.
+    if (
+        date === today &&
+        task.completedOn.includes(yesterdayStr) &&
+        !doesDateMatchRepeatPattern(today, task.repeat)
+    ) {
+        return false;
+    }
 
     // CRITICAL: Check if task was completed on the date being viewed (for history)
     // This MUST come before pattern checks to handle cases where task was moved and completed
@@ -456,16 +512,42 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         // Note: For repeating tasks, completedOn can contain multiple dates
         return true;
     }
-
+    
+    // ВАЖНО: Показывать задачу на вчера для истории, если она была там запланирована по паттерну,
+    // НО только если текущий dueDate не "улетел" дальше, чем сегодня.
+    // Идея:
+    // - если dueDate <= today, мы считаем, что вчерашняя дата действительно была актуальным
+    //   запланированным днём (просрочка / carry-over) → показываем на вчера;
+    // - если dueDate > today (задачу вручную перенесли вперёд, например с понедельника сразу
+    //   на среду), считаем, что пользователь именно "перепланировал" повторение и
+    //   не считаем вчерашний день проваленным → НЕ показываем на вчера.
+    if (task.carryOver !== false && date === yesterdayStr) {
+        const yesterdayWasScheduled = doesDateMatchRepeatPattern(yesterdayStr, task.repeat);
+        if (yesterdayWasScheduled && dueDateStr <= today) {
+            return true;
+        }
+    }
+    
     // CRITICAL: Check if dueDate matches the repeat pattern
-    // If dueDate does NOT match the pattern, task was moved to a specific date
-    // In this case, show it ONLY on the dueDate, not on all pattern-matching dates
-    const dueDateMatchesPattern = doesDateMatchRepeatPattern(task.dueDate, task.repeat);
+    // If dueDate does NOT match the pattern, task was moved to a specific date.
+    const dueDateMatchesPattern = doesDateMatchRepeatPattern(dueDateStr, task.repeat);
+    
+    // Show on today when task was scheduled yesterday (or dueDate was yesterday), not completed, and carryOver is on.
+    // This runs early so carry-over is visible even if "next occurrence" logic below would hide the task.
+    if (date === today && task.carryOver !== false && dueDateStr < today) {
+        const wasSkippedYesterday = task.skippedOn && task.skippedOn.includes(yesterdayStr);
+        const wasCompletedYesterday = task.completedOn.includes(yesterdayStr);
+        const yesterdayWasScheduled = doesDateMatchRepeatPattern(yesterdayStr, task.repeat);
+        const wasCompletedOnDueDate = task.completedOn.includes(dueDateStr);
+        if (!wasSkippedYesterday && !wasCompletedYesterday && (yesterdayWasScheduled || dueDateStr === yesterdayStr) && !wasCompletedOnDueDate) {
+            return true;
+        }
+    }
     
     if (!dueDateMatchesPattern) {
         // Task was moved to a specific date that doesn't match the pattern
         // Show it ONLY on the dueDate (where it was moved to)
-        if (task.dueDate === date) {
+        if (dueDateStr === date) {
             return true;
         }
         
@@ -486,7 +568,7 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         
         if (targetDate > dueDate) {
             // Check if task was completed on the moved date
-            const wasCompletedOnMovedDate = task.completedOn.includes(task.dueDate);
+            const wasCompletedOnMovedDate = task.completedOn.includes(dueDateStr);
             
             if (wasCompletedOnMovedDate) {
                 // Task was completed on moved date - find the next scheduled occurrence
@@ -561,7 +643,15 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
                     return false;
                 }
                 
-                // Only show on the next scheduled occurrence after the first (skipped) one
+                // When due_date does NOT match the pattern and is not the day before first occurrence (e.g. last completion Sat → show this Thu)
+                // When due_date is the day before first occurrence (moved to Wed, first Thu next day), skip that first Thu
+                const daysToFirst =
+                    firstScheduledAfterDueDate &&
+                    (new Date(`${firstScheduledAfterDueDate}T12:00:00.000Z`).getTime() - dueDate.getTime()) / (24 * 60 * 60 * 1000);
+                if (firstScheduledAfterDueDate && date === firstScheduledAfterDueDate && !dueDateMatchesPattern && (daysToFirst ?? 0) > 1) {
+                    return true;
+                }
+                // Show on the next scheduled occurrence after the first (skipped) one
                 if (nextScheduledAfterFirst && date === nextScheduledAfterFirst) {
                     return true;
                 }
@@ -583,17 +673,30 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
                 if (task.carryOver !== false) {
                     // CarryOver is enabled - task should carry over to next day if not completed
                     // Check if this date is the next day after dueDate (carry over)
-                    const nextDayAfterDueDate = getNextDay(task.dueDate);
+                    const nextDayAfterDueDate = getNextDay(dueDateStr);
                     
                     if (date === nextDayAfterDueDate) {
-                        // This is the day after dueDate - show task (carry over)
-                        return true;
+                        // If next day matches the repeat pattern, it's the "skipped" scheduled occurrence — don't show
+                        if (doesDateMatchRepeatPattern(date, task.repeat)) return false;
+                        // NEW BEHAVIOR: если перенесённая повторяющаяся задача попала на дату,
+                        // которая не входит в паттерн (например, повтор по понедельникам, перенесли
+                        // на среду, а затем наступает четверг), мы больше не считаем этот
+                        // "следующий день" валидным carry-over для будущих дат.
+                        //
+                        // Пользователь уже явно выбрал новую дату (среду), поэтому задача
+                        // должна появиться только:
+                        // - в день переноса;
+                        // - при необходимости один раз как carry-over "сегодня" (обрабатывается выше);
+                        // - и в следующую дату по паттерну (следующий понедельник).
+                        //
+                        // Поэтому не показываем задачу на следующем непаттерновом дне.
+                        return false;
                     }
                     
                     // Check if task was completed on any date between dueDate and current date
                     // If yes, find the next scheduled occurrence after completion
                     const completedDatesBetween = task.completedOn
-                        .filter(d => d > task.dueDate && d <= date)
+                        .filter(d => d > dueDateStr && d <= date)
                         .sort();
                     
                     if (completedDatesBetween.length > 0) {
@@ -644,8 +747,11 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
                         return false;
                     }
                     
-                    // Task not completed yet - check if current date is a carry-over day
-                    // (any day after dueDate, not matching pattern, until next scheduled occurrence)
+                    // Task not completed yet - check if current date is a carry-over day.
+                    // IMPORTANT: carry-over для перенесённых повторяющихся задач имеет смысл
+                    // только для "сегодня", а не для всех будущих дат.
+                    // Поэтому дальше мы ограничиваемся date === today.
+                    //
                     // First, find the first scheduled occurrence after dueDate
                     let firstScheduledAfterDueDate: string | null = null;
                     for (let i = 1; i <= 60; i++) {
@@ -658,13 +764,44 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
                         }
                     }
                     
-                    // If current date is before the first scheduled occurrence, it's a carry-over day
-                    if (firstScheduledAfterDueDate && targetDate < new Date(`${firstScheduledAfterDueDate}T12:00:00.000Z`)) {
-                        // This is a carry-over day - show task
+                    // If current date is before the first scheduled occurrence and it's TODAY,
+                    // it's a carry-over day (перенос с перенесённой даты до первой даты по паттерну).
+                    if (
+                        firstScheduledAfterDueDate &&
+                        date === today &&
+                        targetDate < new Date(`${firstScheduledAfterDueDate}T12:00:00.000Z`)
+                    ) {
                         return true;
                     }
                     
-                    // If we're past the first scheduled occurrence, don't show (should have been completed by now)
+                    // Show task on the first scheduled occurrence after the moved date.
+                    // Это важно для сценария "повтор по понедельникам, перенесли на среду":
+                    // задача должна появиться и в следующий понедельник по паттерну.
+                    if (
+                        firstScheduledAfterDueDate &&
+                        date === firstScheduledAfterDueDate &&
+                        doesDateMatchRepeatPattern(date, task.repeat)
+                    ) {
+                        return true;
+                    }
+                    
+                    // If we're past the first scheduled occurrence (skipped), show on the next one and all following
+                    if (firstScheduledAfterDueDate) {
+                        const firstScheduledDateObj = new Date(`${firstScheduledAfterDueDate}T12:00:00.000Z`);
+                        let nextScheduledAfterFirst: string | null = null;
+                        for (let i = 1; i <= 60; i++) {
+                            const checkDate = new Date(firstScheduledDateObj);
+                            checkDate.setUTCDate(checkDate.getUTCDate() + i);
+                            const checkDateStr = toLocalISOString(checkDate);
+                            if (doesDateMatchRepeatPattern(checkDateStr, task.repeat)) {
+                                nextScheduledAfterFirst = checkDateStr;
+                                break;
+                            }
+                        }
+                        if (nextScheduledAfterFirst && date >= nextScheduledAfterFirst && doesDateMatchRepeatPattern(date, task.repeat)) {
+                            return true;
+                        }
+                    }
                     return false;
                 } else {
                     // CarryOver is disabled - task stays on dueDate, only appears on next scheduled occurrence
@@ -725,11 +862,12 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     // CRITICAL FIX: If task was moved to a future date (even if that date matches the pattern),
     // don't show it on dates before the dueDate. This prevents tasks from appearing on days
     // before they were moved to, even if those days match the repeat pattern.
-    // Example: Task repeats on Thursdays, moved to Jan 15 (Thursday). It should NOT appear
-    // on Jan 8 (previous Thursday) or any other date before Jan 15.
-    if (targetDate < dueDate) {
-        // Date is before the dueDate - don't show task unless it was completed on this date
-        // (for history purposes, we already checked completedOn above)
+    // Exception: if viewing date matches the pattern and dueDateStr matches the pattern (same weekday),
+    // show the task — fixes timezone/off-by-one or due_date stored as any future occurrence.
+    if (date < dueDateStr) {
+        if (doesDateMatchRepeatPattern(date, task.repeat) && doesDateMatchRepeatPattern(dueDateStr, task.repeat)) {
+            return true;
+        }
         return false;
     }
     
@@ -814,25 +952,13 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         
         // If task was moved to today (dueDate = today), show it on today
         // even if today doesn't match the repeat pattern, BUT only if not completed yesterday
-        if (task.dueDate === today && !wasCompletedYesterday) {
+        if (dueDateStr === today && !wasCompletedYesterday) {
             return true;
         }
     }
     
-    // Show on yesterday for history if task was scheduled yesterday
-    if (task.carryOver !== false && date === yesterdayStr) {
-        const yesterdayWasScheduled = doesDateMatchRepeatPattern(yesterdayStr, task.repeat);
-        // Show on yesterday if it was scheduled there (regardless of completion or dueDate)
-        // This allows user to mark it as completed for yesterday
-        if (yesterdayWasScheduled) {
-            return true;
-        }
-        
-        // КРИТИЧНО: НЕ показываем задачи с dueDate = today на вчера,
-        // так как это может быть новая задача, созданная сегодня, а не перенесенная задача.
-        // Перенесенные задачи будут показаны через проверку completedOn выше
-        // или через проверку doesDateMatchRepeatPattern выше.
-    }
+    // (блок "Show on yesterday for history" перенесён выше, чтобы
+    // срабатывать и для задач с перенесённым dueDate, поэтому здесь он больше не нужен.)
 
     // A repeating task is not active before its start date.
     // But we check this AFTER carryOver logic to allow showing moved tasks on yesterday
@@ -841,4 +967,38 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     }
     
     return false;
+};
+
+/**
+ * Current streak for an "avoid" habit: consecutive days without a slip (day not in completedOn),
+ * counting backwards from yesterday. Used so profile can show best streak even when stored
+ * bestStreak hasn't been updated (stored value only updates on toggle).
+ */
+export const getAvoidHabitCurrentStreak = (
+    startDate: string,
+    completedOn: string[],
+    today: string
+): number => {
+    const [startYear, startMonth, startDay] = startDate.split('-').map(Number);
+    const startDateObj = new Date(startYear, startMonth - 1, startDay);
+    startDateObj.setHours(0, 0, 0, 0);
+
+    const todayDate = new Date(today + 'T12:00:00.000Z');
+    let currentDate = new Date(todayDate);
+    currentDate.setUTCDate(currentDate.getUTCDate() - 1); // yesterday
+    const currentDateOnly = new Date(currentDate);
+    currentDateOnly.setHours(0, 0, 0, 0);
+
+    let streak = 0;
+    while (currentDateOnly >= startDateObj) {
+        const dateStr = toLocalISOString(currentDate);
+        if (!completedOn.includes(dateStr)) {
+            streak++;
+            currentDate.setUTCDate(currentDate.getUTCDate() - 1);
+            currentDateOnly.setUTCDate(currentDateOnly.getUTCDate() - 1);
+        } else {
+            break;
+        }
+    }
+    return streak;
 };

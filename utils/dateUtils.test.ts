@@ -179,6 +179,13 @@ describe('doesDateMatchRepeatPattern', () => {
       expect(result).toBe(true);
     });
 
+    it('should accept numeric day indices as JS getDay() (0=Sun..6=Sat) in weekly pattern', () => {
+      // 2024-01-18 is Thursday; JS getDay() for Thu = 4
+      const repeat = { type: 'weekly' as const, days: [4] };
+      expect(doesDateMatchRepeatPattern('2024-01-18', repeat)).toBe(true);
+      expect(doesDateMatchRepeatPattern('2024-01-17', repeat)).toBe(false);
+    });
+
     it('should return false for null repeat', () => {
       const result = doesDateMatchRepeatPattern('2024-01-15', null);
       expect(result).toBe(false);
@@ -261,5 +268,44 @@ describe('isTaskForDate (repeating tasks)', () => {
     expect(isTaskForDate(task, '2024-01-17')).toBe(true);  // moved-to day
     expect(isTaskForDate(task, '2024-01-18')).toBe(false); // next scheduled occurrence is skipped
     expect(isTaskForDate(task, '2024-01-25')).toBe(true);  // following scheduled occurrence
+  });
+
+  it('should show repeating task on today when due_date is 1-7 days ahead (same weekday, timezone fix)', () => {
+    // Task repeats Thursdays; due_date stored as next Thursday (e.g. timezone off-by-one)
+    const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.Th] };
+    const task: Task = {
+      id: 't1',
+      title: 'Weekly',
+      listId: 'l1',
+      dueDate: '2024-01-25', // next Thursday
+      completedOn: [],
+      repeat,
+      position: 0,
+      carryOver: true,
+      subtasks: [],
+    };
+    // Viewing 2024-01-18 (this Thursday): should show due to exception
+    expect(isTaskForDate(task, '2024-01-18')).toBe(true);
+    expect(isTaskForDate(task, '2024-01-25')).toBe(true);
+  });
+
+  it('should show repeating Tuesday task on Wednesday when not completed on Tuesday (carry-over)', () => {
+    // Task repeats weekly on Tuesdays only; dueDate was Tuesday Mar 3; user did not complete it.
+    // It should appear on Wednesday Mar 4 (next day) when carry-over is enabled.
+    const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.T] };
+    const task: Task = {
+      id: 't1',
+      title: 'Забрать вещи из стирки',
+      listId: 'l1',
+      dueDate: '2026-03-03', // Tuesday
+      completedOn: [],
+      repeat,
+      position: 0,
+      carryOver: true,
+      subtasks: [],
+    };
+    expect(isTaskForDate(task, '2026-03-03')).toBe(true); // scheduled day
+    expect(isTaskForDate(task, '2026-03-04')).toBe(true); // next day (carry-over)
+    expect(isTaskForDate(task, '2026-03-05')).toBe(false); // Thursday, not scheduled and not carry-over from Wed
   });
 });

@@ -12,6 +12,8 @@ import {
   mapSupabaseUiStateToAppState,
   getDefaultListIdFromUiState,
   ensureTaskDefaults,
+  isLocalTaskNewer,
+  mergeTaskCompletion,
 } from '../services/mapperService';
 import { updateAllTaskReminders } from '../../utils/notifications';
 import { logger } from '../../utils/logger';
@@ -19,6 +21,8 @@ import type { Task, List, Habit, User } from '../../types';
 import type { UiState } from '../types/uiStateTypes';
 import type { SupabaseTaskRow, SupabaseListRow, SupabaseHabitRow, SupabaseListCollaboratorRow } from '../types/supabaseTypes';
 import { removeLocalListCollaboratorById, saveLocalListCollaborators } from '../../db';
+import { removeLeftListId, getLeftListIds } from '../services/cacheService';
+import { filterPendingDeletions } from '../services/pendingDeletionsRegistry';
 
 /**
  * Hook parameters
@@ -42,8 +46,8 @@ interface UseRealtimeParams {
   habitsRef: RefObject<Habit[]>;
   /** Reference to current user */
   userRef: RefObject<User | null>;
-  /** Whether mutations are in progress (prevents update loops) */
-  isMutating: boolean;
+  /** Ref to current isMutating (prevents stale closure in Realtime callbacks) */
+  isMutatingRef: RefObject<boolean>;
   /** Current default list ID */
   defaultListId: string | null;
   /** Function to load user data from Supabase */
@@ -79,7 +83,7 @@ export const useRealtime = ({
   listsRef,
   habitsRef,
   userRef,
-  isMutating,
+  isMutatingRef,
   defaultListId,
   loadUserData,
 }: UseRealtimeParams): UseRealtimeReturn => {
@@ -100,8 +104,10 @@ export const useRealtime = ({
         return;
       }
 
-      // Cleanup existing subscription if any
+      // Cleanup existing subscription if any (clear heartbeat to avoid leaking intervals)
       if (realtimeChannelRef.current) {
+        const ch = realtimeChannelRef.current as any;
+        if (ch._heartbeatInterval) clearInterval(ch._heartbeatInterval);
         supabase.removeChannel(realtimeChannelRef.current);
         realtimeChannelRef.current = null;
         realtimeUserIdRef.current = null;
@@ -118,14 +124,14 @@ export const useRealtime = ({
             event: '*',
             schema: 'public',
             table: 'tasks',
-            filter: `user_id=eq.${userId}`,
           },
           (payload) => {
-            // Update timestamp of last event
-            lastRealtimeEventTimestampRef.current = Date.now();
+            try {
+              // Update timestamp of last event
+              lastRealtimeEventTimestampRef.current = Date.now();
 
-            if (payload.eventType === 'INSERT') {
-              const newTask = ensureTaskDefaults(mapSupabaseTaskToAppTask(payload.new as SupabaseTaskRow));
+              if (payload.eventType === 'INSERT') {
+                const newTask = ensureTaskDefaults(mapSupabaseTaskToAppTask(payload.new as SupabaseTaskRow));
               setTasks((prev) => {
                 if (prev.some((t) => t.id === newTask.id)) return prev;
                 const updated = [...prev, newTask];
@@ -187,6 +193,8 @@ export const useRealtime = ({
                     JSON.stringify((updatedTask.completedOn || []).sort()) ||
                   JSON.stringify((existing.skippedOn || []).sort()) !==
                     JSON.stringify((updatedTask.skippedOn || []).sort()) ||
+                  JSON.stringify(existing.completedBy) !== JSON.stringify(updatedTask.completedBy) ||
+                  JSON.stringify(existing.acknowledgedBy) !== JSON.stringify(updatedTask.acknowledgedBy) ||
                   JSON.stringify(existing.subtasks) !== JSON.stringify(updatedTask.subtasks);
 
                 // Check if position changed
@@ -194,14 +202,21 @@ export const useRealtime = ({
 
                 // If only position changed and important fields didn't change,
                 // and we're in the middle of mutation (reordering),
-                // skip update to avoid loops
-                if (!importantFieldsChanged && positionChanged && isMutating) {
+                // skip update to avoid loops (use ref to avoid stale closure)
+                if (!importantFieldsChanged && positionChanged && isMutatingRef.current) {
                   // Skip position update during mutation - this is our own change
                   return prev;
                 }
 
                 // If nothing changed, skip update
                 if (!importantFieldsChanged && !positionChanged) {
+                  return prev;
+                }
+
+                // Last-write-wins: if our local change is newer, skip to avoid stale Realtime event overwrite
+                // (e.g. out-of-order delivery or replication lag can send old state)
+                if (isLocalTaskNewer(existing, updatedTask)) {
+                  logger.debug('Realtime: skipping UPDATE (local is newer)', { taskId: updatedTask.id }, 'useRealtime');
                   return prev;
                 }
 
@@ -213,20 +228,22 @@ export const useRealtime = ({
                   JSON.stringify((existing.completedOn || []).sort()) !==
                     JSON.stringify((updatedTask.completedOn || []).sort());
 
-                // Force update all task fields (last-write-wins)
+                // Apply incoming task but merge completion data so we never drop
+                // another user's completed_on/completed_by (shared-list collaboration)
                 const updated = prev.map((t) => {
                   if (t.id === updatedTask.id) {
+                    const merged = mergeTaskCompletion(t, updatedTask);
                     logger.info(
-                      '=== REALTIME: Applying update to local task ===',
+                      '=== REALTIME: Applying update to local task (completion merged) ===',
                       {
                         taskId: t.id,
                         oldDueDate: t.dueDate,
-                        newDueDate: updatedTask.dueDate,
-                        dueDateChanged: t.dueDate !== updatedTask.dueDate,
+                        newDueDate: merged.dueDate,
+                        mergedCompletedOn: merged.completedOn,
                       },
                       'useRealtime'
                     );
-                    return updatedTask; // Full replacement for guaranteed sync
+                    return merged;
                   }
                   return t;
                 });
@@ -255,6 +272,9 @@ export const useRealtime = ({
               const deletedId = (payload.old as any).id;
               setTasks((prev) => prev.filter((t) => t.id !== deletedId));
             }
+            } catch (err) {
+              logger.error('Realtime tasks handler error', err, 'useRealtime');
+            }
           }
         )
         .on(
@@ -263,7 +283,6 @@ export const useRealtime = ({
             event: '*',
             schema: 'public',
             table: 'lists',
-            filter: `user_id=eq.${userId}`,
           },
           (payload) => {
             // Update timestamp of last event
@@ -305,6 +324,20 @@ export const useRealtime = ({
               if (deleted?.user_id === currentUserId && deleted?.list_id) {
                 setLists((prev) => prev.filter((l) => l.id !== deleted.list_id));
                 setTasks((prev) => prev.filter((t) => t.listId !== deleted.list_id));
+              } else if (deleted?.list_id && deleted?.user_id) {
+                // Someone else left (e.g. we're the owner): update list so it shows as personal if no collaborators left
+                setLists((prev) =>
+                  prev.map((l) => {
+                    if (l.id !== deleted.list_id) return l;
+                    const ownerId = l.ownerId ?? l.userId;
+                    const withoutLeft = (l.sharedWithAvatars ?? []).filter((a) => a.userId !== deleted!.user_id);
+                    const hasOtherCollaborators = withoutLeft.some((a) => a.userId !== ownerId);
+                    if (!hasOtherCollaborators) {
+                      return { ...l, isShared: false, sharedWithAvatars: undefined };
+                    }
+                    return { ...l, sharedWithAvatars: withoutLeft };
+                  })
+                );
               }
               return;
             }
@@ -327,9 +360,11 @@ export const useRealtime = ({
 
             if (row?.user_id === currentUserId) {
               if (row.status === 'accepted') {
+                if (row.list_id) removeLeftListId(currentUserId, row.list_id);
                 const fresh = await loadUserData(currentUserId);
-                setLists(fresh.lists);
-                setTasks(fresh.tasks);
+                const leftIds = new Set(getLeftListIds(currentUserId));
+                setLists(fresh.lists.filter((l) => !leftIds.has(l.id)));
+                setTasks(fresh.tasks.filter((t) => !t.listId || !leftIds.has(t.listId)));
                 setHabits(fresh.habits);
               } else if (row.status !== 'accepted' && row.list_id) {
                 setLists((prev) => prev.filter((l) => l.id !== row.list_id));
@@ -400,8 +435,8 @@ export const useRealtime = ({
 
                 // If only position changed and important fields didn't change,
                 // and we're in the middle of mutation (reordering),
-                // skip update to avoid loops
-                if (!importantFieldsChanged && positionChanged && isMutating) {
+                // skip update to avoid loops (use ref to avoid stale closure)
+                if (!importantFieldsChanged && positionChanged && isMutatingRef.current) {
                   // Skip position update during mutation - this is our own change
                   return prev;
                 }
@@ -460,12 +495,11 @@ export const useRealtime = ({
             // Update timestamp of last event
             lastRealtimeEventTimestampRef.current = Date.now();
             if (payload.new) {
+              // Realtime keeps uiState in sync, but we intentionally
+              // do NOT touch defaultListId here to avoid races where
+              // older ui_state rows (with null default_list_id) overwrite
+              // a more recent local selection done on this device.
               setUiState(mapSupabaseUiStateToAppState(payload.new));
-              // Update defaultListId when ui_state changes via realtime
-              const newDefaultListId = getDefaultListIdFromUiState(payload.new);
-              if (newDefaultListId !== defaultListId) {
-                setDefaultListIdState(newDefaultListId);
-              }
             }
           }
         )
@@ -473,17 +507,24 @@ export const useRealtime = ({
           logger.info('Realtime subscription status', { status, userId, hasError: !!err, error: err }, 'useRealtime');
 
           const scheduleReconnect = () => {
-            // Clear previous timeout if exists
+            // CRITICAL: Clear channel ref so next setupRealtimeSubscription() doesn't early-return
+            // and actually creates a new channel. Otherwise reconnect never happens.
+            if (realtimeChannelRef.current) {
+              const ch = realtimeChannelRef.current as any;
+              if (ch._heartbeatInterval) clearInterval(ch._heartbeatInterval);
+              realtimeChannelRef.current = null;
+            }
+            realtimeUserIdRef.current = null;
+
             if (realtimeReconnectTimeoutRef.current) {
               clearTimeout(realtimeReconnectTimeoutRef.current);
             }
 
-            // Exponential backoff: 1s, 2s, 4s, 8s, max 8s
             const delay = Math.min(1000 * Math.pow(2, realtimeReconnectAttemptsRef.current), 8000);
             realtimeReconnectAttemptsRef.current += 1;
 
             realtimeReconnectTimeoutRef.current = setTimeout(() => {
-              if (userRef.current?.id === userId && realtimeUserIdRef.current === userId) {
+              if (userRef.current?.id === userId) {
                 setupRealtimeSubscription(userId);
               }
               realtimeReconnectTimeoutRef.current = null;
@@ -534,15 +575,17 @@ export const useRealtime = ({
                 loadUserData(currentUserId)
                   .then(({ lists: serverLists, tasks: serverTasks, habits: serverHabits }) => {
                     // Compare and update only if there are differences
+                    // Filter out pending deletions to avoid re-adding items we just deleted (replication lag)
                     setTasks((prev) => {
                       const serverTasksMap = new Map(serverTasks.map((t) => [t.id, t]));
                       const updated = prev.map((local) => {
                         const server = serverTasksMap.get(local.id);
-                        return server && JSON.stringify(local) !== JSON.stringify(server)
-                          ? ensureTaskDefaults(server as Task)
-                          : local;
+                        if (!server || JSON.stringify(local) === JSON.stringify(server)) return local;
+                        if (isLocalTaskNewer(local, server as Task)) return local;
+                        return ensureTaskDefaults(server as Task);
                       });
-                      const newTasks = serverTasks.filter((t) => !prev.some((p) => p.id === t.id));
+                      const candidates = serverTasks.filter((t) => !prev.some((p) => p.id === t.id));
+                      const newTasks = filterPendingDeletions('tasks', candidates);
                       return newTasks.length > 0 ? [...updated, ...newTasks.map(ensureTaskDefaults)] : updated;
                     });
                     setLists((prev) => {
@@ -551,7 +594,8 @@ export const useRealtime = ({
                         const server = serverListsMap.get(local.id);
                         return server && JSON.stringify(local) !== JSON.stringify(server) ? server : local;
                       });
-                      const newLists = serverLists.filter((l) => !prev.some((p) => p.id === l.id));
+                      const candidates = serverLists.filter((l) => !prev.some((p) => p.id === l.id));
+                      const newLists = filterPendingDeletions('lists', candidates);
                       return newLists.length > 0 ? [...updated, ...newLists] : updated;
                     });
                     setHabits((prev) => {
@@ -560,7 +604,8 @@ export const useRealtime = ({
                         const server = serverHabitsMap.get(local.id);
                         return server && JSON.stringify(local) !== JSON.stringify(server) ? server : local;
                       });
-                      const newHabits = serverHabits.filter((h) => !prev.some((p) => p.id === h.id));
+                      const candidates = serverHabits.filter((h) => !prev.some((p) => p.id === h.id));
+                      const newHabits = filterPendingDeletions('habits', candidates);
                       return newHabits.length > 0 ? [...updated, ...newHabits] : updated;
                     });
                   })
@@ -573,8 +618,7 @@ export const useRealtime = ({
           } else if (status === 'TIMED_OUT') {
             scheduleReconnect();
           } else if (status === 'CLOSED') {
-            // Reconnect only if user is still active
-            if (userRef.current?.id === userId && realtimeUserIdRef.current === userId) {
+            if (userRef.current?.id === userId) {
               scheduleReconnect();
             }
           }
@@ -583,7 +627,7 @@ export const useRealtime = ({
       realtimeChannelRef.current = channel;
       realtimeUserIdRef.current = userId;
     },
-    [setTasks, setLists, setHabits, setUiState, setDefaultListIdState, tasksRef, listsRef, habitsRef, userRef, isMutating, defaultListId, loadUserData]
+    [setTasks, setLists, setHabits, setUiState, setDefaultListIdState, tasksRef, listsRef, habitsRef, userRef, isMutatingRef, defaultListId, loadUserData]
   );
 
   /**

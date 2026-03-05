@@ -249,6 +249,12 @@
           box-shadow: inherit !important;
           color: inherit !important;
         }
+        /* Keep primary background on buttons that must not lose it after tap */
+        button[data-no-bg-change]:hover {
+          background-color: var(--color-primary) !important;
+          background: var(--color-primary) !important;
+          color: var(--color-on-primary) !important;
+        }
       }
       /* Improve touch responsiveness */
       button, a, [role="button"] {
@@ -294,6 +300,14 @@
       }
       .dark .ripple::after {
          background: rgba(255,255,255,0.1);
+      }
+      /* Hide vertical scrollbar, keep scroll (Tasks / Habits main content) */
+      .scrollbar-hide {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
       }
       /* Dialog Animation */
       @keyframes scale-in {
@@ -381,20 +395,20 @@
         }
       }
       
-      /* Task completion animation */
+      /* Task completion + FLIP animation */
       .task-item-container {
-        /* Base transitions for opacity and margin */
+        /* Базовые переходы для плавного появления/исчезновения элементов */
         transition: opacity 0.4s ease-in-out,
                     margin 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-        /* Transform is handled by FLIP animation, don't add default transition */
       }
       
-      /* Transform transition is applied dynamically via FLIP animation */
-      .task-item-container[style*="transform"] {
+      /* Плавный FLIP для всех элементов задач и подзадач, на которые мы навешиваем transform */
+      [data-task-id][style*="transform"],
+      [data-subtask-id][style*="transform"] {
         transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1) !important;
       }
       
-      /* Smooth layout shift animation */
+      /* Smooth layout shift animation for the whole list container */
       .task-list-container {
         transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
       }

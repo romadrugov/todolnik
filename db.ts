@@ -239,6 +239,22 @@ export const saveLocalListCollaborators = async (collaborators: ListCollaborator
   }
 };
 
+/** Replace all collaborators for a list (e.g. after fetch). Removes stale rows so owner sees correct list after someone leaves. */
+export const replaceLocalListCollaboratorsForList = async (listId: string, collaborators: ListCollaborator[]): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    const existing = await db.table('listCollaborators').where('listId').equals(listId).toArray();
+    for (const row of existing) {
+      await db.table('listCollaborators').delete(row.id);
+    }
+    if (collaborators.length > 0) {
+      await db.table('listCollaborators').bulkPut(collaborators);
+    }
+  } catch (error) {
+    logger.error('Failed to replace local list collaborators', error, 'db');
+  }
+};
+
 export const removeLocalListCollaboratorById = async (id: string): Promise<void> => {
   if (!isDbAvailable()) return;
   try {

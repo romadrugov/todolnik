@@ -315,8 +315,11 @@ const normalizeImages = (images: any): TaskImage[] => {
 };
 
 const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentDate }) => {
-  const { lists, addTask, updateTask, deleteTask, addList, defaultListId, uploadTaskImages } = useStore();
-  
+  const { lists, addTask, updateTask, deleteTask, addList, defaultListId, uploadTaskImages, user, getListRole } = useStore();
+
+  const [canManageTasksForList, setCanManageTasksForList] = useState<boolean | null>(null); // null = loading or no list
+  const [canDeleteTasksForList, setCanDeleteTasksForList] = useState<boolean | null>(null);
+
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [listId, setListId] = useState('');
@@ -332,6 +335,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
   const [urgencyEnabled, setUrgencyEnabled] = useState(false);
   const [urgency, setUrgency] = useState<Urgency>(null);
   const [isUrgencySelectorOpen, setIsUrgencySelectorOpen] = useState(false);
+  const [taskCompletionMode, setTaskCompletionMode] = useState<'any' | 'all'>('any');
   const [subtasks, setSubtasks] = useState<SubTask[]>([]);
   const [images, setImages] = useState<TaskImage[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -413,6 +417,25 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
   const monthlyButtonRef = useRef<HTMLButtonElement>(null);
 
   // const _keyboardOverlap = useKeyboardOverlap(); // Зарезервировано на будущее
+
+  // Permission to add/edit and delete tasks in the selected list (for shared lists)
+  useEffect(() => {
+    if (!listId || listId.startsWith('temp-') || !user?.id) {
+      setCanManageTasksForList(null);
+      setCanDeleteTasksForList(null);
+      return;
+    }
+    const list = lists.find((l) => l.id === listId);
+    if (list && (list.ownerId === user.id || list.userId === user.id)) {
+      setCanManageTasksForList(true);
+      setCanDeleteTasksForList(true);
+      return;
+    }
+    getListRole(listId, user.id).then((role) => {
+      setCanManageTasksForList(role === 'admin' || role === 'edit');
+      setCanDeleteTasksForList(role === 'edit');
+    });
+  }, [listId, user?.id, lists, getListRole]);
 
   const hasInitializedRef = useRef(false);
   const previousTaskIdRef = useRef<string | null>(null);
@@ -558,6 +581,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         subtasks: [],
         reminder: null,
         urgency: null,
+        completionMode: 'any' as const,
         images: [],
       };
 
@@ -581,6 +605,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
             subtasks: Array.isArray(taskToEdit.subtasks) ? taskToEdit.subtasks : [],
             reminder: taskToEdit.reminder || null,
             urgency: taskToEdit.urgency || null,
+            completionMode: taskToEdit.completionMode ?? 'any',
             images: normalizeImages(taskToEdit.images),
           }
         : defaultState;
@@ -618,6 +643,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       const taskUrgency = taskState.urgency;
       setUrgencyEnabled(!!taskUrgency);
       setUrgency(taskUrgency || null);
+      setTaskCompletionMode(taskState.completionMode ?? 'any');
       setImages(normalizeImages(taskState.images));
       setActiveRepeatView(taskToEdit?.repeat?.type || 'weekly');
       setNewSubtaskTitle('');
@@ -660,6 +686,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
             subtasks,
             reminder: reminderEnabled ? reminderTime : null,
             urgency: urgencyEnabled ? urgency : null,
+            completionMode: taskCompletionMode,
             images,
           };
           setInitialState(currentState);
@@ -671,7 +698,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       
       return () => clearTimeout(timeoutId);
     }
-  }, [title, details, listId, dueDate, repeatConfig, carryOverEnabled, subtasks, reminderEnabled, reminderTime, urgencyEnabled, urgency, images, initialState]);
+  }, [title, details, listId, dueDate, repeatConfig, carryOverEnabled, subtasks, reminderEnabled, reminderTime, urgencyEnabled, urgency, taskCompletionMode, images, initialState]);
 
   // Update listId when lists load or defaultListId changes (for new tasks only)
   // This effect ensures that when lists are loaded, we set the correct default list
@@ -778,10 +805,10 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       return;
     }
     
-    const currentState = { title, details, listId, dueDate, repeatConfig, carryOver: carryOverEnabled, subtasks, reminder: reminderEnabled ? reminderTime : null, urgency: urgencyEnabled ? urgency : null, images };
-    // A deep comparison is needed for the repeatConfig object.
+    const currentState = { title, details, listId, dueDate, repeatConfig, carryOver: carryOverEnabled, subtasks, reminder: reminderEnabled ? reminderTime : null, urgency: urgencyEnabled ? urgency : null, completionMode: taskCompletionMode, images };
+    // A deep comparison is needed for the repeatConfig object. Must match initialState shape exactly.
     setIsDirty(!isEqual(initialState, currentState));
-  }, [title, details, listId, dueDate, repeatConfig, carryOverEnabled, subtasks, reminderEnabled, reminderTime, urgencyEnabled, urgency, images, initialState]);
+  }, [title, details, listId, dueDate, repeatConfig, carryOverEnabled, subtasks, reminderEnabled, reminderTime, urgencyEnabled, urgency, taskCompletionMode, images, initialState]);
 
   // Auto-disable carry forward if task repeats every day
   useEffect(() => {
@@ -1588,6 +1615,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       subtasks,
       reminder: reminderEnabled ? reminderTime : null,
       urgency: urgencyEnabled ? urgency : null,
+      completionMode: taskCompletionMode,
       images,
     };
     
@@ -1655,7 +1683,12 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       subtasksCount: subtasks.length
     }, 'AddTaskScreen');
     logger.debug('handleSubmit called', { title, listId, taskToEdit: taskToEdit?.id }, 'AddTaskScreen');
-    
+
+    if (listId && !listId.startsWith('temp-') && canManageTasksForList === false) {
+      alert('You have view-only access to this list. You cannot add or edit tasks here.');
+      return;
+    }
+
     if (!title.trim() || !listId) {
       logger.warn('Validation failed: title or listId missing', undefined, 'AddTaskScreen');
       alert('Please enter a title and select a list.');
@@ -1749,6 +1782,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       subtasks,
       reminder: reminderEnabled ? reminderTime : null,
       urgency: urgencyEnabled ? urgency : null,
+      completionMode: taskCompletionMode,
       images: images
     };
     
@@ -1878,7 +1912,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         logger.debug('Task updated successfully', { finalDueDate: taskToUpdate.dueDate }, 'AddTaskScreen');
     } else {
         logger.debug('Creating new task', undefined, 'AddTaskScreen');
-      await addTask(taskData);
+      await addTask(taskData, { quickAdd: false });
         logger.debug('Task created successfully', undefined, 'AddTaskScreen');
       }
       
@@ -2207,7 +2241,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         )}
 
         <div className="relative flex items-center gap-1 z-10 flex-shrink-0" ref={menuRef}>
-            {taskToEdit && (
+            {taskToEdit && canDeleteTasksForList !== false && (
                 <>
                     <button
                         onClick={() => setIsMenuOpen(prev => !prev)}
@@ -2462,6 +2496,39 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                 )}
                 </div>
             </div>
+
+            {/* Task completion (only for shared lists) */}
+            {(() => {
+              const selectedList = listId && !listId.startsWith('temp-') ? lists.find((l: List) => l.id === listId) : null;
+              const isSharedList = !!selectedList?.isShared;
+              if (!isSharedList) return null;
+              return (
+                <div className="space-y-2">
+                  <div className="text-title-small font-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                    Task completion
+                  </div>
+                  <div className="flex rounded-xl border border-outline-light dark:border-outline-dark overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setTaskCompletionMode('any')}
+                      className={`flex-1 px-3 py-2.5 text-body-medium transition-colors ${taskCompletionMode === 'any' ? 'bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark' : 'bg-surface-container-low-light dark:bg-surface-container-low-dark text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
+                    >
+                      One person
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTaskCompletionMode('all')}
+                      className={`flex-1 px-3 py-2.5 text-body-medium transition-colors ${taskCompletionMode === 'all' ? 'bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark' : 'bg-surface-container-low-light dark:bg-surface-container-low-dark text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
+                    >
+                      All participants
+                    </button>
+                  </div>
+                  <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                    {taskCompletionMode === 'any' ? 'Task is done when anyone checks it. Others can tap to mark for themselves.' : 'Task is done only when every participant has checked it.'}
+                  </p>
+                </div>
+              );
+            })()}
 
             {/* Date Picker */}
             <div className="flex items-center space-x-3" ref={datePickerRef}>
@@ -3599,6 +3666,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         </div>
       </div>
       
+      {listId && !listId.startsWith('temp-') && canManageTasksForList === false && (
+        <div className="fixed left-0 right-0 bottom-[5.5rem] z-10 px-4 py-2 bg-error-container-light/90 dark:bg-error-container-dark/90 text-on-error-container-light dark:text-on-error-container-dark text-body-small text-center">
+          View-only access to this list. You cannot add or edit tasks here.
+        </div>
+      )}
       <footer
         ref={footerRef}
         className="fixed left-0 right-0 bottom-0 z-20 p-4 pb-[max(1rem,env(unsafe-area-inset-bottom,0px))] bg-surface-light dark:bg-surface-dark border-t border-outline-light/20 dark:border-outline-dark/20"
@@ -3609,24 +3681,23 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
             e.preventDefault();
             e.stopPropagation();
             logger.debug('Save button clicked', { title, listId, isValid: isValid() }, 'AddTaskScreen');
-            if (isValid() && !isSaving && (!taskToEdit?.id || hasChanges())) {
+            if (isValid() && !isSaving && (!taskToEdit?.id || hasChanges()) && canManageTasksForList !== false) {
             handleSubmit();
             } else {
               highlightMissingField();
             }
           }}
-          disabled={isSaving || (taskToEdit?.id && !hasChanges())}
+          disabled={isSaving || (taskToEdit?.id && !hasChanges()) || (!!listId && !listId.startsWith('temp-') && canManageTasksForList === false)}
           data-no-bg-change
           onTouchStart={(e) => {
-            // Don't use preventDefault in passive listeners
             const target = e.currentTarget;
-            if (!isValid() || isSaving || (taskToEdit?.id && !hasChanges())) return;
+            if (!isValid() || isSaving || (taskToEdit?.id && !hasChanges()) || canManageTasksForList === false) return;
             const isDark = document.documentElement.classList.contains('dark');
             target.style.setProperty('background-color', isDark ? '#D0BCFF' : '#6750A4', 'important');
           }}
           onTouchEnd={(e) => {
             const target = e.currentTarget;
-            if (!isValid() || isSaving || (taskToEdit?.id && !hasChanges())) return;
+            if (!isValid() || isSaving || (taskToEdit?.id && !hasChanges()) || canManageTasksForList === false) return;
             const isDark = document.documentElement.classList.contains('dark');
             setTimeout(() => {
               target.style.setProperty('background-color', isDark ? '#D0BCFF' : '#6750A4', 'important');
@@ -3634,12 +3705,12 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
           }}
           style={{
             WebkitTapHighlightColor: 'transparent',
-            backgroundColor: isValid() && !isSaving && (!taskToEdit?.id || hasChanges())
+            backgroundColor: isValid() && !isSaving && (!taskToEdit?.id || hasChanges()) && canManageTasksForList !== false
               ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
               : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
             transition: 'none'
           }}
-          className={`w-full p-4 rounded-full font-bold hover:opacity-90 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ripple relative overflow-hidden ${isValid() && !isSaving && (!taskToEdit?.id || hasChanges()) ? 'text-on-primary-light dark:text-on-primary-dark' : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
+          className={`w-full p-4 rounded-full font-bold hover:opacity-90 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ripple relative overflow-hidden ${isValid() && !isSaving && (!taskToEdit?.id || hasChanges()) && canManageTasksForList !== false ? 'text-on-primary-light dark:text-on-primary-dark' : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
         >
           <span className={`inline-flex items-center justify-center gap-2 ${isSaving || saveSuccess ? 'animate-text-fade-out' : ''}`}>
           {getButtonText()}

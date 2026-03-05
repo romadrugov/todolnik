@@ -15,6 +15,7 @@ import {
     getPreviousDay,
     isTaskForDate
 } from '../utils/dateUtils';
+import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
 import { logger } from '../utils/logger';
 
@@ -29,9 +30,10 @@ interface TasksScreenProps {
     setCurrentDate: (date: string) => void;
     onAddTask: () => void;
     navigateTo: (view: import('../types').View) => void;
+    onEditList?: (listId: string) => void;
 }
 
-const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, navigateTo }) => {
+const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, navigateTo, onEditList }) => {
     const { lists, tasks, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
     // CRITICAL DEBUG: Log whenever tasks or lists change
@@ -61,6 +63,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     const dragList = useRef<ListWithTasks | null>(null);
     const [draggedListId, setDraggedListId] = useState<string | null>(null);
     const [localSortedLists, setLocalSortedLists] = useState<ListWithTasks[]>([]);
+    /** Expected order after drag - don't sync until sortedLists matches this */
+    const expectedOrderRef = useRef<string[] | null>(null);
     
     // Touch tracking for scroll vs drag detection
     const touchStartPos = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -230,29 +234,29 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             const meetsThreshold = Math.abs(deltaX) >= swipeThreshold;
             
             if ((hasEnoughDistance || meetsThreshold) && isHorizontal && isFastEnough) {
-                
-                // Animate transition
+                const slideOutDuration = 300; // match CSS transition duration
+                const swipeRight = deltaX > 0;
+
+                // 1) Slide current day out: animate to full offset
                 setIsAnimating(true);
-                setSwipeOffset(deltaX > 0 ? screenWidth : -screenWidth);
-                
-                // Change date after animation starts
+                setSwipeOffset(swipeRight ? screenWidth : -screenWidth);
+
+                // 2) After slide-out completes, change date and slide new day in from the opposite side
                 setTimeout(() => {
-                    if (deltaX > 0) {
-                        // Swipe right - previous day
-                        const prevDate = getPreviousDay(startDate);
-                        setCurrentDate(prevDate);
+                    if (swipeRight) {
+                        setCurrentDate(getPreviousDay(startDate));
                     } else {
-                        // Swipe left - next day
-                        const nextDate = getNextDay(startDate);
-                        setCurrentDate(nextDate);
+                        setCurrentDate(getNextDay(startDate));
                     }
-                    
-                    // Reset offset and animation after transition
-                    setTimeout(() => {
-                        setSwipeOffset(0);
-                        setIsAnimating(false);
-                    }, 50);
-                }, 50);
+                    // New content: start from the opposite side so it slides in (no mid-animation content swap)
+                    setSwipeOffset(swipeRight ? -screenWidth : screenWidth);
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            setSwipeOffset(0);
+                        });
+                    });
+                    setTimeout(() => setIsAnimating(false), slideOutDuration + 50);
+                }, slideOutDuration);
             } else {
                 // Not a valid swipe, animate back
                 setIsAnimating(true);
@@ -288,6 +292,17 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     useEffect(() => {
         if (!isAnimating) {
             setSwipeOffset(0);
+        }
+    }, [currentDate]);
+
+    // Reset scroll to top when date changes (swipe or Today/Tomorrow) so new day starts from top; skip initial mount.
+    const prevDateRef = useRef<string>(currentDate);
+    useEffect(() => {
+        if (prevDateRef.current !== currentDate) {
+            prevDateRef.current = currentDate;
+            if (scrollContainerRef.current) {
+                scrollContainerRef.current.scrollTop = 0;
+            }
         }
     }, [currentDate]);
 
@@ -394,7 +409,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             // This prevents flickering when data updates
             const sortedTasksForList = [...tasksForList].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
-            const completedCountForList = sortedTasksForList.filter(t => t.completedOn.includes(currentDate)).length;
+            const completedCountForList = sortedTasksForList.filter(t =>
+                isTaskFullyCompletedForDate(t, list, currentDate, user?.id)
+            ).length;
             const allCompleted = sortedTasksForList.length > 0 && completedCountForList === sortedTasksForList.length;
 
             return { list, tasks: sortedTasksForList, allCompleted };
@@ -404,7 +421,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         // This ensures all tasks are visible even if they don't have a valid listId
         if (tasksWithoutListId.length > 0) {
             const sortedUncategorizedTasks = [...tasksWithoutListId].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-            const completedCount = sortedUncategorizedTasks.filter(t => t.completedOn.includes(currentDate)).length;
+            const completedCount = sortedUncategorizedTasks.filter(t =>
+                isTaskFullyCompletedForDate(t, null, currentDate, user?.id)
+            ).length;
             const allCompleted = sortedUncategorizedTasks.length > 0 && completedCount === sortedUncategorizedTasks.length;
             
             const uncategorizedList: List = {
@@ -445,7 +464,27 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     }, [listsWithTasks]);
 
     useEffect(() => {
-        if (!draggedListId) {
+        if (draggedListId) return;
+        
+        // If we have an expected order from a recent drag, check if sortedLists matches it
+        if (expectedOrderRef.current) {
+            const currentOrder = sortedLists.map(l => l.list.id);
+            const expectedOrder = expectedOrderRef.current;
+            
+            // Check if orders match (same IDs in same positions)
+            const ordersMatch = currentOrder.length === expectedOrder.length &&
+                currentOrder.every((id, index) => id === expectedOrder[index]);
+            
+            if (ordersMatch) {
+                // Context has caught up with our drag - clear expected order and sync
+                expectedOrderRef.current = null;
+                setLocalSortedLists(sortedLists);
+            } else {
+                // Context hasn't caught up yet - keep localSortedLists as is
+                return;
+            }
+        } else {
+            // No pending drag - sync normally
             setLocalSortedLists(sortedLists);
         }
     }, [sortedLists, draggedListId]);
@@ -616,6 +655,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     };
 
     const handleToggle = (taskId: string) => {
+        console.log('[TasksScreen:handleToggle]', { taskId, currentDate });
         toggleTaskCompletion(taskId, currentDate);
     };
 
@@ -806,6 +846,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                 ...otherLists.map(l => l.id)
             ];
 
+            // Save expected order - we'll wait for sortedLists to match this before syncing
+            expectedOrderRef.current = finalOrderedIds;
             updateListOrder(finalOrderedIds);
         }
         dragList.current = null;
@@ -1630,7 +1672,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
 
             <div 
                 ref={scrollContainerRef}
-                className="px-4 pt-4 flex-1 overflow-y-auto"
+                className="px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
                 style={{
                     transform: `translateX(${swipeOffset}px)`,
                     transition: isAnimating ? 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
@@ -1848,8 +1890,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                     currentDate={currentDate}
                                     isExpanded={expandedLists[item.list.id] ?? true}
                                     onToggleExpanded={toggleExpanded}
-                                    showCompleted={!hiddenCompletedLists[item.list.id]}
+                                    showCompleted={hiddenCompletedLists[item.list.id] === false}
                                     onToggleShowCompleted={toggleShowCompleted}
+                                    onEditList={onEditList ? (list) => onEditList(list.id) : undefined}
+                                    isSwipeAnimating={isAnimating || swipeOffset !== 0}
                                 />
                             </div>
                         ))

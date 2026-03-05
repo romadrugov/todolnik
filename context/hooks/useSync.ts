@@ -133,13 +133,21 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
                 }
                 break;
 
-              case 'delete':
-                const { error: deleteError } = await supabase
-                  .from(operation.table)
-                  .delete()
-                  .eq('id', (operation.data as { id: string }).id);
+              case 'delete': {
+                const delData = operation.data as { id?: string; list_id?: string; user_id?: string };
+                let deleteQuery = supabase.from(operation.table).delete();
+                if (operation.table === 'list_collaborators' && delData.list_id != null && delData.user_id != null) {
+                  deleteQuery = deleteQuery.eq('list_id', delData.list_id).eq('user_id', delData.user_id);
+                } else if (delData.id != null) {
+                  deleteQuery = deleteQuery.eq('id', delData.id);
+                } else {
+                  error = { message: 'Delete requires id or (list_id + user_id for list_collaborators)' };
+                  break;
+                }
+                const { error: deleteError } = await deleteQuery;
                 error = deleteError ? { message: deleteError.message || 'Delete failed' } : null;
                 break;
+              }
             }
 
             if (error) {

@@ -173,7 +173,7 @@ export const useUiState = ({
 
   /**
    * Toggle hidden completed tasks for a list
-   * Default state is visible (false), so first toggle hides them
+   * Default state is hidden (closed), so first toggle opens them
    * 
    * @param listId - ID of the list to toggle
    */
@@ -183,7 +183,7 @@ export const useUiState = ({
         ...prev,
         hiddenCompletedLists: {
           ...prev.hiddenCompletedLists,
-          [listId]: !(prev.hiddenCompletedLists[listId] ?? false),
+          [listId]: !(prev.hiddenCompletedLists[listId] ?? true),
         },
       }));
     },

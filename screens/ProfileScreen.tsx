@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useStore } from '../context/AppContext';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
 import { logger } from '../utils/logger';
-import { toLocalISOString } from '../utils/dateUtils';
+import { getToday, getAvoidHabitCurrentStreak } from '../utils/dateUtils';
 import AvatarCropModal from '../components/AvatarCropModal';
 import type { ListCollaborator } from '../types';
 
@@ -11,25 +11,26 @@ interface ProfileScreenProps {
   onBack: () => void;
 }
 
-const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
-  const { 
-    user, 
-    signInWithGoogle, 
-    logout, 
-    lists, 
-    defaultListId, 
-    setDefaultListId, 
-    updateUser, 
-    uploadAvatar, 
+// Logged-in view is a top-level component so it is not
+// remounted on every context change (avoids scroll/visual flicker).
+const LoggedInView: React.FC = () => {
+  const {
+    user,
+    logout,
+    lists,
+    defaultListId,
+    setDefaultListId,
+    updateUser,
+    uploadAvatar,
     isLoggingOut,
     tasks,
     habits,
     getUserInvites,
     acceptInvite,
     declineInvite,
+    refreshUserData,
   } = useStore();
 
-    const LoggedInView = () => {
     const [isEditingName, setIsEditingName] = useState(false);
     const [newName, setNewName] = useState(user?.name || '');
     const [isUploading, setIsUploading] = useState(false);
@@ -40,7 +41,9 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
     const [invites, setInvites] = useState<ListCollaborator[]>([]);
     const [invitesLoading, setInvitesLoading] = useState(false);
     const [invitesError, setInvitesError] = useState<string | null>(null);
-        
+    const [declineConfirm, setDeclineConfirm] = useState<{ inviteId: string; listName: string } | null>(null);
+    const [defaultListName, setDefaultListName] = useState<string>('None');
+
     const avatarInputRef = useRef<HTMLInputElement>(null);
     const defaultListSelectorRef = useRef<HTMLDivElement>(null);
     const themeSelectorRef = useRef<HTMLDivElement>(null);
@@ -48,7 +51,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
 
     // Calculate statistics
     const stats = useMemo(() => {
-        const today = toLocalISOString(new Date()).split('T')[0];
+        const today = getToday();
         
         const tasksCompletedToday = tasks.filter(task => 
             task.completedOn.includes(today)
@@ -73,10 +76,15 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
             return false;
         }).length;
         
-        // Calculate longest streak for avoid habits
+        // Longest streak: for avoid habits use max(stored bestStreak, current streak)
+        // so the profile stays correct even when user hasn't toggled the habit (stored bestStreak updates only on toggle)
         const bestStreak = habits
             .filter(h => h.type === 'avoid')
-            .reduce((max, habit) => Math.max(max, habit.bestStreak || 0), 0);
+            .reduce((max, habit) => {
+                const current = getAvoidHabitCurrentStreak(habit.startDate, habit.completedOn, today);
+                const effective = Math.max(habit.bestStreak || 0, current);
+                return Math.max(max, effective);
+            }, 0);
         
         // Calculate total completed tasks (all time)
         const totalCompletedTasks = tasks.reduce((sum, task) => 
@@ -110,6 +118,19 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [isDefaultListSelectorOpen, isThemeSelectorOpen]);
+
+    // Keep a stable display name for Default List to avoid visual flicker
+    // when lists briefly change or async updates race with user selection.
+    useEffect(() => {
+        if (defaultListId) {
+            const list = lists.find(l => l.id === defaultListId);
+            if (list?.name) {
+                setDefaultListName(list.name);
+            }
+        } else {
+            setDefaultListName('None');
+        }
+    }, [defaultListId, lists]);
 
     useEffect(() => {
         const loadInvites = async () => {
@@ -279,6 +300,16 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
 
     const handleCropCancel = () => {
         setImageToCrop(null);
+    };
+
+    const handleDeclineConfirm = async () => {
+        if (!declineConfirm) return;
+        try {
+            await declineInvite(declineConfirm.inviteId);
+            setInvites((prev) => prev.filter((i) => i.id !== declineConfirm.inviteId));
+        } finally {
+            setDeclineConfirm(null);
+        }
     };
 
     return (
@@ -459,15 +490,16 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
                             </div>
                         )}
                         {!invitesLoading && !invitesError && invites.map((invite) => {
-                            const listName = lists.find((l) => l.id === invite.listId)?.name;
+                            const listName = invite.listName ?? lists.find((l) => l.id === invite.listId)?.name ?? `List ${invite.listId.slice(0, 6)}…`;
                             return (
                                 <div key={invite.id} className="flex items-center justify-between p-3 rounded-2xl bg-surface-light dark:bg-surface-dark border border-outline-light/10 dark:border-outline-dark/10">
                                     <div className="flex flex-col">
                                         <span className="text-body-medium text-on-surface-light dark:text-on-surface-dark">
-                                            {listName || `List ${invite.listId.slice(0, 6)}…`}
+                                            {listName}
                                         </span>
                                         <span className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
                                             Role: {invite.role}
+                                            {invite.invitedByName && ` · Invited by ${invite.invitedByName}`}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -475,16 +507,17 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
                                             onClick={async () => {
                                                 await acceptInvite(invite.id);
                                                 setInvites((prev) => prev.filter((i) => i.id !== invite.id));
+                                                await refreshUserData([invite.listId]);
                                             }}
                                             className="px-3 py-1.5 rounded-full bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark text-body-small"
                                         >
                                             Accept
                                         </button>
                                         <button
-                                            onClick={async () => {
-                                                await declineInvite(invite.id);
-                                                setInvites((prev) => prev.filter((i) => i.id !== invite.id));
-                                            }}
+                                            onClick={() => setDeclineConfirm({
+                                                inviteId: invite.id,
+                                                listName,
+                                            })}
                                             className="px-3 py-1.5 rounded-full bg-surface-variant-light dark:bg-surface-variant-dark text-on-surface-light dark:text-on-surface-dark text-body-small"
                                         >
                                             Decline
@@ -606,7 +639,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
                             >
                                 <div className="w-full px-4 py-3 bg-surface-variant-light dark:bg-surface-variant-dark rounded-2xl border border-outline-light/20 dark:border-outline-dark/20 cursor-pointer flex items-center justify-between hover:brightness-[0.95] dark:hover:brightness-110 transition-all">
                                     <span className="text-body-large font-medium text-on-surface-light dark:text-on-surface-dark">
-                                        {defaultListId ? lists.find(l => l.id === defaultListId)?.name || 'None' : 'None'}
+                                        {defaultListName}
                                     </span>
                                     <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-transform ${isDefaultListSelectorOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor">
                                         <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -673,38 +706,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
                 </button>
             </div>
 
-            {/* Проверить вход: симуляция потери сессии (как после перезапуска/очистки кэша) — для теста без ожидания следующего дня */}
-            <div className="px-4 pb-2">
-                <button 
-                    type="button"
-                    onClick={() => {
-                        try {
-                            const keysToRemove: string[] = [];
-                            for (let i = 0; i < localStorage.length; i++) {
-                                const key = localStorage.key(i);
-                                if (key && (key === 'sb-todolnik-auth-token' || key.startsWith('sb-'))) {
-                                    keysToRemove.push(key);
-                                }
-                            }
-                            keysToRemove.forEach(k => localStorage.removeItem(k));
-                            window.location.reload();
-                        } catch (e) {
-                            logger.error('Simulate session loss failed', e, 'ProfileScreen');
-                        }
-                    }} 
-                    className="w-full px-4 py-2 rounded-full font-medium text-body-small border border-outline-light dark:border-outline-dark text-on-surface-variant-light dark:text-on-surface-variant-dark hover:bg-surface-container-low-light dark:hover:bg-surface-container-low-dark transition-colors"
-                >
-                    Проверить вход (симуляция потери сессии)
-                </button>
-                <p className="text-label-small text-on-surface-variant-light/70 dark:text-on-surface-variant-dark/70 text-center mt-1 px-2">
-                    Очистит токен и перезагрузит приложение — проверьте, что вход снова работает
-                </p>
-            </div>
-
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.3.38
+                    todolnik v0.4.47
                 </p>
             </div>
 
@@ -716,11 +721,33 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
                     onCancel={handleCropCancel}
                 />
             )}
+
+            {/* Decline invite confirm */}
+            {declineConfirm && (
+                <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4">
+                        <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Decline invite?</h2>
+                        <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                            You will not be added to "{declineConfirm.listName}". You can be invited again later.
+                        </p>
+                        <div className="flex justify-end gap-3 pt-2">
+                            <button onClick={() => setDeclineConfirm(null)} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10">
+                                Cancel
+                            </button>
+                            <button onClick={handleDeclineConfirm} className="px-4 py-2 rounded-full font-medium bg-error-light dark:bg-error-dark text-on-error-light dark:text-on-error-dark hover:opacity-90">
+                                Decline
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
-  };
-  
-  const LoggedOutView = () => {
+};
+
+// Logged-out view as a separate component for the same reason.
+const LoggedOutView: React.FC = () => {
+  const { signInWithGoogle } = useStore();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -805,23 +832,35 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
         </div>
       </div>
     );
-  };
+};
+
+const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
+  const { user } = useStore();
 
   return (
     <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
       <header className="flex items-center px-4 py-3 flex-shrink-0 bg-surface-light dark:bg-surface-dark border-b border-outline-light/10 dark:border-outline-dark/10">
-        <button 
-          onClick={onBack} 
+        <button
+          onClick={onBack}
           className="p-2 -ml-2 rounded-full hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark transition-colors ripple"
           aria-label="Back"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-on-surface-light dark:text-on-surface-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-6 w-6 text-on-surface-light dark:text-on-surface-dark"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
             <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12l7.5-7.5M21 12H3" />
           </svg>
         </button>
-        <h2 className="text-title-large font-medium text-on-surface-light dark:text-on-surface-dark ml-2">Account</h2>
+        <h2 className="text-title-large font-medium text-on-surface-light dark:text-on-surface-dark ml-2">
+          Account
+        </h2>
       </header>
-      
+
       {user ? <LoggedInView /> : <LoggedOutView />}
     </div>
   );

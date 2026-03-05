@@ -1,7 +1,7 @@
 // Utility functions for scheduling and managing task reminder notifications
 
 import { RepeatConfig } from '../types';
-import { doesDateMatchRepeatPattern } from './dateUtils';
+import { doesDateMatchRepeatPattern, toLocalISOString, createLocalDateTimeFromDateAndTime } from './dateUtils';
 import { logger } from './logger';
 
 export interface NotificationData {
@@ -82,38 +82,23 @@ export async function scheduleTaskReminder(
     const [hours, minutes] = reminderTime.split(':').map(Number);
     logger.debug('Parsed reminder time', { hours, minutes, reminderTime }, 'notifications');
     
-    // Get today's date
+    // Get today's date in **local** timezone
     const today = new Date();
-    const todayStr = today.toISOString().split('T')[0];
-    logger.debug('Today', { todayStr, now: today.toISOString() }, 'notifications');
+    const todayStr = toLocalISOString(today);
+    logger.debug('Today (local)', { todayStr, now: today.toISOString() }, 'notifications');
     
-    // Parse dueDate
-    const dueDateObj = new Date(`${dueDate}T12:00:00.000Z`);
-    const dueDateStr = dueDateObj.toISOString().split('T')[0];
-    logger.debug('Due date', { dueDate, dueDateStr, dueDateObj: dueDateObj.toISOString() }, 'notifications');
+    // Treat incoming dueDate as already normalized local date (YYYY-MM-DD)
+    const dueDateStr = dueDate;
+    logger.debug('Due date (local)', { dueDate, dueDateStr }, 'notifications');
     
-    // Create notification time for the due date
-    const notificationDate = new Date(dueDateObj);
-    notificationDate.setHours(hours, minutes, 0, 0);
+    // Create notification time for the due date in **local** timezone
+    const notificationDate = createLocalDateTimeFromDateAndTime(dueDateStr, reminderTime);
     logger.debug('Initial notification date', { 
       notificationDate: notificationDate.toISOString(),
       hours, 
       minutes 
     }, 'notifications');
     
-    // If dueDate is in the past, don't schedule
-    if (dueDateStr < todayStr) {
-      logger.debug('Task reminder not scheduled: dueDate is in the past', { dueDate, dueDateStr, todayStr }, 'notifications');
-      return;
-    }
-
-    // If dueDate is today and time has already passed, schedule for tomorrow
-    if (dueDateStr === todayStr && notificationDate < today) {
-      logger.debug('Time has passed today, scheduling for tomorrow', undefined, 'notifications');
-      notificationDate.setDate(notificationDate.getDate() + 1);
-      logger.debug('New notification date (tomorrow)', notificationDate.toISOString(), 'notifications');
-    }
-
     const delay = notificationDate.getTime() - Date.now();
     logger.debug('Calculated delay', { 
       delay, 
@@ -124,15 +109,19 @@ export async function scheduleTaskReminder(
       now: Date.now()
     }, 'notifications');
 
-    // Don't schedule if delay is negative or too large (more than 30 days)
+    // Don't schedule if delay is too large (more than 30 days)
+    // NOTE: We allow negative delay (past time) - SW will show it immediately if within grace period
     const maxDelay = 30 * 24 * 60 * 60 * 1000; // 30 days
-    if (delay < 0) {
-      logger.warn('Task reminder not scheduled: delay is negative', { delay, notificationDate: notificationDate.toISOString(), now: new Date().toISOString() }, 'notifications');
-      return;
-    }
     if (delay > maxDelay) {
       logger.warn('Task reminder not scheduled: delay is too large', { delay, delayDays: delay / 1000 / 60 / 60 / 24, maxDelay, maxDelayDays: maxDelay / 1000 / 60 / 60 / 24 }, 'notifications');
       return;
+    }
+    
+    // For negative delay (time already passed), still schedule but SW will handle showing it
+    // This is important for cases where user sets reminder for time that just passed
+    if (delay < 0) {
+      logger.debug('Task reminder scheduled for past time - SW will show immediately if within grace period', { delay, notificationDate: notificationDate.toISOString(), now: new Date().toISOString() }, 'notifications');
+      // Continue to schedule - SW's checkAndShowNotifications will handle it
     }
 
     // Store notification data in IndexedDB for service worker to access
@@ -194,12 +183,13 @@ export async function scheduleTaskReminder(
       registration.active.postMessage(messageData);
       logger.debug('Message sent to service worker successfully', undefined, 'notifications');
       
-      // Also request immediate check for missed notifications
+      // Request immediate check for notifications (especially important for past/soon times)
+      // This ensures notification shows even if SW was suspended
       setTimeout(() => {
         if (registration.active) {
           registration.active.postMessage({ type: 'CHECK_NOTIFICATIONS_NOW' });
         }
-      }, 2000);
+      }, 500); // Reduced delay for faster response
     } else {
       logger.error('Service worker is not active, cannot send message', undefined, 'notifications');
       return;
@@ -297,6 +287,121 @@ export async function cancelTaskReminder(
 }
 
 /**
+ * Cancel **all** scheduled notifications for a given task.
+ * This is used when a task is updated/removed so, что в IndexedDB и SW
+ * не оставались «висячие» напоминания для старых дат/версий.
+ */
+export async function cancelAllTaskReminders(taskId: string): Promise<void> {
+  if (!('serviceWorker' in navigator)) {
+    logger.warn('Service Worker not available for cancelling all reminders', undefined, 'notifications');
+    return;
+  }
+
+  try {
+    logger.debug('Cancelling ALL task reminders for task', { taskId }, 'notifications');
+
+    const db = await openNotificationDB();
+    const notificationsForTask = await new Promise<any[]>((resolve, reject) => {
+      const transaction = db.transaction(['scheduledNotifications'], 'readonly');
+      const store = transaction.objectStore('scheduledNotifications');
+      let request: IDBRequest;
+
+      try {
+        const index = store.index('taskId');
+        request = index.getAll(taskId);
+      } catch (err) {
+        // If index is missing for some reason, fall back to full scan
+        logger.warn('taskId index missing, falling back to full scan', undefined, 'notifications');
+        request = store.getAll();
+      }
+
+      request.onsuccess = () => {
+        const result = request.result || [];
+        if (Array.isArray(result) && result.length > 0 && 'taskId' in result[0]) {
+          resolve(result.filter((n: any) => n.taskId === taskId));
+        } else {
+          resolve([]);
+        }
+      };
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+
+    logger.debug('Found notifications to cancel for task', { taskId, count: notificationsForTask.length }, 'notifications');
+
+    for (const notification of notificationsForTask) {
+      await cancelTaskReminder(notification.taskId, notification.dueDate, notification.reminderTime);
+    }
+  } catch (error) {
+    logger.error('Error cancelling ALL task reminders', error, 'notifications');
+  }
+}
+
+/**
+ * Update listName in all scheduled notifications for a given list.
+ * Call when a list is renamed so notification body stays correct.
+ */
+export async function updateListNameInScheduledNotifications(
+  listId: string,
+  newListName: string
+): Promise<void> {
+  try {
+    const db = await openNotificationDB();
+    const all = await new Promise<any[]>((resolve, reject) => {
+      const tx = db.transaction(['scheduledNotifications'], 'readonly');
+      const req = tx.objectStore('scheduledNotifications').getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    const forList = all.filter((n: any) => n.listId === listId);
+    if (forList.length === 0) {
+      db.close();
+      return;
+    }
+    const rwTx = db.transaction(['scheduledNotifications'], 'readwrite');
+    const store = rwTx.objectStore('scheduledNotifications');
+    for (const n of forList) {
+      store.put({ ...n, listName: newListName });
+    }
+    await new Promise<void>((resolve, reject) => {
+      rwTx.oncomplete = () => resolve();
+      rwTx.onerror = () => reject(rwTx.error);
+    });
+    db.close();
+    logger.debug('Updated listName in scheduled notifications', { listId, count: forList.length }, 'notifications');
+  } catch (error) {
+    logger.error('Error updating list name in scheduled notifications', error, 'notifications');
+  }
+}
+
+/**
+ * Cancel all scheduled notifications for tasks that belong to the given list.
+ * Call when a list is deleted.
+ */
+export async function cancelNotificationsForList(listId: string): Promise<void> {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const db = await openNotificationDB();
+    const all = await new Promise<any[]>((resolve, reject) => {
+      const tx = db.transaction(['scheduledNotifications'], 'readonly');
+      const req = tx.objectStore('scheduledNotifications').getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    const forList = all.filter((n: any) => n.listId === listId);
+    for (const n of forList) {
+      await cancelTaskReminder(n.taskId, n.dueDate, n.reminderTime);
+    }
+    if (forList.length > 0) {
+      logger.debug('Cancelled notifications for list', { listId, count: forList.length }, 'notifications');
+    }
+  } catch (error) {
+    logger.error('Error cancelling notifications for list', error, 'notifications');
+  }
+}
+
+/**
  * Update all scheduled notifications for tasks
  * This should be called when tasks are loaded or updated
  */
@@ -317,8 +422,8 @@ export async function updateAllTaskReminders(
   }
 
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
-  logger.debug('updateAllTaskReminders: Today is', todayStr, 'notifications');
+  const todayStr = toLocalISOString(today);
+  logger.debug('updateAllTaskReminders: Today (local) is', todayStr, 'notifications');
 
   // Cancel all existing notifications
   const db = await openNotificationDB();
@@ -337,7 +442,8 @@ export async function updateAllTaskReminders(
     await cancelTaskReminder(notification.taskId, notification.dueDate, notification.reminderTime);
   }
 
-  // Schedule new notifications ONLY for today
+  // Schedule new notifications for ближайший горизонт (например, 30 дней)
+  const HORIZON_DAYS = 30;
   let scheduledCount = 0;
   let skippedCount = 0;
   
@@ -347,51 +453,60 @@ export async function updateAllTaskReminders(
       continue;
     }
 
-    logger.debug('Processing task with reminder', { taskId: task.id, title: task.title, reminder: task.reminder }, 'notifications');
+    logger.debug('Processing task with reminder', {
+      taskId: task.id,
+      title: task.title,
+      reminder: task.reminder,
+      repeat: task.repeat ?? null,
+    }, 'notifications');
 
-    // Check if task should have notification today
-    let shouldScheduleToday = false;
-    let dueDateForToday = todayStr;
+    for (let offset = 0; offset < HORIZON_DAYS; offset++) {
+      const date = new Date(today);
+      date.setDate(date.getDate() + offset);
+      const dateStr = toLocalISOString(date);
 
-    if (!task.repeat) {
-      // For non-repeating tasks: schedule only if dueDate is today
-      const dueDateStr = task.dueDate;
-      const dueDateObj = new Date(`${dueDateStr}T12:00:00.000Z`);
-      const dueDateOnly = dueDateObj.toISOString().split('T')[0];
-      
-      if (dueDateOnly === todayStr) {
-        shouldScheduleToday = true;
-        dueDateForToday = dueDateOnly;
-      }
-    } else {
-      // For repeating tasks: schedule only if today matches the repeat pattern
-      if (doesDateMatchRepeatPattern(todayStr, task.repeat)) {
-        shouldScheduleToday = true;
-        dueDateForToday = todayStr;
-      }
-    }
+      let shouldScheduleForDate = false;
 
-    if (shouldScheduleToday) {
-      // Check if task is not completed today
-      if (!task.completedOn.includes(dueDateForToday)) {
-        // Find list name if lists are provided
-        const listName = lists && task.listId ? lists.find(l => l.id === task.listId)?.name : undefined;
-        await scheduleTaskReminder(task.id, task.title, dueDateForToday, task.reminder, task.listId, listName);
-        scheduledCount++;
-        logger.debug('Scheduled notification for today', task.title, 'notifications');
+      if (!task.repeat) {
+        // Для неповторяющихся задач: только если dueDate совпадает с датой в горизонте
+        if (task.dueDate === dateStr) {
+          shouldScheduleForDate = true;
+        }
       } else {
-        logger.debug('Skipping task - already completed today', undefined, 'notifications');
-        skippedCount++;
+        // Для повторяющихся задач: дата должна попадать в паттерн (локальный день недели/число)
+        try {
+          if (doesDateMatchRepeatPattern(dateStr, task.repeat)) {
+            shouldScheduleForDate = true;
+          }
+        } catch (err) {
+          logger.warn('doesDateMatchRepeatPattern failed, skipping date', { taskId: task.id, dateStr, error: err }, 'notifications');
+        }
       }
-    } else {
-      skippedCount++;
+
+      if (!shouldScheduleForDate) {
+        continue;
+      }
+
+      // Не планируем уведомление на дату, когда задача уже выполнена
+      if (task.completedOn.includes(dateStr)) {
+        logger.debug('Skipping task - already completed on date', { taskId: task.id, dateStr }, 'notifications');
+        skippedCount++;
+        continue;
+      }
+
+      // Find list name if lists are provided
+      const listName = lists && task.listId ? lists.find(l => l.id === task.listId)?.name : undefined;
+      await scheduleTaskReminder(task.id, task.title, dateStr, task.reminder, task.listId, listName);
+      scheduledCount++;
+      logger.debug('Scheduled notification for date', { taskId: task.id, dateStr, repeating: !!task.repeat }, 'notifications');
     }
   }
 
   logger.info('updateAllTaskReminders completed', {
     totalTasks: tasks.length,
     scheduled: scheduledCount,
-    skipped: skippedCount
+    skipped: skippedCount,
+    horizonDays: HORIZON_DAYS
   }, 'notifications');
   
   // Request Service Worker to check for any missed notifications
@@ -409,15 +524,16 @@ export async function updateAllTaskReminders(
   }
 }
 
+// Must match service-worker.js NOTIFICATION_DB_VERSION so both create the same schema
+const NOTIFICATION_DB_VERSION = 100001;
+
 /**
  * Open IndexedDB for notifications
  * Handles version conflicts by deleting and recreating the database if needed
  */
 function openNotificationDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    // Use a very high version number (100000) to ensure we can open any existing database
-    // This avoids version conflicts with any existing database (including Dexie's auto-incrementing versions)
-    const targetVersion = 100000;
+    const targetVersion = NOTIFICATION_DB_VERSION;
     const request = indexedDB.open('todolnikNotifications', targetVersion);
 
     request.onerror = () => {
@@ -455,9 +571,15 @@ function openNotificationDB(): Promise<IDBDatabase> {
             retryRequest.onupgradeneeded = (event) => {
               logger.debug('Creating new notification DB structure', undefined, 'notifications');
               const db = (event.target as IDBOpenDBRequest).result;
-              const store = db.createObjectStore('scheduledNotifications', { keyPath: 'id' });
-              store.createIndex('taskId', 'taskId', { unique: false });
-              store.createIndex('scheduledFor', 'scheduledFor', { unique: false });
+              if (!db.objectStoreNames.contains('scheduledNotifications')) {
+                const store = db.createObjectStore('scheduledNotifications', { keyPath: 'id' });
+                store.createIndex('taskId', 'taskId', { unique: false });
+                store.createIndex('scheduledFor', 'scheduledFor', { unique: false });
+              }
+              if (!db.objectStoreNames.contains('taskCompletionCache')) {
+                const cacheStore = db.createObjectStore('taskCompletionCache', { keyPath: 'key' });
+                cacheStore.createIndex('taskId', 'taskId', { unique: false });
+              }
               logger.debug('Notification DB structure created', undefined, 'notifications');
             };
           }, 100);
@@ -485,7 +607,7 @@ function openNotificationDB(): Promise<IDBDatabase> {
     request.onsuccess = () => {
       const db = request.result;
       // Check if object store exists, if not, we need to upgrade
-      if (!db.objectStoreNames.contains('scheduledNotifications')) {
+      if (!db.objectStoreNames.contains('scheduledNotifications') || !db.objectStoreNames.contains('taskCompletionCache')) {
         logger.debug('Object store missing, closing and reopening with upgrade', undefined, 'notifications');
         db.close();
         const upgradeRequest = indexedDB.open('todolnikNotifications', targetVersion + 1);
@@ -495,6 +617,10 @@ function openNotificationDB(): Promise<IDBDatabase> {
             const store = upgradeDb.createObjectStore('scheduledNotifications', { keyPath: 'id' });
             store.createIndex('taskId', 'taskId', { unique: false });
             store.createIndex('scheduledFor', 'scheduledFor', { unique: false });
+          }
+          if (!upgradeDb.objectStoreNames.contains('taskCompletionCache')) {
+            const cacheStore = upgradeDb.createObjectStore('taskCompletionCache', { keyPath: 'key' });
+            cacheStore.createIndex('taskId', 'taskId', { unique: false });
           }
         };
         upgradeRequest.onsuccess = () => {
@@ -511,17 +637,16 @@ function openNotificationDB(): Promise<IDBDatabase> {
     request.onupgradeneeded = (event) => {
       logger.debug('Notification DB upgrade needed', (event.target as IDBOpenDBRequest & { version?: number }).version, 'notifications');
       const db = (event.target as IDBOpenDBRequest).result;
-      
-      // Delete old object stores if they exist (for clean migration)
-      if (db.objectStoreNames.contains('scheduledNotifications')) {
-        db.deleteObjectStore('scheduledNotifications');
+      if (!db.objectStoreNames.contains('scheduledNotifications')) {
+        const store = db.createObjectStore('scheduledNotifications', { keyPath: 'id' });
+        store.createIndex('taskId', 'taskId', { unique: false });
+        store.createIndex('scheduledFor', 'scheduledFor', { unique: false });
       }
-      
-      // Create new object store
-      const store = db.createObjectStore('scheduledNotifications', { keyPath: 'id' });
-      store.createIndex('taskId', 'taskId', { unique: false });
-      store.createIndex('scheduledFor', 'scheduledFor', { unique: false });
-      logger.debug('Notification DB object store created', undefined, 'notifications');
+      if (!db.objectStoreNames.contains('taskCompletionCache')) {
+        const cacheStore = db.createObjectStore('taskCompletionCache', { keyPath: 'key' });
+        cacheStore.createIndex('taskId', 'taskId', { unique: false });
+      }
+      logger.debug('Notification DB object store(s) created', undefined, 'notifications');
     };
     
     request.onblocked = () => {

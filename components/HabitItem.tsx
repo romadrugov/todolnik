@@ -4,6 +4,9 @@ import type { Habit, HabitView } from '../types';
 import { getToday, getYesterday, toLocalISOString } from '../utils/dateUtils';
 import QuantityGoalModal from './QuantityGoalModal';
 import TimeGoalModal from './TimeGoalModal';
+import RepeatChallengeModal from './RepeatChallengeModal';
+import ExtendChallengeModal from './ExtendChallengeModal';
+import ConfettiRain from './ConfettiRain';
 
 interface HabitItemProps {
   habit: Habit;
@@ -11,7 +14,8 @@ interface HabitItemProps {
   onUpdateGoalProgress?: (habitId: string, date: string, progress: number) => void;
   onEdit?: (habit: Habit) => void;
   onDelete?: (habitId: string) => void;
-  onShowStats?: (habit: Habit) => void;
+  onUpdateHabit?: (habit: Habit) => Promise<void>;
+  onArchiveHabit?: (habitId: string) => void;
   currentDate?: string;
   isExpanded?: boolean;
   onToggleExpanded?: () => void;
@@ -24,7 +28,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
   onUpdateGoalProgress,
   onEdit,
   onDelete,
-  onShowStats,
+  onUpdateHabit,
+  onArchiveHabit,
   currentDate = getToday(),
   isExpanded = true,
   onToggleExpanded,
@@ -38,6 +43,10 @@ const HabitItem: React.FC<HabitItemProps> = ({
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const [isQuantityModalOpen, setIsQuantityModalOpen] = useState(false);
   const [isTimeModalOpen, setIsTimeModalOpen] = useState(false);
+  const [isRepeatModalOpen, setIsRepeatModalOpen] = useState(false);
+  const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
+  const [showConfettiRain, setShowConfettiRain] = useState(false);
+  const prevChallengeCompletedRef = useRef<number | null>(null);
 
   const today = getToday();
 
@@ -130,7 +139,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
   // Only count days where all checkboxes are completed
   const fullyCompletedDates = getFullyCompletedDates();
   const challengeProgress = useMemo(() => {
-    if (!habit.challengeMode || !habit.challengeDays) {
+    const days = Number(habit.challengeDays);
+    if (!habit.challengeMode || !habit.challengeDays || days < 1) {
       return null;
     }
 
@@ -171,19 +181,20 @@ const HabitItem: React.FC<HabitItemProps> = ({
         checkDate.setDate(checkDate.getDate() + 1);
       }
       
-      // Check today: if no failure today, count it as day in progress
+      // Check today: only count today if actually completed (or for Avoid: not slipped)
       const todayHasFailure = habit.type === 'avoid' 
         ? completedOn.includes(today)
-        : false; // For do habits, we don't count today as failure yet (day not ended)
+        : !isDayFullyCompleted(today); // For Do: "failure" = not completed yet
       
       if (!todayHasFailure) {
-        // Today is in progress - count it
+        // Today completed (Do) or no slip (Avoid) — count it
         consecutiveCompleted++;
-      } else {
-        // Failure today - reset and show message
+      } else if (habit.type === 'avoid') {
+        // Avoid: slipped today = real failure, reset and show "No worries!"
         consecutiveCompleted = 0;
         lastFailureDate = todayDate;
       }
+      // Do: today not completed is NOT a failure (day not over) — keep streak, show 6/7
       
       return {
         total: habit.challengeDays,
@@ -195,18 +206,117 @@ const HabitItem: React.FC<HabitItemProps> = ({
         hasResetMessage: lastFailureDate !== null && consecutiveCompleted === 0,
       };
     } else {
-      // Original logic: just count all completed days
+      // No reset: count completed days within challenge period (>= startDate, <= today)
+      const completedInPeriod = fullyCompletedDates.filter(
+        (d) => d >= habit.startDate && d <= today
+      );
+      let completed = completedInPeriod.length;
+      // When startDate is today (first day of new challenge), count today as day 1 in progress
+      if (habit.startDate === today && !completedInPeriod.includes(today)) {
+        completed = 1;
+      }
       return {
         total: habit.challengeDays,
-        completed: fullyCompletedDates.length,
+        completed,
         percentage: Math.min(
-          (fullyCompletedDates.length / habit.challengeDays) * 100,
+          (completed / habit.challengeDays) * 100,
           100
         ),
         hasResetMessage: false,
       };
     }
   }, [habit, fullyCompletedDates, today, completedOn, isDayFullyCompleted]);
+
+  // Challenge completion stats (when completed >= total)
+  const challengeCompletedStats = useMemo(() => {
+    if (!challengeProgress || challengeProgress.completed < challengeProgress.total) {
+      return null;
+    }
+    const { completed: successfulDays, total: targetDays } = challengeProgress;
+
+    if (habit.resetChallengeOnFailure) {
+      // Winning streak had no failures
+      return {
+        successfulDays,
+        unsuccessfulDays: 0,
+        totalDays: targetDays,
+      };
+    }
+
+    // Without reset: find completion date and count unsuccessful days in the period
+    if (habit.type === 'avoid') {
+      // For Avoid: completedOn = slips. Successful days = days NOT in completedOn.
+      // Find completion date = the targetDays-th successful day from startDate
+      const startDateObj = new Date(`${habit.startDate}T12:00:00.000Z`);
+      const slipsSet = new Set(completedOn);
+      let successfulCount = 0;
+      let completionDate: string | null = null;
+      const checkDate = new Date(startDateObj);
+
+      while (successfulCount < targetDays) {
+        const dateStr = toLocalISOString(checkDate);
+        if (dateStr > today) break;
+        if (!slipsSet.has(dateStr)) {
+          successfulCount++;
+          if (successfulCount === targetDays) {
+            completionDate = dateStr;
+            break;
+          }
+        }
+        checkDate.setDate(checkDate.getDate() + 1);
+      }
+
+      if (!completionDate) {
+        return { successfulDays: targetDays, unsuccessfulDays: 0, totalDays: targetDays };
+      }
+
+      const completionDateObj = new Date(`${completionDate}T12:00:00.000Z`);
+      const totalDays = Math.floor(
+        (completionDateObj.getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24)
+      ) + 1;
+      const unsuccessfulDays = Math.max(0, totalDays - targetDays);
+
+      return { successfulDays: targetDays, unsuccessfulDays, totalDays };
+    }
+
+    // For Do: fullyCompletedDates = successful days
+    const sortedCompleted = [...fullyCompletedDates].sort();
+    const completionDate = sortedCompleted[targetDays - 1];
+    if (!completionDate) {
+      return { successfulDays: targetDays, unsuccessfulDays: 0, totalDays: targetDays };
+    }
+
+    const startDateObj = new Date(`${habit.startDate}T12:00:00.000Z`);
+    const completionDateObj = new Date(`${completionDate}T12:00:00.000Z`);
+    const totalDays = Math.floor(
+      (completionDateObj.getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24)
+    ) + 1;
+    const unsuccessfulDays = Math.max(0, totalDays - targetDays);
+
+    return {
+      successfulDays: targetDays,
+      unsuccessfulDays,
+      totalDays,
+    };
+  }, [challengeProgress, habit.resetChallengeOnFailure, habit.startDate, habit.type, fullyCompletedDates, completedOn, today]);
+
+  // Only treat as completed when challengeDays is valid (>= 1); prevents "0-day challenge" from corrupted/legacy data
+  const isValidChallengeDays = typeof habit.challengeDays === 'number' && habit.challengeDays >= 1;
+  const isChallengeCompleted =
+    challengeProgress != null &&
+    challengeProgress.completed >= challengeProgress.total &&
+    isValidChallengeDays;
+
+  // Confetti rain when completing last day of Do habit challenge (Today view only)
+  useEffect(() => {
+    if (habit.type !== 'do' || habitView !== 'Today' || !challengeProgress) return;
+    const { completed, total } = challengeProgress;
+    const prev = prevChallengeCompletedRef.current;
+    prevChallengeCompletedRef.current = completed;
+    if (prev !== null && prev < total && completed >= total) {
+      setShowConfettiRain(true);
+    }
+  }, [habit.type, habitView, challengeProgress]);
 
   // Calculate streak (consecutive days)
   const calculateStreak = (): number => {
@@ -337,6 +447,47 @@ const HabitItem: React.FC<HabitItemProps> = ({
     setMenuPosition(null);
   };
 
+  const handleRepeatChallenge = (days: number) => {
+    if (!onUpdateHabit) return;
+    const validDays = typeof days === 'number' && days >= 1 && days <= 365 ? days : 30;
+    onUpdateHabit({
+      ...habit,
+      startDate: today,
+      challengeDays: validDays,
+      // Keep completedOn and currentProgress — preserve history for weekly/overall/stats
+    });
+    setIsRepeatModalOpen(false);
+  };
+
+  const handleExtendChallenge = (newTotalDays: number) => {
+    if (!onUpdateHabit) return;
+    const validDays = Math.min(365, Math.max(1, newTotalDays));
+    onUpdateHabit({
+      ...habit,
+      challengeDays: validDays,
+      // No startDate change, no clearing — just extend the target
+    });
+    setIsExtendModalOpen(false);
+  };
+
+  const handleArchiveClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onArchiveHabit) {
+      onArchiveHabit(habit.id);
+    }
+    // Stub: archive not implemented yet — button visible, no action when onArchiveHabit not passed
+  };
+
+  const handleUndoTodayCompletion = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (habit.type !== 'do') return;
+    if (habit.approach === 'goal' && onUpdateGoalProgress) {
+      onUpdateGoalProgress(habit.id, today, 0);
+    } else if (onToggle) {
+      onToggle(habit.id, today, habit.dailyCount && habit.dailyCount > 1 ? -1 : undefined);
+    }
+  };
+
   // Handle click outside menu
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -379,6 +530,13 @@ const HabitItem: React.FC<HabitItemProps> = ({
   }, [isMenuOpen]);
 
   return (
+    <>
+      {showConfettiRain && (
+        <ConfettiRain
+          active={showConfettiRain}
+          onComplete={() => setShowConfettiRain(false)}
+        />
+      )}
     <div
       className={`relative rounded-2xl ${habit.color} p-4 mb-3`}
     >
@@ -396,14 +554,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h3
-              onClick={(e) => {
-                if (onShowStats) {
-                  e.stopPropagation();
-                  onShowStats(habit);
-                }
-              }}
-              className={`text-title-medium font-bold ${habit.textColor} truncate ${onShowStats ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''
-                }`}
+              className={`text-title-medium font-bold ${habit.textColor} truncate`}
             >
               {habit.title}
             </h3>
@@ -555,8 +706,96 @@ const HabitItem: React.FC<HabitItemProps> = ({
           </p>
         )}
 
-        {/* Challenge progress */}
-        {challengeProgress && (
+        {/* Challenge progress or completed challenge view */}
+        {challengeProgress && isChallengeCompleted && challengeCompletedStats ? (
+          /* Completed challenge view */
+          <div className="mb-3 space-y-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl" aria-hidden>🏆</span>
+                <span className={`text-body-large font-semibold ${habit.textColor}`}>
+                  {challengeCompletedStats.totalDays}-day challenge completed!
+                </span>
+              </div>
+              <div className={`flex items-center gap-3 ${habit.textColor} opacity-80`}>
+                <span className="text-body-small">
+                  {challengeCompletedStats.successfulDays} successful · {challengeCompletedStats.unsuccessfulDays} missed
+                </span>
+                {habit.type === 'do' && habitView === 'Today' && (onToggle || (habit.approach === 'goal' && onUpdateGoalProgress)) && (
+                  <button
+                    type="button"
+                    onClick={handleUndoTodayCompletion}
+                    className="text-body-small underline underline-offset-2 hover:opacity-100 opacity-80 transition-opacity"
+                    style={{ WebkitTapHighlightColor: 'transparent' }}
+                  >
+                    Undo today
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-2">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsExtendModalOpen(true);
+                  }}
+                  disabled={!onUpdateHabit}
+                  className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl text-body-medium font-medium transition-all active:scale-[0.98] min-h-[44px] ${
+                    onUpdateHabit
+                      ? 'bg-primary-light/20 dark:bg-primary-dark/20 text-primary-light dark:text-primary-dark hover:bg-primary-light/30 dark:hover:bg-primary-dark/30'
+                      : 'bg-black/5 dark:bg-white/5 opacity-60 cursor-not-allowed'
+                  }`}
+                  style={{ WebkitTapHighlightColor: 'transparent' }}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 5v14" />
+                    <path d="M5 12h14" />
+                  </svg>
+                  Extend
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsRepeatModalOpen(true);
+                  }}
+                  disabled={!onUpdateHabit}
+                  className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl text-body-medium font-medium transition-all active:scale-[0.98] min-h-[44px] ${
+                    onUpdateHabit
+                      ? 'bg-primary-light/20 dark:bg-primary-dark/20 text-primary-light dark:text-primary-dark hover:bg-primary-light/30 dark:hover:bg-primary-dark/30'
+                      : 'bg-black/5 dark:bg-white/5 opacity-60 cursor-not-allowed'
+                  }`}
+                  style={{ WebkitTapHighlightColor: 'transparent' }}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                  Repeat
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleArchiveClick}
+                className="flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl text-body-medium font-medium bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors min-h-[44px]"
+                style={{ WebkitTapHighlightColor: 'transparent' }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 8v13H3V8" />
+                  <path d="M1 3h22v5H1z" />
+                  <path d="M10 12h4" />
+                </svg>
+                Complete & archive
+              </button>
+            </div>
+          </div>
+        ) : challengeProgress ? (
+          /* In-progress challenge */
           <div className="mb-3">
             <div className={`flex items-center ${habitView === 'Today' ? 'justify-start' : 'justify-between'} mb-1`}>
               {challengeProgress.hasResetMessage && habitView === 'Today' ? (
@@ -580,15 +819,16 @@ const HabitItem: React.FC<HabitItemProps> = ({
               <div
                 className="h-full transition-all duration-300"
                 style={{
-                  width: `${challengeProgress.percentage}%`,
+                  width: `${Math.min(challengeProgress.percentage, 100)}%`,
                   backgroundColor: 'rgba(0, 0, 0, 0.2)',
                 }}
               />
             </div>
           </div>
-        )}
+        ) : null}
 
-        {/* Actions */}
+        {/* Actions (hide when challenge completed) */}
+        {!isChallengeCompleted && (
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-black/10 dark:border-white/10">
           {/* Goal-based habits (for both 'do' and 'avoid' types) */}
           {habit.approach === 'goal' && habit.goalType && habit.goalTarget ? (
@@ -1252,7 +1492,30 @@ const HabitItem: React.FC<HabitItemProps> = ({
             </button>
           )}
         </div>
+        )}
       </div>
+
+      {/* Extend Challenge Modal */}
+      {habit.challengeMode && habit.challengeDays && (
+        <ExtendChallengeModal
+          isOpen={isExtendModalOpen}
+          onClose={() => setIsExtendModalOpen(false)}
+          onConfirm={handleExtendChallenge}
+          currentChallengeDays={habit.challengeDays}
+          habitTitle={habit.title}
+        />
+      )}
+
+      {/* Repeat Challenge Modal */}
+      {habit.challengeMode && (
+        <RepeatChallengeModal
+          isOpen={isRepeatModalOpen}
+          onClose={() => setIsRepeatModalOpen(false)}
+          onConfirm={handleRepeatChallenge}
+          currentChallengeDays={habit.challengeDays ?? 30}
+          habitTitle={habit.title}
+        />
+      )}
 
       {/* Modals */}
       {habit.approach === 'goal' && habit.goalType === 'quantity' && habit.goalTarget && (
@@ -1279,6 +1542,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         />
       )}
     </div>
+    </>
   );
 };
 
