@@ -13,7 +13,8 @@ import {
     getDayAfterTomorrow,
     getNextDay,
     getPreviousDay,
-    isTaskForDate
+    isTaskForDate,
+    isTaskShownOnRelativeTomorrowView
 } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
@@ -391,7 +392,14 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     }, [isPastDate]);
 
     const { listsWithTasks, completedTasksCount, totalTasksCount } = useMemo(() => {
-        const tasksForPeriod = tasks.filter(t => isTaskForDate(t, currentDate));
+        const realToday = getToday();
+        const tomorrowFromNow = getTomorrow();
+        let tasksForPeriod = tasks.filter((t) => isTaskForDate(t, currentDate));
+        if (currentDate === tomorrowFromNow) {
+            tasksForPeriod = tasksForPeriod.filter((t) =>
+                isTaskShownOnRelativeTomorrowView(t, currentDate, realToday)
+            );
+        }
         const total = tasksForPeriod.length;
         const completed = tasksForPeriod.filter(t => t.completedOn.includes(currentDate)).length;
 

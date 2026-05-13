@@ -354,6 +354,76 @@ export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, da
     return doesDateMatchRepeatPattern(date, subtask.repeat);
 };
 
+/** First calendar day strictly after `dueDateStr` that matches `repeat` (up to 60 days). */
+function getFirstPatternDayStrictlyAfter(dueDateStr: string, repeat: RepeatConfig): string | null {
+    const due = new Date(`${dueDateStr}T12:00:00.000Z`);
+    for (let i = 1; i <= 60; i++) {
+        const checkDate = new Date(due);
+        checkDate.setUTCDate(checkDate.getUTCDate() + i);
+        const checkStr = toLocalISOString(checkDate);
+        if (doesDateMatchRepeatPattern(checkStr, repeat)) {
+            return checkStr;
+        }
+    }
+    return null;
+}
+
+/**
+ * Whether the repeating occurrence anchored on pattern calendar day `P` is done:
+ * completed/skipped on `P`, or completed/skipped on a calendar day strictly between `P`
+ * and the next pattern day (late check-off for the May 9 Sat instance on May 11 Mon).
+ */
+function isRepeatOccurrenceClearedForDay(task: Task, P: string, repeat: RepeatConfig): boolean {
+    const completed = task.completedOn ?? [];
+    const skipped = task.skippedOn ?? [];
+    if (skipped.includes(P) || completed.includes(P)) return true;
+    const nextP = getFirstPatternDayStrictlyAfter(P, repeat);
+    if (nextP) {
+        if (completed.some((c) => c > P && c < nextP)) return true;
+        if (skipped.some((s) => s > P && s < nextP)) return true;
+    } else {
+        if (completed.some((c) => c > P)) return true;
+        if (skipped.some((s) => s > P)) return true;
+    }
+    return false;
+}
+
+/**
+ * Repeating task + carryOver when `due_date` does NOT lie on the repeat pattern (moved / odd anchor).
+ * Take **P** = the most recent calendar day ≤ `date` that matches the repeat pattern (walk backward once).
+ * If `P` is cleared (completed or skipped), there is no open occurrence to roll — return false.
+ * Otherwise show on non-pattern days after `P` and on `P` itself (carry after a missed Thu until done).
+ * The first native pattern day right after `due_date` is excluded (Wed move → skip the following Thu once).
+ */
+function isRepeatingMissedOccurrenceCarriedToDate(
+    task: Task,
+    date: string,
+    dueDateStr: string,
+    firstPatternDayStrictlyAfterDue: string | null
+): boolean {
+    if (!task.repeat) return false;
+
+    let P: string | null = null;
+    let d = date;
+    for (let i = 0; i < 400; i++) {
+        if (d < dueDateStr) break;
+        if (doesDateMatchRepeatPattern(d, task.repeat)) {
+            P = d;
+            break;
+        }
+        d = getPreviousDay(d);
+    }
+    if (!P) return false;
+    if (firstPatternDayStrictlyAfterDue && P === firstPatternDayStrictlyAfterDue) {
+        return false;
+    }
+    if (isRepeatOccurrenceClearedForDay(task, P, task.repeat)) {
+        return false;
+    }
+    // Still owe occurrence P: show on P and on later days until cleared (non-pattern days = carry pile).
+    return !doesDateMatchRepeatPattern(date, task.repeat) || date === P;
+}
+
 // --- TASK FILTERING LOGIC ---
 export const isTaskForDate = (task: Task, date: string): boolean => {
     const today = toLocalISOString(new Date());
@@ -511,6 +581,20 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         // Task was completed on this date - show it for history
         // Note: For repeating tasks, completedOn can contain multiple dates
         return true;
+    }
+
+    // Missed repeating occurrence (only when due_date is off-pattern): multi-day carry until done/skipped.
+    // Skip the first pattern day after due_date — that day is suppressed after a move (unit tests).
+    if (
+        task.carryOver !== false &&
+        !doesDateMatchRepeatPattern(dueDateStr, task.repeat)
+    ) {
+        const firstPatAfterDue = getFirstPatternDayStrictlyAfter(dueDateStr, task.repeat);
+        if (!firstPatAfterDue || date !== firstPatAfterDue) {
+            if (isRepeatingMissedOccurrenceCarriedToDate(task, date, dueDateStr, firstPatAfterDue)) {
+                return true;
+            }
+        }
     }
     
     // ВАЖНО: Показывать задачу на вчера для истории, если она была там запланирована по паттерну,
@@ -968,6 +1052,57 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     
     return false;
 };
+
+const ALL_WEEK_DAYS: DayOfWeek[] = [
+    DayOfWeek.M,
+    DayOfWeek.T,
+    DayOfWeek.W,
+    DayOfWeek.Th,
+    DayOfWeek.F,
+    DayOfWeek.S,
+    DayOfWeek.Su,
+];
+
+function isWeeklyEveryDayRepeat(repeat: RepeatConfig): boolean {
+    if (repeat.type !== 'weekly') return false;
+    const s = new Set(repeat.days);
+    return ALL_WEEK_DAYS.every((d) => s.has(d));
+}
+
+/**
+ * When the user opens the calendar day that is **tomorrow relative to real today**:
+ * hide tasks that are **also on today's list** — including when tomorrow is a scheduled repeat
+ * day (user should not see a "preview" of the same item until the current day ends).
+ * Exceptions: one-off task with due date exactly on that tomorrow; weekly repeat that includes
+ * every day of the week (true daily habit in our model).
+ */
+export function isTaskShownOnRelativeTomorrowView(
+    task: Task,
+    viewDate: string,
+    realToday: string = getToday()
+): boolean {
+    const calendarTomorrow =
+        realToday === getToday() ? getTomorrow() : getNextDay(realToday);
+    if (viewDate !== calendarTomorrow) {
+        return true;
+    }
+    if (!isTaskForDate(task, realToday)) {
+        return true;
+    }
+    if (!isTaskForDate(task, viewDate)) {
+        return true;
+    }
+
+    if (!task.repeat) {
+        return (task.dueDate || '').slice(0, 10) === viewDate;
+    }
+
+    if (isWeeklyEveryDayRepeat(task.repeat)) {
+        return true;
+    }
+
+    return false;
+}
 
 /**
  * Current streak for an "avoid" habit: consecutive days without a slip (day not in completedOn),

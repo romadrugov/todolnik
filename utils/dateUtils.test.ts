@@ -2,7 +2,7 @@
  * Unit tests for date utilities
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   toLocalISOString,
   getToday,
@@ -13,6 +13,7 @@ import {
   getPreviousDay,
   doesDateMatchRepeatPattern,
   isTaskForDate,
+  isTaskShownOnRelativeTomorrowView,
 } from './dateUtils';
 import { DayOfWeek, RepeatConfig, type Task } from '../types';
 
@@ -251,23 +252,29 @@ describe('isTaskForDate (repeating tasks)', () => {
     // Originally it would be on Thu 2024-01-18, but user moved it to Wed 2024-01-17.
     // It should NOT appear on Thu 2024-01-18 (the skipped occurrence),
     // but should appear again on Thu 2024-01-25 (next week).
-    const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.Th] };
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2024-01-25T12:00:00'));
+    try {
+      const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.Th] };
 
-    const task: Task = {
-      id: 't1',
-      title: 'Trim nails',
-      listId: 'l1',
-      dueDate: '2024-01-17', // moved earlier (Wednesday)
-      completedOn: [],
-      repeat,
-      position: 0,
-      carryOver: true,
-      subtasks: [],
-    };
+      const task: Task = {
+        id: 't1',
+        title: 'Trim nails',
+        listId: 'l1',
+        dueDate: '2024-01-17', // moved earlier (Wednesday)
+        completedOn: [],
+        repeat,
+        position: 0,
+        carryOver: true,
+        subtasks: [],
+      };
 
-    expect(isTaskForDate(task, '2024-01-17')).toBe(true);  // moved-to day
-    expect(isTaskForDate(task, '2024-01-18')).toBe(false); // next scheduled occurrence is skipped
-    expect(isTaskForDate(task, '2024-01-25')).toBe(true);  // following scheduled occurrence
+      expect(isTaskForDate(task, '2024-01-17')).toBe(true); // moved-to day
+      expect(isTaskForDate(task, '2024-01-18')).toBe(false); // next scheduled occurrence is skipped
+      expect(isTaskForDate(task, '2024-01-25')).toBe(true); // following scheduled occurrence
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should show repeating task on today when due_date is 1-7 days ahead (same weekday, timezone fix)', () => {
@@ -292,20 +299,269 @@ describe('isTaskForDate (repeating tasks)', () => {
   it('should show repeating Tuesday task on Wednesday when not completed on Tuesday (carry-over)', () => {
     // Task repeats weekly on Tuesdays only; dueDate was Tuesday Mar 3; user did not complete it.
     // It should appear on Wednesday Mar 4 (next day) when carry-over is enabled.
-    const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.T] };
-    const task: Task = {
-      id: 't1',
-      title: 'Забрать вещи из стирки',
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-03-04T12:00:00'));
+    try {
+      const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.T] };
+      const task: Task = {
+        id: 't1',
+        title: 'Забрать вещи из стирки',
+        listId: 'l1',
+        dueDate: '2026-03-03', // Tuesday
+        completedOn: [],
+        repeat,
+        position: 0,
+        carryOver: true,
+        subtasks: [],
+      };
+      expect(isTaskForDate(task, '2026-03-03')).toBe(true); // scheduled day
+      expect(isTaskForDate(task, '2026-03-04')).toBe(true); // next day (carry-over)
+      expect(isTaskForDate(task, '2026-03-05')).toBe(false); // Thursday, not scheduled and not carry-over from Wed
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows weekly task on later weekdays when last pattern occurrence was missed (off-pattern due_date)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-12T12:00:00'));
+    try {
+      const pob: Task = {
+        id: 'pob',
+        title: 'Побриться',
+        listId: 'l1',
+        dueDate: '2026-03-07',
+        repeat: { type: 'weekly', days: [DayOfWeek.Th] },
+        skippedOn: ['2026-01-23', '2026-01-24', '2026-01-25', '2026-01-26', '2026-01-27', '2026-01-28', '2026-03-13', '2026-04-02'],
+        completedOn: [
+          '2025-12-18',
+          '2025-12-26',
+          '2026-01-02',
+          '2026-01-15',
+          '2026-02-06',
+          '2026-02-17',
+          '2026-02-20',
+          '2026-03-07',
+          '2026-03-19',
+          '2026-03-31',
+          '2026-04-09',
+          '2026-04-19',
+          '2026-04-25',
+          '2026-04-30',
+        ],
+        carryOver: true,
+        position: 0,
+        subtasks: [],
+      };
+      expect(isTaskForDate(pob, '2026-05-07')).toBe(true); // Thursday occurrence
+      expect(isTaskForDate(pob, '2026-05-12')).toBe(true); // Tue: still carrying missed Thu May 7
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not carry weekly Thu task when the latest Thu on or before the view date was completed', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-12T12:00:00'));
+    try {
+      const flowers: Task = {
+        id: 'flowers',
+        title: 'Полить цветы',
+        listId: 'l1',
+        dueDate: '2026-03-13',
+        repeat: { type: 'weekly', days: [DayOfWeek.Th] },
+        skippedOn: [],
+        completedOn: [
+          '2026-01-02',
+          '2026-02-08',
+          '2026-02-13',
+          '2026-02-19',
+          '2026-02-26',
+          '2026-03-05',
+          '2026-03-13',
+          '2026-03-19',
+          '2026-03-26',
+          '2026-04-05',
+          '2026-04-09',
+          '2026-04-23',
+          '2026-04-30',
+          '2026-05-07',
+        ],
+        carryOver: true,
+        position: 0,
+        subtasks: [],
+      };
+      expect(isTaskForDate(flowers, '2026-05-12')).toBe(false); // completed last Thu May 7
+      expect(isTaskForDate(flowers, '2026-05-14')).toBe(true); // next Thu
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('treats late completion between pattern days as clearing that occurrence (Sat done Mon)', () => {
+    const facil: Task = {
+      id: 'facil',
+      title: 'Написать замены в Facil Food',
       listId: 'l1',
-      dueDate: '2026-03-03', // Tuesday
-      completedOn: [],
-      repeat,
-      position: 0,
+      dueDate: '2026-02-01',
+      repeat: { type: 'weekly', days: [DayOfWeek.S] },
+      completedOn: [
+        '2026-01-24',
+        '2026-02-01',
+        '2026-02-14',
+        '2026-03-07',
+        '2026-03-14',
+        '2026-03-21',
+        '2026-03-29',
+        '2026-04-04',
+        '2026-04-25',
+        '2026-05-02',
+        '2026-05-11',
+      ],
+      skippedOn: ['2026-04-16', '2026-04-23'],
       carryOver: true,
+      position: 0,
       subtasks: [],
     };
-    expect(isTaskForDate(task, '2026-03-03')).toBe(true); // scheduled day
-    expect(isTaskForDate(task, '2026-03-04')).toBe(true); // next day (carry-over)
-    expect(isTaskForDate(task, '2026-03-05')).toBe(false); // Thursday, not scheduled and not carry-over from Wed
+    expect(isTaskForDate(facil, '2026-05-12')).toBe(false);
+    expect(isTaskForDate(facil, '2026-05-13')).toBe(false);
+    expect(isTaskForDate(facil, '2026-05-16')).toBe(true);
+  });
+});
+
+describe('isTaskShownOnRelativeTomorrowView', () => {
+  it('hides repeating task from tomorrow tab while it is still on today, even if tomorrow is a pattern day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-14T12:00:00')); // Thursday
+    try {
+      const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.F] };
+      const task: Task = {
+        id: 'nails',
+        title: 'Постричь ногти на руках',
+        listId: 'l1',
+        dueDate: '2026-05-11', // Monday — off pattern; multi-day carry through Thu, Fri is native slot
+        completedOn: [],
+        repeat,
+        position: 0,
+        carryOver: true,
+        subtasks: [],
+      };
+      expect(isTaskForDate(task, '2026-05-14')).toBe(true);
+      expect(isTaskForDate(task, '2026-05-15')).toBe(true);
+      expect(
+        isTaskShownOnRelativeTomorrowView(task, '2026-05-15', '2026-05-14')
+      ).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows repeating task on tomorrow tab when it is not on real today', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-14T12:00:00'));
+    try {
+      const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.F] };
+      const task: Task = {
+        id: 'nails',
+        title: 'Постричь ногти на руках',
+        listId: 'l1',
+        dueDate: '2026-05-11',
+        completedOn: [],
+        repeat,
+        position: 0,
+        carryOver: true,
+        subtasks: [],
+      };
+      expect(
+        isTaskShownOnRelativeTomorrowView(task, '2026-05-15', '2026-05-13')
+      ).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('allows weekly every-day habit on tomorrow while still on today', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-14T12:00:00'));
+    try {
+      const repeat: RepeatConfig = {
+        type: 'weekly',
+        days: [
+          DayOfWeek.M,
+          DayOfWeek.T,
+          DayOfWeek.W,
+          DayOfWeek.Th,
+          DayOfWeek.F,
+          DayOfWeek.S,
+          DayOfWeek.Su,
+        ],
+      };
+      const task: Task = {
+        id: 'daily',
+        title: 'Витамины',
+        listId: 'l1',
+        dueDate: '2026-01-01',
+        completedOn: [],
+        repeat,
+        position: 0,
+        carryOver: true,
+        subtasks: [],
+      };
+      expect(isTaskForDate(task, '2026-05-14')).toBe(true);
+      expect(isTaskForDate(task, '2026-05-15')).toBe(true);
+      expect(
+        isTaskShownOnRelativeTomorrowView(task, '2026-05-15', '2026-05-14')
+      ).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('allows one-off task due exactly on calendar tomorrow', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-14T12:00:00'));
+    try {
+      const task: Task = {
+        id: 'once',
+        title: 'Звонок',
+        listId: 'l1',
+        dueDate: '2026-05-15',
+        completedOn: [],
+        repeat: null,
+        position: 0,
+        carryOver: true,
+        subtasks: [],
+      };
+      expect(isTaskForDate(task, '2026-05-15')).toBe(true);
+      expect(
+        isTaskShownOnRelativeTomorrowView(task, '2026-05-15', '2026-05-14')
+      ).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not apply when viewing a day other than calendar tomorrow', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-14T12:00:00'));
+    try {
+      const repeat: RepeatConfig = { type: 'weekly', days: [DayOfWeek.F] };
+      const task: Task = {
+        id: 'nails',
+        title: 'Постричь ногти на руках',
+        listId: 'l1',
+        dueDate: '2026-05-11',
+        completedOn: [],
+        repeat,
+        position: 0,
+        carryOver: true,
+        subtasks: [],
+      };
+      expect(
+        isTaskShownOnRelativeTomorrowView(task, '2026-05-16', '2026-05-14')
+      ).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
