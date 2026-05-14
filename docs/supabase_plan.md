@@ -74,7 +74,9 @@
 
 ---
 
-### P0.4 Закрыть `merge_task_completion` для неавторизованных и проверить вызывающего
+### ✅ P0.4 Закрыть `merge_task_completion` для неавторизованных и проверить вызывающего
+
+**Статус:** ✅ Выполнено — `REVOKE ALL … FROM PUBLIC, anon`; `GRANT EXECUTE` только `authenticated` и `service_role`; для JWT не `service_role`: `auth.uid()`, `p_user_id = auth.uid()`, доступ к списку задачи как у UPDATE на `tasks` (`user_owns_list` или accepted-коллаборатор `admin` / `edit`); для `service_role` эти проверки отключены. Миграция `supabase/migrations/20260512170000_merge_task_completion_hardening.sql` (коммит `a36dd15`).
 
 **Проблема:** `SECURITY DEFINER` + обновление строки `tasks` без явной проверки, что `auth.uid()` имеет право на эту задачу; линтер предупреждает о вызове с `anon` / `authenticated`.
 
@@ -89,8 +91,6 @@
 4. Прогнать сценарий: два пользователя, общий список, одновременные галочки (если RPC реально используется в клиенте). Если RPC **нигде не вызывается**, после усиления можно оставить как «страховку» или удалить вызовы из публичного API — см. P2.2.
 
 **Риск поломки:** средний — нужны тесты shared list completion. Откат: предыдущая версия функции из git.
-
-**Фактическая реализация:** миграция `20260512170000_merge_task_completion_hardening.sql` — `REVOKE ALL … FROM PUBLIC, anon`; `GRANT EXECUTE` только `authenticated` и `service_role`. Для JWT не `service_role`: обязательны `auth.uid()`, `p_user_id = auth.uid()`, и доступ к списку задачи как у политик UPDATE на `tasks` (`user_owns_list` или accepted-коллаборатор с ролью `admin` / `edit`). Для `service_role` проверки отключены (серверный ключ только на бэкенде).
 
 ---
 
