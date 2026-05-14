@@ -6,6 +6,10 @@
 #   ./scripts/deploy.sh patch        - обновить patch версию и задеплоить
 #   ./scripts/deploy.sh minor        - обновить minor версию и задеплоить
 #   ./scripts/deploy.sh major        - обновить major версию и задеплоить
+#
+# После успешного rsync: коммит package.json / package-lock.json / WELCOME.md и git push
+# (папка dist в .gitignore — на сервер уходит rsync, в репозиторий — номер версии).
+# Отключить push: DEPLOY_GIT_PUSH=0 ./scripts/deploy.sh patch
 
 set -e  # Остановить при ошибке
 
@@ -126,6 +130,55 @@ rsync -avz --delete \
 
 echo ""
 echo -e "${GREEN}✅ Деплой завершён успешно!${NC}"
+echo ""
+
+# Шаг 5: опционально — коммит bump версии и push в git (папка dist в .gitignore, в git уходит состояние релиза)
+# Отключить: DEPLOY_GIT_PUSH=0 npm run deploy:patch
+# Удалённый по умолчанию: origin (переопределить: DEPLOY_GIT_REMOTE=myfork)
+DEPLOY_GIT_PUSH="${DEPLOY_GIT_PUSH:-1}"
+DEPLOY_GIT_REMOTE="${DEPLOY_GIT_REMOTE:-origin}"
+
+DEPLOY_GIT_SKIP=0
+case "${DEPLOY_GIT_PUSH}" in
+    0|false|FALSE|no|NO|off|OFF) DEPLOY_GIT_SKIP=1 ;;
+esac
+
+if [ "$DEPLOY_GIT_SKIP" -eq 1 ]; then
+    echo -e "${BLUE}ℹ️  Git push отключён (DEPLOY_GIT_PUSH=$DEPLOY_GIT_PUSH)${NC}"
+elif command -v git &> /dev/null && git rev-parse --is-inside-work-tree &> /dev/null; then
+        PRESTAGED_COUNT=$(git diff --cached --name-only 2>/dev/null | wc -l | tr -d ' ')
+        if [ "${PRESTAGED_COUNT:-0}" -gt 0 ]; then
+            echo -e "${YELLOW}⚠️  В индексе уже были файлы до deploy — коммит может включить и их. Лучше сначала git status.${NC}"
+        fi
+
+        GIT_ADD_ARGS=""
+        [ -f package.json ] && GIT_ADD_ARGS="$GIT_ADD_ARGS package.json"
+        [ -f package-lock.json ] && GIT_ADD_ARGS="$GIT_ADD_ARGS package-lock.json"
+        [ -f WELCOME.md ] && GIT_ADD_ARGS="$GIT_ADD_ARGS WELCOME.md"
+
+        if [ -n "$GIT_ADD_ARGS" ]; then
+            # shellcheck disable=SC2086
+            git add $GIT_ADD_ARGS
+        fi
+
+        if git diff --cached --quiet 2>/dev/null; then
+            echo -e "${BLUE}ℹ️  Git: нет изменений для коммита (версия/WELCOME не менялись) — push пропущен${NC}"
+        else
+            BRANCH=$(git branch --show-current 2>/dev/null || true)
+            if [ -z "$BRANCH" ]; then
+                echo -e "${YELLOW}⚠️  Git: не удалось определить ветку — отменяю коммит${NC}"
+                git restore --staged $GIT_ADD_ARGS 2>/dev/null || git reset HEAD $GIT_ADD_ARGS 2>/dev/null || true
+            else
+                git commit -m "Release $CURRENT_VERSION"
+                echo -e "${YELLOW}📤 Git: отправляю в $DEPLOY_GIT_REMOTE ($BRANCH)...${NC}"
+                git push "$DEPLOY_GIT_REMOTE" "$BRANCH"
+                echo -e "${GREEN}✅ Git: отправлено ($DEPLOY_GIT_REMOTE/$BRANCH)${NC}"
+            fi
+        fi
+else
+    echo -e "${YELLOW}⚠️  Git не найден или это не репозиторий — push в git пропущен${NC}"
+fi
+
 echo ""
 echo -e "${BLUE}📋 Сводка:${NC}"
 echo "   Версия: $CURRENT_VERSION"
