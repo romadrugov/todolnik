@@ -6,7 +6,8 @@
 - ✅ Сохраняет логи локально в `localStorage` (для отладки)
 - ✅ Отправляет критичные ошибки (warn/error) в Supabase для централизованного просмотра
 - ✅ Автоматически добавляет информацию о пользователе, браузере и URL
-- ✅ Предотвращает дублирование одинаковых ошибок (debounce 5 секунд)
+- ✅ Предотвращает дублирование похожих ошибок (debounce 5 секунд; ключ строится из **fingerprint** или из сообщения с нормализацией `…ms` и UUID)
+- ✅ В Supabase пишутся **`app_version`** (из `package.json` при сборке), опционально **`fingerprint`** и **`context`** (структурированный JSON)
 
 ## Настройка
 
@@ -28,6 +29,12 @@ console.error('Ошибка загрузки данных:', error);
 
 // ✅ Хорошо (в консоль + Supabase)
 logger.error('Ошибка загрузки данных', error, 'ComponentName');
+
+// С метаданными для аналитики (fingerprint + context попадут в отдельные колонки БД)
+logger.error('Ошибка загрузки данных', error, 'ComponentName', {
+  fingerprint: 'my_feature_failed',
+  context: { step: 'fetch_lists', listCount: 3 },
+});
 ```
 
 ### 3. Уровни логирования
@@ -53,6 +60,9 @@ logger.error('Ошибка загрузки данных', error, 'ComponentName
    - `user_agent` - браузер пользователя
    - `url` - URL страницы
    - `created_at` - время ошибки
+   - `fingerprint` - стабильный ключ группировки (если передан в `logger`)
+   - `app_version` - версия приложения из сборки
+   - `context` - дополнительный JSON (фаза, тайминги, канал Realtime и т.д.)
 
 ### SQL запросы для анализа
 
@@ -74,6 +84,14 @@ WHERE created_at > NOW() - INTERVAL '7 days'
 GROUP BY message, location
 ORDER BY count DESC
 LIMIT 20;
+
+-- По fingerprint (удобно для таймаутов и Realtime)
+SELECT coalesce(fingerprint, '(none)') as fp, COUNT(*) AS n
+FROM error_logs
+WHERE created_at > NOW() - INTERVAL '7 days'
+GROUP BY 1
+ORDER BY n DESC
+LIMIT 30;
 
 -- Ошибки за последний день
 SELECT * FROM error_logs

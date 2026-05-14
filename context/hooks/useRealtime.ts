@@ -613,9 +613,22 @@ export const useRealtime = ({
               }
             }
           } else if (status === 'CHANNEL_ERROR') {
-            logger.error('Realtime channel error', undefined, 'useRealtime');
+            logger.error('Realtime channel error', err ?? undefined, 'useRealtime', {
+              fingerprint: 'realtime_channel_error',
+              context: {
+                status,
+                channel: `user-${userId}-changes`,
+                subscriptionError: err
+                  ? { message: (err as Error).message, name: (err as Error).name }
+                  : null,
+              },
+            });
             scheduleReconnect();
           } else if (status === 'TIMED_OUT') {
+            logger.warn('Realtime subscribe timed out', undefined, 'useRealtime', {
+              fingerprint: 'realtime_subscribe_timed_out',
+              context: { channel: `user-${userId}-changes` },
+            });
             scheduleReconnect();
           } else if (status === 'CLOSED') {
             if (userRef.current?.id === userId) {

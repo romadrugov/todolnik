@@ -190,7 +190,16 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
     const dataTimeout = new Promise<never>((_, reject) => {
       setTimeout(() => {
         const elapsed = Date.now() - promiseAllStartTime;
-        logger.error(`loadUserData: Data loading timeout after ${elapsed}ms`, undefined, 'useDataLoading');
+        logger.error(`loadUserData: Data loading timeout after ${elapsed}ms`, undefined, 'useDataLoading', {
+          fingerprint: 'load_user_data_parallel_timeout',
+          context: {
+            phase: 'lists_and_habits_parallel',
+            timeoutBudgetMs: 30000,
+            elapsedMs: elapsed,
+            perQueryTimeoutMs: 10000,
+            maxRetriesPerQuery: 2,
+          },
+        });
         reject(new Error(`Data loading timeout after ${elapsed}ms`));
       }, 30000);
     });
@@ -207,7 +216,10 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
         { data: SupabaseHabitRow[] | null; error: { message: string } | null }
       ];
     } catch (timeoutError) {
-      logger.error('loadUserData: Promise.all timeout or error', timeoutError, 'useDataLoading');
+      logger.error('loadUserData: Promise.all timeout or error', timeoutError, 'useDataLoading', {
+        fingerprint: 'load_user_data_promise_all_failed',
+        context: { phase: 'lists_and_habits_parallel' },
+      });
 
       const singleRequestTimeout = new Promise<never>((_, reject) => {
         setTimeout(() => reject(new Error('Single request timeout')), 12000); // Increased to 12 seconds
@@ -220,6 +232,12 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
         listsResult = { error: { message: 'Request timeout' }, data: [] };
       }
 
+      try {
+        habitsResult = await Promise.race([habitsPromise, singleRequestTimeout]);
+      } catch (e) {
+        logger.error('loadUserData: Habits request failed', e, 'useDataLoading');
+        habitsResult = { error: { message: 'Request timeout' }, data: [] };
+      }
     }
 
     // Fetch tasks AFTER lists so we can scope by list_id

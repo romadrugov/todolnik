@@ -65,4 +65,13 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- user_agent: информация о браузере пользователя
 -- url: URL страницы, где произошла ошибка
 -- created_at: время создания записи
+--
+-- Дополнительные поля (см. миграцию supabase/migrations/20260514120000_error_logs_enriched_columns.sql):
+-- fingerprint: стабильный ключ группировки с клиента
+-- app_version: версия приложения из сборки (package.json)
+-- context: структурированный JSON (фаза загрузки, тайминги, имя канала Realtime и т.д.)
 
+ALTER TABLE public.error_logs
+  ADD COLUMN IF NOT EXISTS fingerprint text,
+  ADD COLUMN IF NOT EXISTS app_version text,
+  ADD COLUMN IF NOT EXISTS context jsonb;

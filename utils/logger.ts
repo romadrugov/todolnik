@@ -6,6 +6,9 @@ import { supabase } from '../supabaseClient';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
+/** Injected by Vite / Vitest define */
+declare const __TODOLNIK_APP_VERSION__: string;
+
 interface LogEntry {
   level: LogLevel;
   message: string;
@@ -14,11 +17,24 @@ interface LogEntry {
   location?: string;
 }
 
+/** Optional metadata for remote error/warn reports (Supabase). */
+export type LoggerReportMeta = {
+  /** Stable key for analytics and deduplication (e.g. load_user_data_parallel_timeout). */
+  fingerprint?: string;
+  /** Small JSON-safe payload: phase, timings, channel name, etc. */
+  context?: Record<string, unknown>;
+};
+
 const MAX_LOG_ENTRIES = 100;
 const LOG_STORAGE_KEY = 'todolnik_logs';
 const ERROR_REPORT_DEBOUNCE_MS = 5000; // Не отправляем одинаковые ошибки чаще раз в 5 секунд
 
 const isDev = (import.meta as { env?: { DEV?: boolean } }).env?.DEV ?? false;
+
+const appVersionFromBuild =
+  typeof __TODOLNIK_APP_VERSION__ === 'string' && __TODOLNIK_APP_VERSION__.length > 0
+    ? __TODOLNIK_APP_VERSION__
+    : undefined;
 
 // Кэш для предотвращения дублирования ошибок
 const errorReportCache = new Map<string, number>();
@@ -32,6 +48,22 @@ const shouldLog = (level: LogLevel): boolean => {
   const currentLevel = getLogLevel();
   const levels: LogLevel[] = ['debug', 'info', 'warn', 'error'];
   return levels.indexOf(level) >= levels.indexOf(currentLevel);
+};
+
+/** Normalize dynamic parts of messages so debouncing groups similar events. */
+const normalizeMessageForDedupe = (message: string): string =>
+  message
+    .replace(/\b\d+ms\b/g, 'NMS')
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, 'UUID');
+
+const buildReportDedupeKey = (
+  level: 'error' | 'warn',
+  message: string,
+  location: string | undefined,
+  fingerprint?: string
+): string => {
+  const core = fingerprint || normalizeMessageForDedupe(message);
+  return `${level}:${core}:${location || ''}`;
 };
 
 const formatLogEntry = (level: LogLevel, message: string, data?: any, location?: string): LogEntry => {
@@ -123,19 +155,19 @@ const reportErrorToSupabase = async (
   level: 'error' | 'warn',
   message: string,
   data?: any,
-  location?: string
+  location?: string,
+  meta?: LoggerReportMeta
 ) => {
   try {
-    // Проверяем, не отправляли ли мы эту ошибку недавно
-    const errorKey = `${level}:${message}:${location || ''}`;
-    const lastReported = errorReportCache.get(errorKey) || 0;
+    const dedupeKey = buildReportDedupeKey(level, message, location, meta?.fingerprint);
+    const lastReported = errorReportCache.get(dedupeKey) || 0;
     const now = Date.now();
     
     if (now - lastReported < ERROR_REPORT_DEBOUNCE_MS) {
       return; // Пропускаем, если ошибка уже была отправлена недавно
     }
     
-    errorReportCache.set(errorKey, now);
+    errorReportCache.set(dedupeKey, now);
     
     // Очищаем старые записи из кэша (старше 1 минуты)
     for (const [key, timestamp] of errorReportCache.entries()) {
@@ -154,8 +186,7 @@ const reportErrorToSupabase = async (
     // Безопасно сериализуем данные ошибки
     const serializedData = serializeError(data);
     
-    // Подготавливаем данные для отправки
-    const errorData: any = {
+    const errorData: Record<string, unknown> = {
       level,
       message,
       location,
@@ -167,10 +198,19 @@ const reportErrorToSupabase = async (
     if (user) {
       errorData.user_id = user.id;
     }
+
+    if (meta?.fingerprint) {
+      errorData.fingerprint = meta.fingerprint;
+    }
+    if (appVersionFromBuild) {
+      errorData.app_version = appVersionFromBuild;
+    }
+    if (meta?.context != null && Object.keys(meta.context).length > 0) {
+      errorData.context = meta.context;
+    }
     
     // Отправляем в Supabase (не ждём результата, чтобы не блокировать UI)
-    // @ts-ignore - Supabase типизация ограничена для insert операций
-    (supabase.from('error_logs').insert([errorData]) as Promise<{ error: unknown }>).then(({ error }) => {
+    (supabase.from('error_logs').insert([errorData] as any) as Promise<{ error: unknown }>).then(({ error }) => {
       if (error && isDev) {
         console.warn('Failed to report error to Supabase:', error);
       }
@@ -202,22 +242,20 @@ export const logger = {
     saveToStorage(entry);
   },
   
-  warn: (message: string, data?: any, location?: string) => {
+  warn: (message: string, data?: any, location?: string, meta?: LoggerReportMeta) => {
     if (!shouldLog('warn')) return;
     const entry = formatLogEntry('warn', message, data, location);
     console.warn(`[WARN] ${message}`, data || '');
     saveToStorage(entry);
-    // Отправляем предупреждения в Supabase
-    reportErrorToSupabase('warn', message, data, location);
+    reportErrorToSupabase('warn', message, data, location, meta);
   },
   
-  error: (message: string, data?: any, location?: string) => {
+  error: (message: string, data?: any, location?: string, meta?: LoggerReportMeta) => {
     if (!shouldLog('error')) return;
     const entry = formatLogEntry('error', message, data, location);
     console.error(`[ERROR] ${message}`, data || '');
     saveToStorage(entry);
-    // Отправляем ошибки в Supabase
-    reportErrorToSupabase('error', message, data, location);
+    reportErrorToSupabase('error', message, data, location, meta);
   },
   
   getLogs: (): LogEntry[] => {
