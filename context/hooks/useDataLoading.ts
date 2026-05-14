@@ -24,9 +24,17 @@ import type {
 import type { Task, List, Habit } from '../../types';
 import type { UiState } from '../types/uiStateTypes';
 import { defaultUiState } from '../types/uiStateTypes';
-import { toLocalISOString, doesDateMatchRepeatPattern } from '../../utils/dateUtils';
+import { toLocalISOString, doesDateMatchRepeatPattern, isPlainDueSatisfiedByCompletions } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { saveLocalListCollaborators, saveLocalUserProfiles } from '../../db';
+
+function maxCompletedOnDate(completedOn: string[] | undefined): string | null {
+  const parts = (completedOn ?? [])
+    .map((c) => (c || '').slice(0, 10))
+    .filter((c) => c.length === 10);
+  if (parts.length === 0) return null;
+  return parts.reduce((a, b) => (a >= b ? a : b));
+}
 
 /**
  * Load user lists, tasks, and habits from Supabase with retry logic and timeout handling
@@ -469,28 +477,46 @@ export const carryOverTasks = async (
     }
 
     const allTasks = serverTasks.map(mapSupabaseTaskToAppTask);
+
+    /** If due_date ran ahead of any completion day while overdue, snap back to last completion (shopping-style). */
+    const healedTasks = allTasks.map((task) => {
+      if (task.repeat || task.carryOver === false) return task;
+      const maxC = maxCompletedOnDate(task.completedOn);
+      if (!maxC) return task;
+      const due = (task.dueDate || '').slice(0, 10);
+      if (due.length === 10 && due > maxC && due < today) {
+        return { ...task, dueDate: maxC };
+      }
+      return task;
+    });
+
     const tasksToUpdate: Task[] = [];
+    const upsertTask = (t: Task) => {
+      const i = tasksToUpdate.findIndex((x) => x.id === t.id);
+      if (i >= 0) tasksToUpdate[i] = t;
+      else tasksToUpdate.push(t);
+    };
 
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = toLocalISOString(yesterday);
+    for (let i = 0; i < healedTasks.length; i++) {
+      if (healedTasks[i].dueDate !== allTasks[i].dueDate) {
+        upsertTask(healedTasks[i]);
+      }
+    }
 
-    for (const task of allTasks) {
+    for (const task of healedTasks) {
       if (task.carryOver === false) continue;
 
-      const wasCompletedOnDueDate = task.completedOn.includes(task.dueDate);
-      
-      // CRITICAL: Check if task was skipped on its dueDate
-      // If skipped, don't carry over (task was intentionally skipped for that date)
       const wasSkippedOnDueDate = task.skippedOn && task.skippedOn.includes(task.dueDate);
       if (wasSkippedOnDueDate) continue;
+
+      const dueCleared = isPlainDueSatisfiedByCompletions(task.dueDate, task.completedOn);
 
       // IMPORTANT: Transfer task to today if:
       // 1. Task is not repeating
       // 2. Task dueDate is in the past (including yesterday)
-      // 3. Task was not completed on its dueDate
+      // 3. Task was not completed on or after its dueDate (late completion counts)
       // This works every day, as we check task.dueDate < today
-      if (!task.repeat && task.dueDate < today && !wasCompletedOnDueDate) {
+      if (!task.repeat && task.dueDate < today && !dueCleared) {
         const updatedSubtasks = (task.subtasks || []).map((st) => {
           if (st.carryOver === false) return st;
 
@@ -499,30 +525,31 @@ export const carryOverTasks = async (
           // to be displayed correctly on today's date
           if (!st.dueDate) {
             // Subtask uses parent task's dueDate
-            // Check if subtask was completed on old parent task's dueDate
-            const wasSubtaskCompletedOnOldDueDate = st.completedOn.includes(task.dueDate);
-            if (!wasSubtaskCompletedOnOldDueDate) {
+            const wasSubtaskClearedOnParentDue = st.repeat
+              ? st.completedOn.includes(task.dueDate)
+              : isPlainDueSatisfiedByCompletions(task.dueDate, st.completedOn);
+            if (!wasSubtaskClearedOnParentDue) {
               // Subtask was not completed, transfer it to today
               return { ...st, dueDate: today };
             }
-            // If subtask was completed on old date, don't transfer it
             return st;
           }
 
           // If subtask has its own dueDate
           const stDueDate = st.dueDate;
-          // Check if subtask was completed on its dueDate
-          const wasSubtaskCompletedOnDueDate = st.completedOn.includes(stDueDate);
+          const wasSubtaskCleared = st.repeat
+            ? st.completedOn.includes(stDueDate)
+            : isPlainDueSatisfiedByCompletions(stDueDate, st.completedOn);
 
           // If subtask was not completed on its dueDate and its dueDate is in the past, transfer to today
-          if (stDueDate < today && !wasSubtaskCompletedOnDueDate) {
+          if (stDueDate < today && !wasSubtaskCleared) {
             return { ...st, dueDate: today };
           }
 
           return st;
         });
 
-        tasksToUpdate.push({ ...task, dueDate: today, subtasks: updatedSubtasks });
+        upsertTask({ ...task, dueDate: today, subtasks: updatedSubtasks });
       }
 
       if (task.repeat) {
@@ -603,14 +630,17 @@ export const carryOverTasks = async (
               }
             } else {
               // For non-repeating subtasks, check if transfer is needed
-              if (stDueDate < today && !st.completedOn.includes(stDueDate)) {
+              if (
+                stDueDate < today &&
+                !isPlainDueSatisfiedByCompletions(stDueDate, st.completedOn)
+              ) {
                 return { ...st, dueDate: today };
               }
             }
             return st;
           });
 
-          tasksToUpdate.push({ ...task, dueDate: today, subtasks: updatedSubtasks });
+          upsertTask({ ...task, dueDate: today, subtasks: updatedSubtasks });
         }
       }
     }

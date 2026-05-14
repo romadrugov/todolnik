@@ -840,11 +840,14 @@ export const useTasks = ({
         'useTasks'
       );
 
+      const dateKey = date.slice(0, 10);
+
       const updatedTask: Task = {
         ...task,
         completedOn: newCompletedOn,
         completedBy: newCompletedBy,
         subtasks: updatedSubtasks,
+        ...(!task.repeat && !isCompleted ? { dueDate: dateKey } : {}),
       };
 
       // Reorder tasks within the list as in original implementation

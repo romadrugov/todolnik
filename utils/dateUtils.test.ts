@@ -14,6 +14,7 @@ import {
   doesDateMatchRepeatPattern,
   isTaskForDate,
   isTaskShownOnRelativeTomorrowView,
+  isPlainDueSatisfiedByCompletions,
 } from './dateUtils';
 import { DayOfWeek, RepeatConfig, type Task } from '../types';
 
@@ -560,6 +561,49 @@ describe('isTaskShownOnRelativeTomorrowView', () => {
       expect(
         isTaskShownOnRelativeTomorrowView(task, '2026-05-16', '2026-05-14')
       ).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('isPlainDueSatisfiedByCompletions', () => {
+  it('returns true when completed exactly on due', () => {
+    expect(isPlainDueSatisfiedByCompletions('2026-05-13', ['2026-05-13'])).toBe(true);
+  });
+
+  it('returns true when completed after due (late checkoff)', () => {
+    expect(isPlainDueSatisfiedByCompletions('2026-05-10', ['2026-05-12'])).toBe(true);
+  });
+
+  it('returns false when only completions before due', () => {
+    expect(isPlainDueSatisfiedByCompletions('2026-05-13', ['2026-05-04', '2026-04-26'])).toBe(false);
+  });
+
+  it('returns false for empty completedOn', () => {
+    expect(isPlainDueSatisfiedByCompletions('2026-05-13', [])).toBe(false);
+  });
+
+  it('treats shopping-style row as cleared after heal (due = max completion)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-14T12:00:00'));
+    try {
+      const task: Task = {
+        id: 'eggs',
+        title: 'Яйца',
+        listId: 'l1',
+        dueDate: '2026-05-13',
+        completedOn: ['2025-12-19', '2025-12-29', '2026-04-28'],
+        repeat: null,
+        position: 0,
+        carryOver: true,
+        subtasks: [],
+      };
+      expect(isPlainDueSatisfiedByCompletions(task.dueDate, task.completedOn)).toBe(false);
+      const maxC = [...task.completedOn].sort().pop()!;
+      const healed = { ...task, dueDate: maxC };
+      expect(isPlainDueSatisfiedByCompletions(healed.dueDate, healed.completedOn)).toBe(true);
+      expect(isTaskForDate(healed, '2026-05-14')).toBe(false);
     } finally {
       vi.useRealTimers();
     }

@@ -424,6 +424,24 @@ function isRepeatingMissedOccurrenceCarriedToDate(
     return !doesDateMatchRepeatPattern(date, task.repeat) || date === P;
 }
 
+/**
+ * For one-off tasks: the current due is "settled" if the user checked off on that due day
+ * or any later calendar day (late completion). ISO YYYY-MM-DD strings compare lexicographically.
+ * Stops shopping-style rows from resurfacing when carry bumped due_date without that date in completedOn.
+ */
+export const isPlainDueSatisfiedByCompletions = (
+    dueDate: string | undefined,
+    completedOn: string[] | undefined
+): boolean => {
+    const due = (dueDate || '').slice(0, 10);
+    if (due.length !== 10) return false;
+    for (const raw of completedOn || []) {
+        const c = (raw || '').slice(0, 10);
+        if (c.length === 10 && c >= due) return true;
+    }
+    return false;
+};
+
 // --- TASK FILTERING LOGIC ---
 export const isTaskForDate = (task: Task, date: string): boolean => {
     const today = toLocalISOString(new Date());
@@ -482,7 +500,10 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         // - task is NOT already moved to a future date (dueDate > today means it's already moved to tomorrow or later)
         // Это работает даже если задача еще не была перенесена через carryOverTasks
         if (date === today && task.dueDate < today && task.carryOver !== false) {
-            const wasCompletedOnDueDate = task.completedOn.includes(task.dueDate);
+            const dueClearedByCompletion = isPlainDueSatisfiedByCompletions(
+                task.dueDate,
+                task.completedOn
+            );
             const wasCompletedYesterday = task.completedOn.includes(yesterdayStr);
             
             // Don't show on today if task was completed yesterday
@@ -491,7 +512,7 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
                 return false;
             }
             
-            if (!wasCompletedOnDueDate) {
+            if (!dueClearedByCompletion) {
                 // Задача должна быть на сегодня, даже если она еще не была перенесена в базе данных
                 return true;
             }
@@ -521,8 +542,11 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
             // считаем, что она "зависла" как невыполненная на вчера и должна быть видна в истории,
             // независимо от того, куда её потом перенесли (на сегодня, завтра и т.д.).
             if (!wasCompletedYesterday) {
-                const wasCompletedOnDueDate = task.completedOn.includes(task.dueDate);
-                if (!wasCompletedOnDueDate) {
+                const dueClearedByCompletion = isPlainDueSatisfiedByCompletions(
+                    task.dueDate,
+                    task.completedOn
+                );
+                if (!dueClearedByCompletion) {
                     // Задача не была выполнена на её dueDate и не была выполнена вчера —
                     // показываем на вчера для истории.
                     return true;

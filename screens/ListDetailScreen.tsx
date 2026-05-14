@@ -5,6 +5,7 @@ import TaskItem from '../components/TaskItem';
 import QuickAddTaskItem from '../components/QuickAddTaskItem';
 import { migrateOldColorFormat } from '../utils/listColors';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
+import { isPlainDueSatisfiedByCompletions } from '../utils/dateUtils';
 
 interface ListDetailScreenProps {
   listId: string;
@@ -86,7 +87,8 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
       // Non-repeating tasks are completed if their due date is in completedOn.
-      const isCompleted = !task.repeat && task.completedOn.includes(task.dueDate);
+      const isCompleted =
+        !task.repeat && isPlainDueSatisfiedByCompletions(task.dueDate, task.completedOn);
       
       if (filter === 'completed') {
         return isCompleted;
