@@ -54,7 +54,9 @@
 
 ---
 
-### P0.3 Включить RLS и политики на `ui_state`
+### ✅ P0.3 Включить RLS и политики на `ui_state`
+
+**Статус:** ✅ Выполнено — RLS включён; `REVOKE ALL` у `anon`/`authenticated`, затем `GRANT SELECT, INSERT, UPDATE` только **`authenticated`**; политики `ui_state_select_own` / `ui_state_insert_own` / `ui_state_update_own` (`user_id = auth.uid()`, для UPDATE и **USING**, и **WITH CHECK**). Миграция: `supabase/migrations/20260512160000_ui_state_rls_own_rows.sql`. Линтер `rls_disabled_in_public` для `ui_state` снят.
 
 **Проблема:** то же, что и для `error_logs` — персональные данные в `public` без RLS.
 
@@ -67,6 +69,8 @@
 5. Миграция в git; smoke: сохранение развёрнутых списков, скрытых блоков, default list и т.д.
 
 **Риск поломки:** средний — любая ошибка в политике даст «пустой ui_state» или 403. Имеет смысл сначала прочитать один реальный ряд из таблицы и сверить имя колонки пользователя.
+
+**Фактическая реализация:** `anon` не получает доступ к таблице (клиент не трогает `ui_state` без сессии: `persistUiState` выходит при `!userRef.current`). Upsert PostgREST требует и **INSERT**, и **UPDATE** политики при конфликте по PK `user_id`.
 
 ---
 
@@ -246,7 +250,7 @@ Security + Performance раз в релиз или раз в месяц; чек�
 |-----|---------|-----------------------------------------------|
 | 1   | P0.1 ✅ | Убрать debug SELECT на `lists`               |
 | 2   | P0.2 ✅ | RLS + политики `error_logs`                   |
-| 3   | P0.3    | RLS + политики `ui_state`                     |
+| 3   | P0.3 ✅ | RLS + политики `ui_state`                     |
 | 4   | P0.4    | Ужесточить `merge_task_completion` + REVOKE   |
 | 5   | P1.1    | `user_is_editor_of_list` vs роли            |
 | 6   | P1.2    | Чистка дублей политик `lists` / `tasks`      |
