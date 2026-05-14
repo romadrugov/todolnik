@@ -532,7 +532,10 @@ export const useRealtime = ({
           };
 
           if (err) {
-            logger.error('Realtime subscription error', err, 'useRealtime');
+            logger.error('Realtime subscription error', err, 'useRealtime', {
+              fingerprint: 'realtime_subscription_error',
+              context: { channel: `user-${userId}-changes` },
+            });
             scheduleReconnect();
           }
 

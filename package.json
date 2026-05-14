@@ -20,7 +20,7 @@
     "deploy:major": "./scripts/deploy.sh major"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2",
+    "@supabase/supabase-js": "^2.105.4",
     "dexie": "3.2.7",
     "framer-motion": "^12.26.2",
     "lodash-es": "^4.17.21",

@@ -198,6 +198,9 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
             elapsedMs: elapsed,
             perQueryTimeoutMs: 10000,
             maxRetriesPerQuery: 2,
+            documentVisibility: typeof document !== 'undefined' ? document.visibilityState : 'unknown',
+            navigatorOnLine: typeof navigator !== 'undefined' ? navigator.onLine : null,
+            likelyTimerThrottle: elapsed > 35000,
           },
         });
         reject(new Error(`Data loading timeout after ${elapsed}ms`));
