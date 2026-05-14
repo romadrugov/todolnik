@@ -90,6 +90,8 @@
 
 **Риск поломки:** средний — нужны тесты shared list completion. Откат: предыдущая версия функции из git.
 
+**Фактическая реализация:** миграция `20260512170000_merge_task_completion_hardening.sql` — `REVOKE ALL … FROM PUBLIC, anon`; `GRANT EXECUTE` только `authenticated` и `service_role`. Для JWT не `service_role`: обязательны `auth.uid()`, `p_user_id = auth.uid()`, и доступ к списку задачи как у политик UPDATE на `tasks` (`user_owns_list` или accepted-коллаборатор с ролью `admin` / `edit`). Для `service_role` проверки отключены (серверный ключ только на бэкенде).
+
 ---
 
 ## Приоритет P1 — важно для целостности и предсказуемости
@@ -251,7 +253,7 @@ Security + Performance раз в релиз или раз в месяц; чек�
 | 1   | P0.1 ✅ | Убрать debug SELECT на `lists`               |
 | 2   | P0.2 ✅ | RLS + политики `error_logs`                   |
 | 3   | P0.3 ✅ | RLS + политики `ui_state`                     |
-| 4   | P0.4    | Ужесточить `merge_task_completion` + REVOKE   |
+| 4   | P0.4 ✅ | Ужесточить `merge_task_completion` + REVOKE   |
 | 5   | P1.1    | `user_is_editor_of_list` vs роли            |
 | 6   | P1.2    | Чистка дублей политик `lists` / `tasks`      |
 | 7   | P1.3    | `play_purchase_entitlements`                  |
