@@ -7,14 +7,26 @@ interface HeaderProps {
 }
 
 const Header: React.FC<HeaderProps> = ({ navigateTo }) => {
-    const { user } = useStore();
-    
+    const { user, failedSyncCount, pendingChanges, syncStatus } = useStore();
+    const needsAttention = failedSyncCount > 0 || (pendingChanges > 0 && syncStatus === 'error');
+
     return (
         <header className="flex-shrink-0 flex items-center justify-between p-4 bg-surface-light dark:bg-surface-dark">
-            <div className="flex items-center">
+            <div className="flex items-center gap-2">
                 <h1 className="text-title-large font-medium text-on-surface-light dark:text-on-surface-dark">
                     todolnik
                 </h1>
+                {needsAttention && (
+                    <button
+                        type="button"
+                        onClick={() => navigateTo('profile')}
+                        className="inline-flex items-center gap-1 rounded-full bg-error-container-light dark:bg-error-container-dark px-2 py-0.5 text-label-small font-medium text-on-error-container-light dark:text-on-error-container-dark"
+                        title="Sync issues — open profile to retry"
+                    >
+                        <span className="h-1.5 w-1.5 rounded-full bg-error-light dark:bg-error-dark" />
+                        {failedSyncCount > 0 ? failedSyncCount : pendingChanges}
+                    </button>
+                )}
             </div>
             <button 
                 onClick={() => navigateTo('profile')} 

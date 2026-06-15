@@ -3,11 +3,13 @@
  * Handles automatic synchronization of pending operations with retry logic and status tracking
  */
 
-import { useState, useEffect, useCallback, type RefObject } from 'react';
+import { useState, useEffect, useCallback, useRef, type RefObject } from 'react';
 import { supabase } from '../../supabaseClient';
-import { getSyncQueue, removeFromSyncQueue, updateSyncQueueOperation } from '../../db';
+import { getSyncQueue, removeFromSyncQueue, updateSyncQueueOperation, moveToFailedSyncQueue, getFailedSyncQueueCount, requeueAllFailedSyncOperations } from '../../db';
 import { logger } from '../../utils/logger';
-import type { User } from '../../types';
+import { getSyncErrorMessage, isRetryableError } from '../../utils/retry';
+import { groupSyncQueueByEntity } from '../../utils/syncQueueGrouping';
+import type { User, SyncOperation } from '../../types';
 
 /**
  * Sync status type
@@ -36,24 +38,33 @@ interface UseSyncReturn {
   lastSyncSuccessAt: number | null;
   /** Function to manually trigger synchronization */
   syncPendingOperations: () => Promise<void>;
+  /** Number of operations that need user attention (failed DLQ) */
+  failedSyncCount: number;
+  /** Re-queue failed operations and attempt sync again */
+  retryFailedSyncOperations: () => Promise<void>;
   /** Function to update lastSyncSuccessAt timestamp (used by CRUD operations) */
   updateLastSyncSuccessAt: () => void;
 }
 
 /**
- * Batch size for processing sync operations in parallel
+ * Batch size for processing independent entity groups in parallel (CR-3).
  */
 const BATCH_SIZE = 5;
 
 /**
- * Maximum number of retries before removing an operation from the queue
+ * How long retryable operations stay in the active queue before moving to DLQ.
  */
-const MAX_RETRIES = 3;
+const RETRYABLE_TIME_CAP_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Interval for checking and syncing pending operations (in milliseconds)
  */
 const SYNC_INTERVAL = 2000;
+
+/**
+ * Web Locks API name — serializes sync flush across tabs of the same origin.
+ */
+const SYNC_LOCK_NAME = 'todolnik-sync';
 
 /**
  * Hook for managing sync queue synchronization
@@ -69,18 +80,75 @@ const SYNC_INTERVAL = 2000;
 export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('synced');
   const [pendingChanges, setPendingChanges] = useState(0);
+  const [failedSyncCount, setFailedSyncCount] = useState(0);
   const [lastSyncSuccessAt, setLastSyncSuccessAt] = useState<number | null>(null);
 
+  /** In-flight flush in this tab — concurrent callers await the same promise (CR-1). */
+  const flushInFlightRef = useRef<Promise<void> | null>(null);
+
+  const refreshFailedSyncCount = useCallback(async () => {
+    const userId = userRef.current?.id;
+    if (!userId) {
+      setFailedSyncCount(0);
+      return 0;
+    }
+    const count = await getFailedSyncQueueCount(userId);
+    setFailedSyncCount(count);
+    return count;
+  }, [userRef]);
+
+  const updateQueueStatus = useCallback(async () => {
+    const queue = await getSyncQueue();
+    const failedCount = await refreshFailedSyncCount();
+    setPendingChanges(queue.length);
+
+    if (!isOnline) {
+      setSyncStatus('offline');
+    } else if (failedCount > 0 || queue.length > 0) {
+      setSyncStatus('error');
+    } else {
+      setSyncStatus('synced');
+    }
+  }, [isOnline, refreshFailedSyncCount]);
+
+  const handleSyncFailure = useCallback(
+    async (operation: SyncOperation, syncError: unknown) => {
+      const userId = userRef.current?.id;
+      if (!userId) return;
+
+      const retryable = isRetryableError(syncError);
+      const errorMessage = getSyncErrorMessage(syncError);
+
+      if (!retryable) {
+        await moveToFailedSyncQueue(operation, { lastError: errorMessage, retryable: false, userId });
+        return;
+      }
+
+      const age = Date.now() - operation.timestamp;
+      if (age >= RETRYABLE_TIME_CAP_MS) {
+        await moveToFailedSyncQueue(operation, {
+          lastError: `${errorMessage} (exceeded ${RETRYABLE_TIME_CAP_MS / (24 * 60 * 60 * 1000)}d retry window)`,
+          retryable: true,
+          userId,
+        });
+        return;
+      }
+
+      const updatedOp = { ...operation, retries: operation.retries + 1 };
+      await updateSyncQueueOperation(updatedOp);
+    },
+    [userRef]
+  );
+
   /**
-   * Synchronize pending operations from the sync queue
-   * Processes operations in batches for better performance
+   * One pass over the current sync queue (no cross-call mutex — caller must serialize).
    */
-  const syncPendingOperations = useCallback(async () => {
-    // Check if online and user is authenticated
+  const executeSyncFlush = useCallback(async () => {
     if (!isOnline || !userRef.current) {
       setSyncStatus('offline');
       const queue = await getSyncQueue();
       setPendingChanges(queue.length);
+      await refreshFailedSyncCount();
       return;
     }
 
@@ -94,104 +162,134 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
     setSyncStatus('syncing');
     setPendingChanges(queue.length);
 
-    // Split queue into batches for parallel processing
-    const batches: typeof queue[] = [];
-    for (let i = 0; i < queue.length; i += BATCH_SIZE) {
-      batches.push(queue.slice(i, i + BATCH_SIZE));
-    }
+    const processSyncOperation = async (operation: SyncOperation) => {
+      let syncError: unknown = null;
 
-    // Process batches sequentially, operations within each batch in parallel
-    for (const batch of batches) {
+      switch (operation.type) {
+        case 'insert': {
+          // @ts-ignore - Supabase typing doesn't support dynamic table access
+          const { error: insertError } = await (supabase as any)
+            .from(operation.table)
+            .insert([operation.data as any]);
+          syncError = insertError;
+          break;
+        }
+
+        case 'update':
+          if (operation.table === 'ui_state') {
+            // @ts-ignore - Supabase typing doesn't support dynamic table access
+            const { error: updateError } = await (supabase as any)
+              .from(operation.table)
+              .upsert([operation.data as any]);
+            syncError = updateError;
+          } else {
+            // @ts-ignore - Supabase typing doesn't support dynamic table access
+            const { error: updateError } = await (supabase as any)
+              .from(operation.table)
+              .update(operation.data as any)
+              .eq('id', (operation.data as { id: string }).id);
+            syncError = updateError;
+          }
+          break;
+
+        case 'delete': {
+          const delData = operation.data as { id?: string; list_id?: string; user_id?: string };
+          let deleteQuery = supabase.from(operation.table).delete();
+          if (operation.table === 'list_collaborators' && delData.list_id != null && delData.user_id != null) {
+            deleteQuery = deleteQuery.eq('list_id', delData.list_id).eq('user_id', delData.user_id);
+          } else if (delData.id != null) {
+            deleteQuery = deleteQuery.eq('id', delData.id);
+          } else {
+            syncError = { message: 'Delete requires id or (list_id + user_id for list_collaborators)' };
+            break;
+          }
+          const { error: deleteError } = await deleteQuery;
+          syncError = deleteError;
+          break;
+        }
+      }
+
+      if (syncError) {
+        await handleSyncFailure(operation, syncError);
+        return;
+      }
+
+      await removeFromSyncQueue(operation.id);
+      logger.debug('Synced operation', { type: operation.type, table: operation.table, id: operation.id }, 'useSync');
+      setLastSyncSuccessAt(Date.now());
+    };
+
+    const entityGroups = groupSyncQueueByEntity(queue);
+
+    for (let i = 0; i < entityGroups.length; i += BATCH_SIZE) {
+      const batch = entityGroups.slice(i, i + BATCH_SIZE);
       await Promise.allSettled(
-        batch.map(async (operation) => {
-          try {
-            let error: { message: string } | null = null;
-
-            switch (operation.type) {
-              case 'insert':
-                // @ts-ignore - Supabase typing doesn't support dynamic table access
-                const { error: insertError } = await (supabase as any)
-                  .from(operation.table)
-                  .insert([operation.data as any]);
-                error = insertError ? { message: insertError.message || 'Insert failed' } : null;
-                break;
-
-              case 'update':
-                if (operation.table === 'ui_state') {
-                  // @ts-ignore - Supabase typing doesn't support dynamic table access
-                  const { error: updateError } = await (supabase as any)
-                    .from(operation.table)
-                    .upsert([operation.data as any]);
-                  error = updateError ? { message: updateError.message || 'Update failed' } : null;
-                } else {
-                  // @ts-ignore - Supabase typing doesn't support dynamic table access
-                  const { error: updateError } = await (supabase as any)
-                    .from(operation.table)
-                    .update(operation.data as any)
-                    .eq('id', (operation.data as { id: string }).id);
-                  error = updateError ? { message: updateError.message || 'Update failed' } : null;
-                }
-                break;
-
-              case 'delete': {
-                const delData = operation.data as { id?: string; list_id?: string; user_id?: string };
-                let deleteQuery = supabase.from(operation.table).delete();
-                if (operation.table === 'list_collaborators' && delData.list_id != null && delData.user_id != null) {
-                  deleteQuery = deleteQuery.eq('list_id', delData.list_id).eq('user_id', delData.user_id);
-                } else if (delData.id != null) {
-                  deleteQuery = deleteQuery.eq('id', delData.id);
-                } else {
-                  error = { message: 'Delete requires id or (list_id + user_id for list_collaborators)' };
-                  break;
-                }
-                const { error: deleteError } = await deleteQuery;
-                error = deleteError ? { message: deleteError.message || 'Delete failed' } : null;
-                break;
-              }
+        batch.map(async (entityOps) => {
+          for (const operation of entityOps) {
+            try {
+              await processSyncOperation(operation);
+            } catch (error) {
+              logger.error('Failed to sync operation', error, 'useSync');
+              await handleSyncFailure(operation, error);
             }
-
-            if (error) {
-              // Increment retry counter
-              const updatedOp = { ...operation, retries: operation.retries + 1 };
-              if (updatedOp.retries >= MAX_RETRIES) {
-                // Remove after max retries
-                logger.error('Operation failed after 3 retries, removing', operation, 'useSync');
-                await removeFromSyncQueue(operation.id);
-                return { success: false, operation };
-              } else {
-                // Update operation with new retry count
-                await updateSyncQueueOperation(updatedOp);
-                return { success: false, operation };
-              }
-            } else {
-              // Success - remove from queue
-              await removeFromSyncQueue(operation.id);
-              logger.debug('Synced operation', { type: operation.type, table: operation.table, id: operation.id }, 'useSync');
-              setLastSyncSuccessAt(Date.now());
-              return { success: true, operation };
-            }
-          } catch (error) {
-            logger.error('Failed to sync operation', error, 'useSync');
-            return { success: false, operation, error };
           }
         })
       );
 
-      // Update status after each batch
       const remainingAfterBatch = await getSyncQueue();
       setPendingChanges(remainingAfterBatch.length);
     }
 
-    // Final status check after processing all batches
-    const remaining = await getSyncQueue();
-    setPendingChanges(remaining.length);
-    
-    if (remaining.length === 0) {
-      setSyncStatus('synced');
+    await updateQueueStatus();
+  }, [isOnline, userRef, handleSyncFailure, updateQueueStatus, refreshFailedSyncCount]);
+
+  const runFlushWithLock = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+      await navigator.locks.request(SYNC_LOCK_NAME, executeSyncFlush);
     } else {
-      setSyncStatus('error');
+      await executeSyncFlush();
     }
-  }, [isOnline, userRef]);
+  }, [executeSyncFlush]);
+
+  /**
+   * Synchronize pending operations from the sync queue.
+   * Serialized per tab (shared in-flight promise) and across tabs (Web Lock).
+   */
+  const syncPendingOperations = useCallback(async () => {
+    if (flushInFlightRef.current) {
+      return flushInFlightRef.current;
+    }
+
+    const promise = (async () => {
+      await runFlushWithLock();
+
+      // Ops enqueued while this flush ran — one extra pass under the same lock chain.
+      if (isOnline && userRef.current) {
+        const remaining = await getSyncQueue();
+        if (remaining.length > 0) {
+          await runFlushWithLock();
+        }
+      }
+    })();
+
+    flushInFlightRef.current = promise;
+    try {
+      await promise;
+    } finally {
+      flushInFlightRef.current = null;
+    }
+  }, [isOnline, userRef, runFlushWithLock]);
+
+  const retryFailedSyncOperations = useCallback(async () => {
+    const userId = userRef.current?.id;
+    if (!userId) return;
+
+    const requeued = await requeueAllFailedSyncOperations(userId);
+    await refreshFailedSyncCount();
+    if (requeued > 0) {
+      await syncPendingOperations();
+    }
+  }, [userRef, refreshFailedSyncCount, syncPendingOperations]);
 
   // Immediate synchronization when network comes back online
   useEffect(() => {
@@ -209,7 +307,7 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
   useEffect(() => {
     if (!isOnline || !userRef.current) return;
 
-    let syncInterval: NodeJS.Timeout | null = null;
+    let syncInterval: ReturnType<typeof setInterval> | null = null;
 
     const checkAndSync = async () => {
       const queue = await getSyncQueue();
@@ -241,15 +339,17 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
   useEffect(() => {
     const updateStatus = async () => {
       const queue = await getSyncQueue();
+      const failedCount = await refreshFailedSyncCount();
       setPendingChanges(queue.length);
-      
+
       if (!isOnline) {
         setSyncStatus('offline');
+      } else if (failedCount > 0) {
+        setSyncStatus('error');
       } else if (queue.length > 0) {
         if (syncStatus !== 'syncing') {
           setSyncStatus('syncing');
-          // Sync immediately if there are pending operations
-          syncPendingOperations().catch((error) => 
+          syncPendingOperations().catch((error) =>
             logger.error('syncPendingOperations failed', error, 'useSync')
           );
         }
@@ -257,10 +357,9 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
         setSyncStatus('synced');
       }
     };
-    
-    // Update status immediately when online status changes
+
     updateStatus();
-  }, [isOnline, syncStatus, syncPendingOperations]);
+  }, [isOnline, syncStatus, syncPendingOperations, refreshFailedSyncCount]);
 
   /**
    * Update lastSyncSuccessAt timestamp
@@ -273,8 +372,10 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
   return {
     syncStatus,
     pendingChanges,
+    failedSyncCount,
     lastSyncSuccessAt,
     syncPendingOperations,
+    retryFailedSyncOperations,
     updateLastSyncSuccessAt,
   };
 };

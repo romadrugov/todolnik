@@ -1,5 +1,5 @@
 import Dexie, { Table } from 'dexie';
-import type { Task, List, Habit, SyncOperation, ListCollaborator, UserProfile } from './types';
+import type { Task, List, Habit, SyncOperation, FailedSyncOperation, ListCollaborator, UserProfile } from './types';
 import { logger } from './utils/logger';
 
 // We extend Dexie to get type-safety for our tables.
@@ -8,6 +8,7 @@ export class TodolnikDB extends Dexie {
   lists!: Table<List>;
   habits!: Table<Habit>;
   syncQueue!: Table<SyncOperation>;
+  syncFailedQueue!: Table<FailedSyncOperation>;
   listCollaborators!: Table<ListCollaborator>;
   userProfiles!: Table<UserProfile>;
 
@@ -21,6 +22,15 @@ export class TodolnikDB extends Dexie {
         lists: 'id, name',             // Primary key 'id', and index for name
         habits: 'id, userId, startDate', // Primary key 'id', indexes for userId and startDate
         syncQueue: 'id, timestamp, table, type', // Primary key 'id', indexes for timestamp, table, and type
+        listCollaborators: 'id, listId, userId, status, [listId+userId]',
+        userProfiles: 'id, email'
+      });
+      (this as Dexie).version(26).stores({
+        tasks: 'id, listId, dueDate',
+        lists: 'id, name',
+        habits: 'id, userId, startDate',
+        syncQueue: 'id, timestamp, table, type',
+        syncFailedQueue: 'id, timestamp, userId, failedAt, retryable',
         listCollaborators: 'id, listId, userId, status, [listId+userId]',
         userProfiles: 'id, email'
       });
@@ -384,19 +394,142 @@ export const clearSyncQueue = async (): Promise<void> => {
   }
 };
 
-// --- UTILITY ---
-// A single function to clear all user data from IndexedDB, typically used on logout.
-export const clearLocalData = async (): Promise<void> => {
+// --- FAILED SYNC QUEUE (DLQ) ---
+
+export const moveToFailedSyncQueue = async (
+  operation: SyncOperation,
+  meta: { lastError: string; retryable: boolean; userId: string }
+): Promise<void> => {
   if (!isDbAvailable()) return;
   try {
-    await Promise.all([
+    const failed: FailedSyncOperation = {
+      ...operation,
+      lastError: meta.lastError,
+      failedAt: Date.now(),
+      retryable: meta.retryable,
+      userId: meta.userId,
+    };
+    await db.transaction('rw', db.syncQueue, db.syncFailedQueue, async () => {
+      await db.syncFailedQueue.put(failed);
+      await db.syncQueue.delete(operation.id);
+    });
+    logger.warn('Moved operation to failed sync queue', {
+      id: operation.id,
+      table: operation.table,
+      type: operation.type,
+      retryable: meta.retryable,
+    }, 'db');
+  } catch (error) {
+    logger.error('Failed to move operation to failed sync queue', error, 'db');
+  }
+};
+
+export const getFailedSyncQueue = async (userId: string): Promise<FailedSyncOperation[]> => {
+  if (!isDbAvailable()) return [];
+  try {
+    return await db.syncFailedQueue.where('userId').equals(userId).sortBy('failedAt');
+  } catch (error) {
+    logger.error('Failed to get failed sync queue', error, 'db');
+    return [];
+  }
+};
+
+export const getFailedSyncQueueCount = async (userId: string): Promise<number> => {
+  if (!isDbAvailable()) return 0;
+  try {
+    return await db.syncFailedQueue.where('userId').equals(userId).count();
+  } catch (error) {
+    logger.error('Failed to count failed sync queue', error, 'db');
+    return 0;
+  }
+};
+
+export const requeueAllFailedSyncOperations = async (userId: string): Promise<number> => {
+  if (!isDbAvailable()) return 0;
+  try {
+    const failed = await getFailedSyncQueue(userId);
+    if (failed.length === 0) return 0;
+
+    await db.transaction('rw', db.syncQueue, db.syncFailedQueue, async () => {
+      for (const op of failed) {
+        const { lastError: _lastError, failedAt: _failedAt, retryable: _retryable, userId: _userId, ...syncOp } = op;
+        await db.syncQueue.put({
+          ...syncOp,
+          retries: 0,
+          timestamp: Date.now(),
+        });
+        await db.syncFailedQueue.delete(op.id);
+      }
+    });
+
+    logger.info('Requeued failed sync operations', { count: failed.length }, 'db');
+    return failed.length;
+  } catch (error) {
+    logger.error('Failed to requeue failed sync operations', error, 'db');
+    return 0;
+  }
+};
+
+export const clearFailedSyncQueue = async (): Promise<void> => {
+  if (!isDbAvailable()) return;
+  try {
+    await db.syncFailedQueue.clear();
+    logger.debug('Failed sync queue cleared', undefined, 'db');
+  } catch (error) {
+    logger.error('Failed to clear failed sync queue', error, 'db');
+  }
+};
+
+export const preservePendingSyncForUser = async (userId: string): Promise<number> => {
+  if (!isDbAvailable()) return 0;
+  try {
+    const queue = await getSyncQueue();
+    if (queue.length === 0) return 0;
+
+    await db.transaction('rw', db.syncQueue, db.syncFailedQueue, async () => {
+      for (const operation of queue) {
+        const failed: FailedSyncOperation = {
+          ...operation,
+          lastError: 'Signed out before sync completed',
+          failedAt: Date.now(),
+          retryable: true,
+          userId,
+        };
+        await db.syncFailedQueue.put(failed);
+        await db.syncQueue.delete(operation.id);
+      }
+    });
+
+    logger.info('Preserved pending sync operations for user', { userId, count: queue.length }, 'db');
+    return queue.length;
+  } catch (error) {
+    logger.error('Failed to preserve pending sync operations', error, 'db');
+    return 0;
+  }
+};
+
+export interface ClearLocalDataOptions {
+  /** Keep sync queues so unsynced edits survive logout / token issues (CR-4). */
+  preserveSync?: boolean;
+}
+
+// --- UTILITY ---
+// Clears cached user content from IndexedDB. Sync queues are preserved by default.
+export const clearLocalData = async (options: ClearLocalDataOptions = {}): Promise<void> => {
+  const preserveSync = options.preserveSync ?? true;
+  if (!isDbAvailable()) return;
+  try {
+    const clears: Promise<void>[] = [
       clearLocalTasks(),
       clearLocalLists(),
       clearLocalHabits(),
       clearLocalListCollaborators(),
       clearLocalUserProfiles(),
-      clearSyncQueue(),
-    ]);
+    ];
+    if (!preserveSync) {
+      clears.push(clearSyncQueue(), clearFailedSyncQueue());
+    }
+    await Promise.all(clears);
   } catch (error) {
     logger.error('Failed to clear local data from IndexedDB', error, 'db');
   }

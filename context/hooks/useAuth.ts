@@ -6,7 +6,7 @@
 import { useState, useEffect, useRef, useCallback, type Dispatch, type SetStateAction, type RefObject } from 'react';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '../../supabaseClient';
-import { clearLocalData } from '../../db';
+import { clearLocalData, preservePendingSyncForUser } from '../../db';
 import { mapSupabaseUserToAppUser } from '../services/mapperService';
 import { loadFromCache, clearCache, getLeftListIds } from '../services/cacheService';
 import { updateAllTaskReminders } from '../../utils/notifications';
@@ -136,6 +136,38 @@ export const useAuth = ({
   const [user, setUser] = useState<User | null>(null);
   const [isFetching, setIsFetching] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const isLoggingOutRef = useRef(false);
+
+  useEffect(() => {
+    isLoggingOutRef.current = isLoggingOut;
+  }, [isLoggingOut]);
+
+  const finalizeLocalSignOut = useCallback(async (userId: string | undefined) => {
+    if (userId) {
+      await preservePendingSyncForUser(userId);
+    }
+    cleanupRealtimeSubscription();
+    setUser(null);
+    userRef.current = null;
+    sessionRef.current = null;
+    setTasks([]);
+    setLists([]);
+    setUiState(defaultUiState);
+    setDefaultListIdState(null);
+    clearCache();
+    dataLoadedRef.current = false;
+    setIsFetching(false);
+    await clearLocalData({ preserveSync: true });
+  }, [
+    cleanupRealtimeSubscription,
+    setTasks,
+    setLists,
+    setUiState,
+    setDefaultListIdState,
+    userRef,
+    sessionRef,
+    dataLoadedRef,
+  ]);
 
   // Update userRef when user state changes
   useEffect(() => {
@@ -719,23 +751,16 @@ export const useAuth = ({
         return;
       }
 
-      // CRITICAL FIX: Handle token refresh errors
-      // If refresh fails, Supabase may not always fire SIGNED_OUT, so we need to handle it
+      // Token refresh failed — transient; keep local data and in-memory state (CR-4).
       if (event === 'TOKEN_REFRESHED' && !session) {
-        logger.error('TOKEN_REFRESHED event fired but no session provided - token refresh failed', undefined, 'useAuth');
-        // Token refresh failed - clear session and logout
-        cleanupRealtimeSubscription();
-        setUser(null);
-        userRef.current = null;
+        logger.warn(
+          'Token refresh failed — keeping local data until explicit sign-out',
+          { userId: userRef.current?.id },
+          'useAuth'
+        );
         sessionRef.current = null;
-        setTasks([]);
-        setLists([]);
-        setUiState(defaultUiState);
-        setDefaultListIdState(null);
-        clearCache();
-        dataLoadedRef.current = false;
+        cleanupRealtimeSubscription();
         setIsFetching(false);
-        clearLocalData().catch((error) => logger.error('clearLocalData failed', error, 'useAuth'));
         return;
       }
 
@@ -1170,19 +1195,10 @@ export const useAuth = ({
         }
 
       } else if (event === 'SIGNED_OUT') {
-        cleanupRealtimeSubscription();
-        setUser(null);
-        userRef.current = null;
-        setTasks([]);
-        setLists([]);
-        setUiState(defaultUiState);
-        setDefaultListIdState(null);
-        // НЕ удаляем defaultListId из localStorage - он хранится на сервере
-        clearCache();
-        sessionRef.current = null;
-        dataLoadedRef.current = false;
-        setIsFetching(false);
-        clearLocalData().catch((error) => logger.error('clearLocalData failed', error, 'useAuth'));
+        if (isLoggingOutRef.current) {
+          return;
+        }
+        await finalizeLocalSignOut(userRef.current?.id);
       }
     });
 
@@ -1220,6 +1236,7 @@ export const useAuth = ({
     cleanupRealtimeSubscription,
     isOnline,
     saveToCache,
+    finalizeLocalSignOut,
   ]);
 
   /**
@@ -1283,27 +1300,17 @@ export const useAuth = ({
    */
   const logout = useCallback(async () => {
     setIsLoggingOut(true);
+    const userId = userRef.current?.id;
 
     try {
       await supabase.auth.signOut();
     } catch (err) {
       logger.error('logout failed', err, 'useAuth');
     } finally {
-      setUser(null);
-      userRef.current = null;
-      setTasks([]);
-      setLists([]);
-      setUiState(defaultUiState);
-      setDefaultListIdState(null);
-      // НЕ удаляем defaultListId из localStorage - он хранится на сервере
-      sessionRef.current = null;
-      dataLoadedRef.current = false;
-      setIsFetching(false);
+      await finalizeLocalSignOut(userId);
       setIsLoggingOut(false);
-      clearCache();
-      clearLocalData().catch((error) => logger.error('clearLocalData failed', error, 'useAuth'));
     }
-  }, [setTasks, setLists, setHabits, setUiState, setDefaultListIdState, userRef, sessionRef, dataLoadedRef]);
+  }, [userRef, finalizeLocalSignOut]);
 
   return {
     user,

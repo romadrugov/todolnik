@@ -69,7 +69,9 @@ interface StoreContextType {
     isLoggingOut: boolean;
     syncStatus: 'synced' | 'syncing' | 'offline' | 'error';
     pendingChanges: number;
+    failedSyncCount: number;
     lastSyncSuccessAt: number | null;
+    retryFailedSyncOperations: () => Promise<void>;
     signInWithGoogle: () => Promise<{ error: { message: string } | null }>;
     logout: () => Promise<void>;
     addList: (list: Omit<List, 'id' | 'position' | 'userId'> & { color?: string; textColor?: string }) => Promise<List | undefined>;
@@ -190,7 +192,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const { loadUserData, loadUiStateForUser, carryOverTasks } = useDataLoading();
 
     // Use sync hook
-    const { syncStatus, pendingChanges, lastSyncSuccessAt, syncPendingOperations, updateLastSyncSuccessAt } = useSync({
+    const { syncStatus, pendingChanges, failedSyncCount, lastSyncSuccessAt, syncPendingOperations, retryFailedSyncOperations, updateLastSyncSuccessAt } = useSync({
       isOnline,
       userRef,
     });
@@ -1190,7 +1192,9 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         isLoggingOut,
         syncStatus,
         pendingChanges,
+        failedSyncCount,
         lastSyncSuccessAt,
+        retryFailedSyncOperations,
         signInWithGoogle,
         logout,
         addList,

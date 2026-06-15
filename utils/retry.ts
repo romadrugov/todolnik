@@ -1,36 +1,50 @@
 /**
- * Retry utility with exponential backoff
+ * Retry utility with exponential backoff and sync-error classification.
  */
 
-export const isRetryableError = (error: any): boolean => {
+type SyncErrorLike = {
+  message?: string;
+  status?: number;
+  code?: string;
+};
+
+export const getSyncErrorMessage = (error: unknown): string => {
+  if (!error) return 'Unknown error';
+  if (typeof error === 'string') return error;
+  if (typeof error === 'object' && 'message' in error) {
+    const message = (error as SyncErrorLike).message;
+    if (typeof message === 'string' && message.length > 0) return message;
+  }
+  return String(error);
+};
+
+export const isRetryableError = (error: unknown): boolean => {
   if (!error) return false;
-  
-  // Сетевые ошибки
-  if (error.message?.includes('network') || error.message?.includes('fetch')) {
+
+  if (typeof error === 'object') {
+    const e = error as SyncErrorLike;
+
+    if (e.code === 'PGRST301' || e.code === 'PGRST116' || e.code === '42501' || e.code === '23505') {
+      return false;
+    }
+
+    if (typeof e.status === 'number') {
+      if (e.status >= 500 && e.status < 600) return true;
+      if (e.status === 408 || e.status === 429 || e.status === 409) return true;
+      if (e.status >= 400 && e.status < 500) return false;
+    }
+  }
+
+  const message = getSyncErrorMessage(error).toLowerCase();
+  if (
+    message.includes('network') ||
+    message.includes('fetch') ||
+    message.includes('timeout') ||
+    message.includes('connection')
+  ) {
     return true;
   }
-  
-  // HTTP ошибки 5xx (серверные)
-  if (error.status >= 500 && error.status < 600) {
-    return true;
-  }
-  
-  // Таймауты
-  if (error.message?.includes('timeout')) {
-    return true;
-  }
-  
-  // Supabase специфичные ошибки
-  if (error.code === 'PGRST301' || error.code === 'PGRST116') {
-    return false; // Не повторяемые ошибки
-  }
-  
-  // По умолчанию повторяем для сетевых ошибок
-  if (error.message?.toLowerCase().includes('network') || 
-      error.message?.toLowerCase().includes('connection')) {
-    return true;
-  }
-  
+
   return false;
 };
 
@@ -39,30 +53,27 @@ export const retryWithBackoff = async <T>(
   maxRetries: number = 3,
   baseDelay: number = 1000
 ): Promise<T> => {
-  let lastError: any;
-  
+  let lastError: unknown;
+
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
       return await fn();
     } catch (error) {
       lastError = error;
-      
+
       if (!isRetryableError(error)) {
-        // Не повторяемая ошибка - сразу выбрасываем
         throw error;
       }
-      
+
       if (attempt === maxRetries - 1) {
-        // Последняя попытка - выбрасываем ошибку
         throw error;
       }
-      
-      // Exponential backoff: 1s, 2s, 4s
+
       const delay = baseDelay * Math.pow(2, attempt);
       console.log(`⏳ Retry attempt ${attempt + 1}/${maxRetries} after ${delay}ms`);
-      await new Promise(resolve => setTimeout(resolve, delay));
+      await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
-  
+
   throw lastError;
 };

@@ -161,3 +161,11 @@ export interface SyncOperation {
   timestamp: number;
   retries: number;
 }
+
+/** Operation moved out of the active sync queue after repeated or permanent failures (CR-2). */
+export interface FailedSyncOperation extends SyncOperation {
+  lastError: string;
+  failedAt: number;
+  retryable: boolean;
+  userId: string;
+}

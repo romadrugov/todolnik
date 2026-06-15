@@ -7,6 +7,8 @@ import { getToday, getAvoidHabitCurrentStreak } from '../utils/dateUtils';
 import AvatarCropModal from '../components/AvatarCropModal';
 import type { ListCollaborator } from '../types';
 
+const appLogoUrl = new URL('../icons/Logo.png', import.meta.url).href;
+
 interface ProfileScreenProps {
   onBack: () => void;
 }
@@ -29,6 +31,9 @@ const LoggedInView: React.FC = () => {
     acceptInvite,
     declineInvite,
     refreshUserData,
+    failedSyncCount,
+    pendingChanges,
+    retryFailedSyncOperations,
   } = useStore();
 
     const [isEditingName, setIsEditingName] = useState(false);
@@ -43,6 +48,7 @@ const LoggedInView: React.FC = () => {
     const [invitesError, setInvitesError] = useState<string | null>(null);
     const [declineConfirm, setDeclineConfirm] = useState<{ inviteId: string; listName: string } | null>(null);
     const [defaultListName, setDefaultListName] = useState<string>('None');
+    const [isRetryingSync, setIsRetryingSync] = useState(false);
 
     const avatarInputRef = useRef<HTMLInputElement>(null);
     const defaultListSelectorRef = useRef<HTMLDivElement>(null);
@@ -379,7 +385,7 @@ const LoggedInView: React.FC = () => {
                                 </div>
                             ) : (
                                 <div className="flex items-center group">
-                                    <h2 className="text-headline-small font-bold text-on-primary-container-light dark:text-on-primary-container-dark truncate">
+                                    <h2 className="text-headline-small font-bold text-on-primary-container-light dark:text-on-primary-container-dark truncate user-text">
                                         {user!.name}
                                     </h2>
                                     <button 
@@ -392,7 +398,7 @@ const LoggedInView: React.FC = () => {
                                     </button>
                                 </div>
                             )}
-                            <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80 truncate mt-1">
+                            <p className="user-text text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80 truncate mt-1">
                                 {user!.email}
                             </p>
                         </div>
@@ -472,6 +478,38 @@ const LoggedInView: React.FC = () => {
                     </div>
                 </div>
 
+                {(failedSyncCount > 0 || pendingChanges > 0) && (
+                    <div className="space-y-3">
+                        <h3 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark px-2">
+                            Sync
+                        </h3>
+                        <div className="bg-error-container-light/30 dark:bg-error-container-dark/30 border border-error-light/20 dark:border-error-dark/20 rounded-3xl p-4 shadow-sm space-y-3">
+                            <p className="text-body-medium text-on-surface-light dark:text-on-surface-dark">
+                                {failedSyncCount > 0
+                                    ? `${failedSyncCount} change${failedSyncCount === 1 ? '' : 's'} could not sync and need attention.`
+                                    : `${pendingChanges} change${pendingChanges === 1 ? '' : 's'} waiting to sync.`}
+                            </p>
+                            {failedSyncCount > 0 && (
+                                <button
+                                    type="button"
+                                    disabled={isRetryingSync}
+                                    onClick={async () => {
+                                        setIsRetryingSync(true);
+                                        try {
+                                            await retryFailedSyncOperations();
+                                        } finally {
+                                            setIsRetryingSync(false);
+                                        }
+                                    }}
+                                    className="w-full rounded-2xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark py-3 text-label-large font-medium disabled:opacity-50"
+                                >
+                                    {isRetryingSync ? 'Retrying…' : 'Retry failed changes'}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 {/* Invites Section */}
                 <div className="space-y-3">
                     <h3 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark px-2">Invites</h3>
@@ -543,7 +581,7 @@ const LoggedInView: React.FC = () => {
                                     </svg>
                                 </div>
                                 <label htmlFor="theme" className="text-body-large font-medium text-on-surface-light dark:text-on-surface-dark">
-                                    Theme
+                                    theme
                                 </label>
                             </div>
                             <div 
@@ -553,7 +591,7 @@ const LoggedInView: React.FC = () => {
                             >
                                 <div className="w-full px-4 py-3 bg-surface-variant-light dark:bg-surface-variant-dark rounded-2xl border border-outline-light/20 dark:border-outline-dark/20 cursor-pointer flex items-center justify-between hover:brightness-[0.95] dark:hover:brightness-110 transition-all">
                                     <span className="text-body-large font-medium text-on-surface-light dark:text-on-surface-dark">
-                                        {theme === 'light' ? '☀️ Light' : theme === 'dark' ? '🌙 Dark' : '⚙️ System'}
+                                        {theme === 'light' ? '☀️ light' : theme === 'dark' ? '🌙 dark' : '⚙️ system'}
                                     </span>
                                     <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-transform ${isThemeSelectorOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor">
                                         <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -571,7 +609,7 @@ const LoggedInView: React.FC = () => {
                                         >
                                             <span className="flex items-center">
                                                 <span className="text-lg mr-2">☀️</span>
-                                                <span className="font-medium">Light</span>
+                                                <span className="font-medium">light</span>
                                             </span>
                                             {theme === 'light' && (
                                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-light dark:text-primary-dark" viewBox="0 0 20 20" fill="currentColor">
@@ -589,7 +627,7 @@ const LoggedInView: React.FC = () => {
                                         >
                                             <span className="flex items-center">
                                                 <span className="text-lg mr-2">🌙</span>
-                                                <span className="font-medium">Dark</span>
+                                                <span className="font-medium">dark</span>
                                             </span>
                                             {theme === 'dark' && (
                                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-light dark:text-primary-dark" viewBox="0 0 20 20" fill="currentColor">
@@ -607,7 +645,7 @@ const LoggedInView: React.FC = () => {
                                         >
                                             <span className="flex items-center">
                                                 <span className="text-lg mr-2">⚙️</span>
-                                                <span className="font-medium">System</span>
+                                                <span className="font-medium">system</span>
                                             </span>
                                             {theme === 'system' && (
                                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-light dark:text-primary-dark" viewBox="0 0 20 20" fill="currentColor">
@@ -674,7 +712,7 @@ const LoggedInView: React.FC = () => {
                                             >
                                                 <span className="flex items-center">
                                                     <span className={`w-3 h-3 rounded-full ${list.color} mr-2`}></span>
-                                                    <span className="font-medium">{list.name}</span>
+                                                    <span className="font-medium user-text">{list.name}</span>
                                                 </span>
                                                 {defaultListId === list.id && (
                                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-light dark:text-primary-dark" viewBox="0 0 20 20" fill="currentColor">
@@ -709,7 +747,7 @@ const LoggedInView: React.FC = () => {
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.4.47
+                    todolnik v0.4.56
                 </p>
             </div>
 
@@ -765,10 +803,8 @@ const LoggedOutView: React.FC = () => {
       <div className="flex-grow flex flex-col justify-center items-center px-6 py-12 bg-background-light dark:bg-background-dark">
         {/* Logo/Icon Section */}
         <div className="mb-12 flex flex-col items-center space-y-4">
-          <div className="w-24 h-24 rounded-full bg-primary-light dark:bg-primary-dark flex items-center justify-center shadow-lg">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-12 h-12 text-on-primary-light dark:text-on-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-            </svg>
+          <div className="mb-12 flex h-24 w-24 shrink-0 items-center justify-center">
+            <img src={appLogoUrl} alt="" className="h-full w-full object-contain drop-shadow-md dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
           </div>
           <div className="text-center space-y-2">
             <h1 className="text-display-small text-on-background-light dark:text-on-background-dark font-bold">
