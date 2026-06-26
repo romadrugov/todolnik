@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
 interface TimeGoalModalProps {
@@ -9,6 +9,30 @@ interface TimeGoalModalProps {
   goalTarget: number; // in minutes
   habitTitle: string;
   habitType?: 'do' | 'avoid'; // Add habit type to support Avoid habits
+}
+
+function computeTimeRemainingSeconds(
+  habitType: 'do' | 'avoid',
+  isRunning: boolean,
+  initialTimeRemaining: number,
+  pausedTime: number,
+  startTime: number | null,
+  currentTime: number
+): number {
+  if (habitType === 'do') {
+    if (!isRunning) {
+      return Math.max(0, initialTimeRemaining - pausedTime);
+    }
+    const elapsed = startTime !== null ? Math.floor((currentTime - startTime) / 1000) : 0;
+    const totalElapsed = pausedTime + elapsed;
+    return Math.max(0, initialTimeRemaining - totalElapsed);
+  }
+
+  if (!isRunning) {
+    return pausedTime;
+  }
+  const elapsed = startTime !== null ? Math.floor((currentTime - startTime) / 1000) : 0;
+  return pausedTime + elapsed;
 }
 
 const TimeGoalModal: React.FC<TimeGoalModalProps> = ({
@@ -113,44 +137,24 @@ const TimeGoalModal: React.FC<TimeGoalModalProps> = ({
     };
   }, [isRunning, startTime]);
   
-  // Calculate actual time based on system time
-  // For Do habits: count down (remaining time)
-  // For Avoid habits: count up (elapsed time)
-  const timeRemaining = (() => {
-    if (habitType === 'do') {
-      // Do habits: count down from remaining time
-      if (!isRunning) {
-        return Math.max(0, initialTimeRemaining - pausedTime);
-      }
-      
-      const elapsed = startTime !== null ? Math.floor((currentTime - startTime) / 1000) : 0;
-      const totalElapsed = pausedTime + elapsed;
-      const remaining = Math.max(0, initialTimeRemaining - totalElapsed);
-      
-      // Auto-stop when time runs out
-      if (remaining === 0 && isRunning) {
-        setIsRunning(false);
-      }
-      
-      return remaining;
-    } else {
-      // Avoid habits: count up from currentProgress
-      // pausedTime contains the base progress (currentProgress * 60)
-      // elapsed is additional time in this session
-      if (!isRunning) {
-        return pausedTime; // Return base progress when paused
-      }
-      
-      const elapsed = startTime !== null ? Math.floor((currentTime - startTime) / 1000) : 0;
-      const totalElapsed = pausedTime + elapsed;
-      
-      // Auto-stop when limit is exceeded (optional - can continue tracking)
-      const totalMinutes = Math.floor(totalElapsed / 60);
-      // Don't auto-stop for Avoid habits - let user continue tracking
-      
-      return totalElapsed; // Return total elapsed time (counts up from currentProgress)
+  const timeRemaining = useMemo(
+    () =>
+      computeTimeRemainingSeconds(
+        habitType,
+        isRunning,
+        initialTimeRemaining,
+        pausedTime,
+        startTime,
+        currentTime
+      ),
+    [habitType, isRunning, initialTimeRemaining, pausedTime, startTime, currentTime]
+  );
+
+  useEffect(() => {
+    if (habitType === 'do' && timeRemaining === 0 && isRunning) {
+      setIsRunning(false);
     }
-  })();
+  }, [habitType, timeRemaining, isRunning]);
   
   // Handle page visibility changes (when user returns to tab/unlocks screen)
   useEffect(() => {
@@ -446,7 +450,7 @@ const TimeGoalModal: React.FC<TimeGoalModalProps> = ({
           className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4 animate-scale-in relative"
           onClick={(e) => e.stopPropagation()}
         >
-        <h2 className="text-headline-small font-semibold text-on-surface-light dark:text-on-surface-dark">
+        <h2 className="text-headline-small font-semibold text-on-surface-light dark:text-on-surface-dark user-text">
           {habitTitle}
         </h2>
         

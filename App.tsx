@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useStore } from './context/AppContext';
 import { View, Task, SubTask, Habit } from './types';
 import { saveScrollPosition, getScrollPosition } from './utils/scrollPosition';
@@ -19,6 +19,8 @@ import ListDetailScreen from './screens/ListDetailScreen';
 import EditSubtaskScreen from './screens/EditSubtaskScreen';
 import WelcomeScreen from './screens/WelcomeScreen';
 import LandingScreen from './landing/LandingScreen';
+
+const appLogoUrl = new URL('./icons/Logo.png', import.meta.url).href;
 
 const toLocalISOString = (date: Date) => {
     const year = date.getFullYear();
@@ -76,25 +78,12 @@ const SplashScreen = () => {
 
                     {/* Main logo container with subtle rotation */}
                     <div
-                        className="relative flex items-center justify-center w-20 h-20 rounded-3xl bg-primary-light dark:bg-primary-dark shadow-lg"
+                        className="relative flex h-20 w-20 items-center justify-center"
                         style={{
                             animation: 'logo-float 3s ease-in-out infinite'
                         }}
                     >
-                        {/* Checkmark icon */}
-                        <svg
-                            className="w-10 h-10 text-on-primary-light dark:text-on-primary-dark"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                            />
-                        </svg>
+                        <img src={appLogoUrl} alt="" className="h-full w-full object-contain drop-shadow-md dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
                     </div>
                 </div>
 
@@ -194,6 +183,29 @@ const SplashScreen = () => {
     );
 };
 
+/** Stub restored from localStorage after refresh — only `{ id }`, not an in-flight edit. */
+const isTaskEditStub = (task: Partial<Task>): boolean =>
+    Boolean(task.id) && !('listId' in task) && !('title' in task);
+
+const isOAuthCallbackActive = (): boolean => {
+    const hash = window.location.hash;
+    return (
+        hash.includes('access_token') ||
+        hash.includes('type=recovery') ||
+        window.location.href.includes('access_token')
+    );
+};
+
+const isAuthProtectedView = (currentView: View, detailListId: string | null): boolean =>
+    currentView === 'addTask' ||
+    currentView === 'addHabit' ||
+    currentView === 'tasks' ||
+    currentView === 'lists' ||
+    currentView === 'habits' ||
+    (currentView === 'listDetail' && detailListId != null);
+
+type AuthGateState = 'ok' | 'wait' | View;
+
 function App() {
     const { user, isFetching, tasks, habits, toggleHabitCompletion, updateGoalProgress, deleteHabit, updateHabitOrder, updateHabit } = useStore();
     const [view, setView] = useState<View>(() => {
@@ -224,39 +236,45 @@ function App() {
         return null;
     });
     const [habitToEdit, setHabitToEdit] = useState<Partial<Habit> | null>(null);
+    /** Tracks which task id was hydrated from store (CR-6 — avoid overwriting in-flight edits). */
+    const taskToEditHydratedIdRef = useRef<string | null>(null);
     const [habitsCurrentDate, setHabitsCurrentDate] = useState<string>(() => {
         const saved = localStorage.getItem('habitsCurrentDate');
         return saved || getToday();
     });
 
-    // CRITICAL: Sync taskToEdit with actual task state when task is updated
-    // This ensures that when a task is modified (e.g., subtasks deleted), taskToEdit stays in sync
-    // Also restore full task data from tasks array if we only have an ID (e.g., after page refresh)
+    // Hydrate taskToEdit once after page refresh (stub with id only).
+    // Do NOT replace taskToEdit on every tasks[] update — that wipes in-flight edits (CR-6).
     useEffect(() => {
-        if (taskToEdit?.id && tasks.length > 0) {
-            const currentTask = tasks.find(t => t.id === taskToEdit.id);
-            if (currentTask) {
-                // If we only have an ID (minimal task object), restore full task
-                // Or if task was updated, sync taskToEdit with current state
-                if (!taskToEdit.title || currentTask !== taskToEdit) {
-                    logger.debug('Syncing taskToEdit with updated task state', {
-                        taskId: taskToEdit.id,
-                        oldSubtasksCount: (taskToEdit.subtasks || []).length,
-                        newSubtasksCount: (currentTask.subtasks || []).length,
-                        restoringFromStorage: !taskToEdit.title
-                    }, 'App');
-                    setTaskToEdit(currentTask);
-                }
-            } else {
-                // Task not found - clear from localStorage
-                logger.warn('Task to edit not found in tasks array', { taskId: taskToEdit.id }, 'App');
+        if (!taskToEdit?.id) {
+            taskToEditHydratedIdRef.current = null;
+            if (!taskToEdit && localStorage.getItem('editingTaskId')) {
                 localStorage.removeItem('editingTaskId');
-                setTaskToEdit(null);
             }
-        } else if (!taskToEdit && localStorage.getItem('editingTaskId')) {
-            // If taskToEdit is null but we have saved ID, clear it (user navigated away)
-            localStorage.removeItem('editingTaskId');
+            return;
         }
+
+        if (tasks.length === 0) return;
+
+        const currentTask = tasks.find((t) => t.id === taskToEdit.id);
+        if (!currentTask) {
+            logger.warn('Task to edit not found in tasks array', { taskId: taskToEdit.id }, 'App');
+            localStorage.removeItem('editingTaskId');
+            setTaskToEdit(null);
+            taskToEditHydratedIdRef.current = null;
+            return;
+        }
+
+        if (taskToEditHydratedIdRef.current === taskToEdit.id) {
+            return;
+        }
+
+        if (isTaskEditStub(taskToEdit)) {
+            logger.debug('Hydrating taskToEdit from store after refresh', { taskId: taskToEdit.id }, 'App');
+            setTaskToEdit(currentTask);
+        }
+
+        taskToEditHydratedIdRef.current = taskToEdit.id;
     }, [tasks, taskToEdit?.id]);
 
     const [subtaskToEdit, setSubtaskToEdit] = useState<{ subtask: SubTask; taskId: string } | null>(null);
@@ -577,7 +595,12 @@ function App() {
             } else {
                 // Fallback: try to get view from URL hash
                 const hash = window.location.hash.replace('#', '').split('?')[0].split('&')[0]; // Get hash without query params
-                if (hash === 'tasks' || hash === 'lists' || hash === 'habits' || hash === 'addTask' || hash === 'addHabit' || hash === 'profile' || hash === 'listDetail' || hash === 'login' || hash === 'landing') {
+                if (hash === 'editSubtask') {
+                    if (state?.subtaskToEdit) {
+                        setSubtaskToEdit(state.subtaskToEdit);
+                    }
+                    newView = (state?.view as View) || (localStorage.getItem('lastView') as View) || 'tasks';
+                } else if (hash === 'tasks' || hash === 'lists' || hash === 'habits' || hash === 'addTask' || hash === 'addHabit' || hash === 'profile' || hash === 'listDetail' || hash === 'login' || hash === 'landing') {
                     newView = hash as View;
                 } else {
                     // Try to restore from localStorage (for habits view with Weekly/Overall tabs)
@@ -692,8 +715,16 @@ function App() {
             const currentHash = window.location.hash.replace('#', '').split('?')[0].split('&')[0]; // Get hash without query params
             // Legacy: redirect old habitStats URL to habits
             if (currentHash === 'habitStats') {
-                window.history.replaceState({ view: 'habits', listDetailId: null, taskToEdit: null }, '', '/#habits');
+                window.history.replaceState({ view: 'habits', listDetailId: null, taskToEdit: null, subtaskToEdit: null }, '', '/#habits');
                 if (view !== 'habits') setView('habits');
+                setSubtaskToEdit(null);
+                return;
+            }
+            if (currentHash === 'editSubtask') {
+                const histState = window.history.state as { subtaskToEdit?: { subtask: SubTask; taskId: string } } | null;
+                if (histState?.subtaskToEdit) {
+                    setSubtaskToEdit(histState.subtaskToEdit);
+                }
                 return;
             }
             if (currentHash === 'tasks' || currentHash === 'lists' || currentHash === 'habits' || currentHash === 'addTask' || currentHash === 'addHabit' || currentHash === 'profile' || currentHash === 'listDetail' || currentHash === 'login' || currentHash === 'landing') {
@@ -714,12 +745,13 @@ function App() {
                     // Set flag to prevent recursive calls
                     isNavigatingRef.current = true;
                     setView(newView);
+                    setSubtaskToEdit(null);
                     // Only update history if state doesn't match
                     const currentState = window.history.state;
                     if (!currentState || currentState.view !== newView) {
                         // Use root path for all views
                         window.history.replaceState(
-                            { view: newView, listDetailId: null, taskToEdit: null },
+                            { view: newView, listDetailId: null, taskToEdit: null, subtaskToEdit: null },
                             '',
                             `/#${newView}`
                         );
@@ -743,6 +775,7 @@ function App() {
     // Navigate function with history management
     const navigateTo = React.useCallback((newView: View, addToHistory: boolean = true) => {
         isNavigatingRef.current = true;
+        setSubtaskToEdit(null);
 
         // Save current view to localStorage for persistence (especially for habits view with Weekly/Overall tabs)
         if (newView === 'tasks' || newView === 'lists' || newView === 'habits' || newView === 'addTask' || newView === 'addHabit' || newView === 'profile' || newView === 'listDetail' || newView === 'login' || newView === 'landing') {
@@ -783,10 +816,12 @@ function App() {
             setTaskToEdit(null);
             localStorage.removeItem('editingTaskId');
             setListDetailId(null);
-        } else if (newView === 'profile') {
+        } else if (newView === 'profile' || newView === 'addTask' || newView === 'addHabit' || newView === 'listDetail' || newView === 'login' || newView === 'landing') {
             setTaskToEdit(null);
             localStorage.removeItem('editingTaskId');
-            // Keep listDetailId if coming from listDetail
+            if (newView !== 'listDetail') {
+                setListDetailId(null);
+            }
         }
 
         // For main navigation (tasks/lists/habits via bottom nav), replace state instead of push
@@ -794,10 +829,16 @@ function App() {
         const isMainView = newView === 'tasks' || newView === 'lists' || newView === 'habits';
 
         // Create state object - only include relevant data for the target view
-        const state: { view: View; listDetailId: string | null; taskToEdit: Partial<Task> | null } = {
+        const state: {
+            view: View;
+            listDetailId: string | null;
+            taskToEdit: Partial<Task> | null;
+            subtaskToEdit: null;
+        } = {
             view: newView,
             listDetailId: null,
             taskToEdit: null,
+            subtaskToEdit: null,
         };
 
         // Only preserve listDetailId if we're navigating to listDetail
@@ -890,6 +931,7 @@ function App() {
             localStorage.setItem('editingTaskId', task.id);
         }
 
+        taskToEditHydratedIdRef.current = task.id;
         setTaskToEdit(task);
         const state = {
             view: 'addTask' as View,
@@ -1126,31 +1168,49 @@ function App() {
         }
     }, [isFetching]);
 
+    const authGateState = useMemo((): AuthGateState => {
+        if (view === 'landing') return 'ok';
+
+        if (view === 'login') {
+            if (user) {
+                const savedView = localStorage.getItem('lastView') as View | null;
+                return savedView === 'habits' ? 'habits' : 'tasks';
+            }
+            return 'ok';
+        }
+
+        if (!isAuthProtectedView(view, listDetailId)) return 'ok';
+        if (user) return 'ok';
+        if (isFetching || isOAuthCallbackActive()) return 'wait';
+        if (Date.now() < oauthGracePeriodEndRef.current) return 'wait';
+        if (isNavigatingRef.current) return 'wait';
+        return 'login';
+    }, [view, user, isFetching, listDetailId]);
+
+    useEffect(() => {
+        if (authGateState !== 'ok' && authGateState !== 'wait') {
+            navigateTo(authGateState, true);
+        }
+    }, [authGateState, navigateTo]);
+
     // Show splash screen while fetching initial data (regardless of user state)
     // This ensures the loading screen disappears only after setupData completes
     if (isFetching) {
         logger.debug('Showing SplashScreen', { isFetching, hasUser: !!user }, 'App');
-        return <SplashScreen />;
+        return (
+            <div className="app-height w-screen overflow-hidden font-sans antialiased relative">
+                <SplashScreen />
+            </div>
+        );
     }
 
     const renderContent = () => {
         if (view === 'landing') {
             return <LandingScreen navigateTo={navigateTo} />;
         }
-        // Show welcome screen on login view (only for unauthenticated users)
+
         if (view === 'login') {
-            // CRITICAL: If user is authenticated but somehow on login view, redirect to tasks
-            // This prevents breaking back navigation when user is logged in
-            // BUT: If we were on habits view, restore it instead
-            if (user) {
-                const savedView = localStorage.getItem('lastView') as View | null;
-                if (savedView === 'habits') {
-                    navigateTo('habits', true);
-                } else {
-                    navigateTo('tasks', true);
-                }
-                return null;
-            }
+            if (authGateState !== 'ok') return null;
             return (
                 <div className="flex flex-col h-full w-full bg-background-light dark:bg-background-dark">
                     <main className="flex-1 overflow-hidden flex items-center justify-center w-full">
@@ -1160,83 +1220,24 @@ function App() {
             );
         }
 
+        if (authGateState !== 'ok') {
+            return null;
+        }
+
         if (subtaskToEdit) {
             return <EditSubtaskScreen onDone={handleDoneEditSubtask} subtask={subtaskToEdit.subtask} taskId={subtaskToEdit.taskId} />;
         }
         if (view === 'addTask') {
-            // CRITICAL FIX: Check for OAuth callback and isFetching before redirecting
-            const isOAuthCallback = window.location.hash.includes('access_token') || window.location.hash.includes('type=recovery') || window.location.href.includes('access_token');
-            // CRITICAL: Only redirect if user is not authenticated AND we're not fetching AND not processing OAuth callback
-            // AND we're not in the middle of navigation AND not in OAuth grace period
-            if (!user && !isFetching && !isOAuthCallback && Date.now() >= oauthGracePeriodEndRef.current) {
-                // Don't redirect during navigation to avoid breaking back button
-                if (!isNavigatingRef.current) {
-                    navigateTo('login', true);
-                }
-                return null;
-            }
-            // If we're processing OAuth callback or fetching, wait
-            if (!user && (isFetching || isOAuthCallback)) {
-                return null;
-            }
             return <AddTaskScreen onDone={handleDoneAddTask} taskToEdit={taskToEdit} currentDate={currentDate} />;
         }
         if (view === 'addHabit') {
-            // CRITICAL FIX: Check for OAuth callback and isFetching before redirecting
-            const isOAuthCallback = window.location.hash.includes('access_token') || window.location.hash.includes('type=recovery') || window.location.href.includes('access_token');
-            // CRITICAL: Only redirect if user is not authenticated AND we're not fetching AND not processing OAuth callback AND not in OAuth grace period
-            if (!user && !isFetching && !isOAuthCallback && Date.now() >= oauthGracePeriodEndRef.current) {
-                if (!isNavigatingRef.current) {
-                    navigateTo('login', true);
-                }
-                return null;
-            }
-            // If we're processing OAuth callback or fetching, wait
-            if (!user && (isFetching || isOAuthCallback)) {
-                return null;
-            }
             return <AddHabitScreen onDone={handleDoneAddHabit} habitToEdit={habitToEdit} />;
         }
         if (view === 'profile') {
             return <ProfileScreen onBack={handleBackFromProfile} />;
         }
         if (view === 'listDetail' && listDetailId) {
-            // CRITICAL FIX: Check for OAuth callback and isFetching before redirecting
-            const isOAuthCallback = window.location.hash.includes('access_token') || window.location.hash.includes('type=recovery') || window.location.href.includes('access_token');
-            // CRITICAL: Only redirect if user is not authenticated AND we're not fetching AND not processing OAuth callback AND not in OAuth grace period
-            if (!user && !isFetching && !isOAuthCallback && Date.now() >= oauthGracePeriodEndRef.current) {
-                if (!isNavigatingRef.current) {
-                    navigateTo('login', true);
-                }
-                return null;
-            }
-            // If we're processing OAuth callback or fetching, wait
-            if (!user && (isFetching || isOAuthCallback)) {
-                return null;
-            }
             return <ListDetailScreen listId={listDetailId} onBack={handleBackFromListDetail} onEditTask={handleEditTask} onEditSubtask={handleEditSubtask} />;
-        }
-
-        // Main layout for tasks and lists (only for authenticated users)
-        // CRITICAL FIX: Check for OAuth callback and isFetching before redirecting
-        // On mobile/PWA, OAuth callback processing can take time, so we need to wait
-        const currentHashForOAuth = window.location.hash;
-        const isOAuthCallback = currentHashForOAuth.includes('access_token') || currentHashForOAuth.includes('type=recovery') || window.location.href.includes('access_token');
-        
-        // CRITICAL: Only redirect if user is not authenticated AND we're not fetching AND not processing OAuth callback
-        // AND we're not in the middle of navigation AND not in OAuth grace period
-        if (!user && !isFetching && !isOAuthCallback && Date.now() >= oauthGracePeriodEndRef.current) {
-            // Don't redirect during navigation to avoid breaking back button
-            if (!isNavigatingRef.current) {
-                navigateTo('login', true);
-            }
-            return null;
-        }
-        
-        // If we're processing OAuth callback or fetching, show loading state instead of redirecting
-        if (!user && (isFetching || isOAuthCallback)) {
-            // Don't redirect - wait for OAuth callback to complete or fetching to finish
-            return null;
         }
 
         return (

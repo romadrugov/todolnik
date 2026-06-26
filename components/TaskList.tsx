@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import type { List, Task, SubTask } from '../types';
 import TaskItem from './TaskItem';
 import { useStore } from '../context/AppContext';
@@ -63,7 +63,7 @@ const TaskList: React.FC<TaskListProps> = ({
   // considered completed for the current user only if they are in
   // completedBy/acknowledgedBy for this date. For all other cases we
   // fall back to completedOn.
-  const isTaskCompletedForCurrentUser = (task: Task): boolean => {
+  const isTaskCompletedForCurrentUser = useCallback((task: Task): boolean => {
     if (!currentDate) return false;
     const completionMode = task.completionMode ?? 'any';
     const isSharedList = !!list.isShared;
@@ -81,10 +81,13 @@ const TaskList: React.FC<TaskListProps> = ({
     }
 
     return completedOnIncludes(task.completedOn, currentDate);
-  };
+  }, [currentDate, list.isShared, user?.id]);
 
   // Filter visible tasks first (same as subtasks - work with visible tasks directly)
-  const visibleTasks = initialTasks.filter(task => showCompleted || !isTaskCompletedForCurrentUser(task));
+  const visibleTasks = useMemo(
+    () => initialTasks.filter(task => showCompleted || !isTaskCompletedForCurrentUser(task)),
+    [initialTasks, showCompleted, isTaskCompletedForCurrentUser],
+  );
   const [localTasksState, setLocalTasksState] = useState(visibleTasks);
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -135,6 +138,9 @@ const TaskList: React.FC<TaskListProps> = ({
           }
         }
 
+        if (next.length === prevState.length && next.every((task, i) => task === prevState[i])) {
+          return prevState;
+        }
         return next;
       });
     }
@@ -432,9 +438,9 @@ const TaskList: React.FC<TaskListProps> = ({
               })}
             </div>
           )}
-          <span className={`font-bold text-title-medium truncate ${displayTextColor}`}>{list.name}</span>
+          <span className={`font-bold text-title-medium truncate user-text ${displayTextColor}`}>{list.name}</span>
           {allCompleted ? (
-            <span className="ml-2 flex items-center" aria-label="All tasks completed">
+            <span className="ml-2 flex items-center" aria-label="all tasks completed">
               <svg 
                 xmlns="http://www.w3.org/2000/svg" 
                 className="h-5 w-5 text-green-600 dark:text-green-400" 
@@ -454,10 +460,10 @@ const TaskList: React.FC<TaskListProps> = ({
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">
           {canAddTasks && (
-            <button onClick={e => { e.stopPropagation(); setIsAdding(true); if (!isExpanded) { onToggleExpanded(list.id); } }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={`Quickly add a task to ${list.name}`}><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+            <button onClick={e => { e.stopPropagation(); setIsAdding(true); if (!isExpanded) { onToggleExpanded(list.id); } }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={`quickly add a task to ${list.name}`}><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
           )}
           <div className="relative flex-shrink-0" ref={menuRef}>
-            <button onClick={(e) => { e.stopPropagation(); setIsMenuOpen(p => !p); }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={`More options for ${list.name} list`}><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
+            <button onClick={(e) => { e.stopPropagation(); setIsMenuOpen(p => !p); }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={`more options for ${list.name} list`}><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
             {isMenuOpen && (
               <div className="absolute right-0 top-full mt-1 w-48 bg-surface-light dark:bg-surface-variant-dark rounded-xl shadow-lg ring-1 ring-black/5 dark:ring-white/5 z-30">
                 <div className="py-1">
@@ -466,25 +472,25 @@ const TaskList: React.FC<TaskListProps> = ({
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.5L15.232 5.232z" />
                       </svg>
-                      <span>Edit list</span>
+                      <span>edit list</span>
                     </button>
                   )}
                   {allCompleted ? (
                     <button onClick={(e) => { e.stopPropagation(); uncompleteAllTasksInList(list.id, currentDate); setIsMenuOpen(false); }} className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5">
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
-                      <span>Unmark all</span>
+                      <span>unmark all</span>
                     </button>
                   ) : (
                     <button onClick={(e) => { e.stopPropagation(); completeAllTasksInList(list.id, currentDate); setIsMenuOpen(false); }} className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5">
                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                       <span>Mark all as complete</span>
+                       <span>mark all as complete</span>
                     </button>
                   )}
                 </div>
               </div>
             )}
           </div>
-          <button onClick={(e) => { e.stopPropagation(); onToggleExpanded(list.id); }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={isExpanded ? `Collapse ${list.name} list` : `Expand ${list.name} list`}><svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg></button>
+          <button onClick={(e) => { e.stopPropagation(); onToggleExpanded(list.id); }} className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`} aria-label={isExpanded ? `collapse ${list.name} list` : `expand ${list.name} list`}><svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg></button>
         </div>
       </div>
       <div 
@@ -589,9 +595,9 @@ const TaskList: React.FC<TaskListProps> = ({
                                 onClick={() => onToggleShowCompleted(list.id)}
                                 className={`inline-flex items-center gap-1.5 py-1.5 px-3 text-body-small shrink-0 transition-opacity ${displayTextColor} opacity-80 hover:opacity-100 active:opacity-100`}
                                 aria-expanded={showCompleted}
-                                aria-label={showCompleted ? 'Hide completed tasks' : 'Show completed tasks'}
+                                aria-label={showCompleted ? 'hide completed tasks' : 'show completed tasks'}
                               >
-                                <span>Completed</span>
+                                <span>completed</span>
                                 <span className="opacity-70">({completedCountFromInitial})</span>
                                 <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-200 ${showCompleted ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="currentColor">
                                   <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>

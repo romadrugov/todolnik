@@ -22,6 +22,11 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Task, List, Habit, User, SubTask, ListCollaborator, UserProfile, ListRole } from '../types';
 import { addToSyncQueue } from '../db';
 import {
+  buildTaskCompletionPatch,
+  mergeTaskCompletionOnServer,
+  patchTasksOnServer,
+} from './services/taskSyncService';
+import {
     toLocalISOString,
     doesDateMatchRepeatPattern,
     isSubtaskForDate
@@ -640,34 +645,52 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         setTasks(updatedTasks);
         
         if (currentUserId) {
-            const tasksToUpdate = updatedTasks.filter(t => t.listId === listId && t.completedOn.includes(date));
-            const updates = tasksToUpdate.map(mapAppTaskToSupabaseTask);
+            const tasksToComplete = updatedTasks.filter(
+                (t) => t.listId === listId && t.completedOn.includes(date)
+            );
+            const previousById = new Map(previousTasks.map((t) => [t.id, t]));
+
             if (isOnline) {
-                const { error } = await supabase.from('tasks').upsert(updates as any);
-                if (error) {
-                    await handleApiError(error, 'Ошибка выполнения всех задач');
-                    // Сохранить в очередь при ошибке
-                    for (const update of updates) {
+                const results = await Promise.allSettled(
+                    tasksToComplete.map(async (t) => {
+                        if (previousById.get(t.id)?.completedOn.includes(date)) return;
+                        const { error } = await mergeTaskCompletionOnServer(t.id, date, currentUserId, true);
+                        if (error) throw error;
+
+                        const prev = previousById.get(t.id);
+                        const subtasksChanged =
+                            JSON.stringify(t.subtasks) !== JSON.stringify(prev?.subtasks);
+                        if (subtasksChanged) {
+                            const { error: subtasksError } = await patchTasksOnServer([
+                                { id: t.id, subtasks: t.subtasks, updated_at: now },
+                            ]);
+                            if (subtasksError) throw subtasksError;
+                        }
+                    })
+                );
+                const failed = results.find((r) => r.status === 'rejected');
+                if (failed) {
+                    const reason = failed.status === 'rejected' ? failed.reason : null;
+                    await handleApiError(reason, 'Ошибка выполнения всех задач');
+                    for (const t of tasksToComplete) {
                         await addToSyncQueue({
                             type: 'update',
                             table: 'tasks',
-                            data: update
+                            data: buildTaskCompletionPatch(t, now) as unknown as Record<string, unknown>,
                         });
                     }
                     setTasks(previousTasks);
                     setIsMutating(false);
-                    throw error;
-                } else {
-                    // Успешно обновлено - обновляем lastSyncSuccessAt
-                    updateLastSyncSuccessAt();
+                    throw reason;
                 }
+                updateLastSyncSuccessAt();
             } else {
-                // Офлайн - сохранить в очередь
-                for (const update of updates) {
+                for (const t of tasksToComplete) {
+                    if (previousById.get(t.id)?.completedOn.includes(date)) continue;
                     await addToSyncQueue({
                         type: 'update',
                         table: 'tasks',
-                        data: update as unknown as Record<string, unknown>
+                        data: buildTaskCompletionPatch(t, now) as unknown as Record<string, unknown>,
                     });
                 }
             }
@@ -710,34 +733,52 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         setTasks(updatedTasks);
         
         if (currentUserId) {
-            const tasksToUpdate = updatedTasks.filter(t => t.listId === listId);
-            const updates = tasksToUpdate.map(mapAppTaskToSupabaseTask);
+            const tasksToUncomplete = previousTasks.filter(
+                (t) => t.listId === listId && t.completedOn.includes(date)
+            );
+
             if (isOnline) {
-                const { error } = await supabase.from('tasks').upsert(updates as any);
-                if (error) {
-                    await handleApiError(error, 'Ошибка снятия выполнения');
-                    // Сохранить в очередь при ошибке
-                    for (const update of updates) {
+                const results = await Promise.allSettled(
+                    tasksToUncomplete.map(async (t) => {
+                        const { error } = await mergeTaskCompletionOnServer(t.id, date, currentUserId, false);
+                        if (error) throw error;
+
+                        const updated = updatedTasks.find((u) => u.id === t.id);
+                        const subtasksChanged =
+                            updated &&
+                            JSON.stringify(updated.subtasks) !== JSON.stringify(t.subtasks);
+                        if (subtasksChanged && updated) {
+                            const { error: subtasksError } = await patchTasksOnServer([
+                                { id: t.id, subtasks: updated.subtasks, updated_at: now },
+                            ]);
+                            if (subtasksError) throw subtasksError;
+                        }
+                    })
+                );
+                const failed = results.find((r) => r.status === 'rejected');
+                if (failed) {
+                    const reason = failed.status === 'rejected' ? failed.reason : null;
+                    await handleApiError(reason, 'Ошибка снятия выполнения');
+                    for (const t of tasksToUncomplete) {
+                        const patched = updatedTasks.find((u) => u.id === t.id) ?? t;
                         await addToSyncQueue({
                             type: 'update',
                             table: 'tasks',
-                            data: update
+                            data: buildTaskCompletionPatch(patched, now) as unknown as Record<string, unknown>,
                         });
                     }
                     setTasks(previousTasks);
                     setIsMutating(false);
-                    throw error;
-                } else {
-                    // Успешно обновлено - обновляем lastSyncSuccessAt
-                    updateLastSyncSuccessAt();
+                    throw reason;
                 }
+                updateLastSyncSuccessAt();
             } else {
-                // Офлайн - сохранить в очередь
-                for (const update of updates) {
+                for (const t of tasksToUncomplete) {
+                    const patched = updatedTasks.find((u) => u.id === t.id) ?? t;
                     await addToSyncQueue({
                         type: 'update',
                         table: 'tasks',
-                        data: update as unknown as Record<string, unknown>
+                        data: buildTaskCompletionPatch(patched, now) as unknown as Record<string, unknown>,
                     });
                 }
             }

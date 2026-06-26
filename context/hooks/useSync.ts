@@ -9,6 +9,7 @@ import { getSyncQueue, removeFromSyncQueue, updateSyncQueueOperation, moveToFail
 import { logger } from '../../utils/logger';
 import { getSyncErrorMessage, isRetryableError } from '../../utils/retry';
 import { groupSyncQueueByEntity } from '../../utils/syncQueueGrouping';
+import { upsertTaskPatchesOnServer } from '../services/taskSyncService';
 import type { User, SyncOperation } from '../../types';
 
 /**
@@ -182,12 +183,27 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
               .from(operation.table)
               .upsert([operation.data as any]);
             syncError = updateError;
+          } else if (operation.table === 'tasks') {
+            const raw = operation.data as Record<string, unknown>;
+            if (!raw.id || typeof raw.id !== 'string') {
+              syncError = { message: 'Task update missing id' };
+              break;
+            }
+            const { error: taskError } = await upsertTaskPatchesOnServer([raw]);
+            syncError = taskError;
           } else {
+            const raw = operation.data as Record<string, unknown>;
+            const id = raw.id;
+            if (!id || typeof id !== 'string') {
+              syncError = { message: `Update on ${operation.table} missing id` };
+              break;
+            }
+            const { id: _id, ...patch } = raw;
             // @ts-ignore - Supabase typing doesn't support dynamic table access
             const { error: updateError } = await (supabase as any)
               .from(operation.table)
-              .update(operation.data as any)
-              .eq('id', (operation.data as { id: string }).id);
+              .update(patch)
+              .eq('id', id);
             syncError = updateError;
           }
           break;
@@ -335,11 +351,15 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
     };
   }, [isOnline, userRef, syncPendingOperations]);
 
-  // Update status when online status changes
+  // Update status when online status changes (do not depend on syncStatus — avoids re-trigger loops)
   useEffect(() => {
+    let cancelled = false;
+
     const updateStatus = async () => {
       const queue = await getSyncQueue();
       const failedCount = await refreshFailedSyncCount();
+      if (cancelled) return;
+
       setPendingChanges(queue.length);
 
       if (!isOnline) {
@@ -347,19 +367,20 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
       } else if (failedCount > 0) {
         setSyncStatus('error');
       } else if (queue.length > 0) {
-        if (syncStatus !== 'syncing') {
-          setSyncStatus('syncing');
-          syncPendingOperations().catch((error) =>
-            logger.error('syncPendingOperations failed', error, 'useSync')
-          );
-        }
+        setSyncStatus('syncing');
+        syncPendingOperations().catch((error) =>
+          logger.error('syncPendingOperations failed', error, 'useSync')
+        );
       } else {
         setSyncStatus('synced');
       }
     };
 
     updateStatus();
-  }, [isOnline, syncStatus, syncPendingOperations, refreshFailedSyncCount]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline, syncPendingOperations, refreshFailedSyncCount]);
 
   /**
    * Update lastSyncSuccessAt timestamp

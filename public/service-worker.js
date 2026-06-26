@@ -1,17 +1,9 @@
-importScripts('https://unpkg.com/dexie@3.2.7/dist/dexie.js');
-
-const CACHE_NAME = 'todolnik-cache-v0-4-47'; // Версия обновляется автоматически из package.json при сборке
-
-const db = new Dexie('todolnikDB');
-db.version(1).stores({
-  tasks: 'id, listId, dueDate',
-  lists: 'id, name',
-  // syncQueue is no longer needed in the online-first model
-});
+const CACHE_NAME = 'todolnik-cache-v0-4-56'; // Версия обновляется автоматически из package.json при сборке
 
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
+  '/icon-32.png',
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',

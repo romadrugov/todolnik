@@ -11,6 +11,13 @@ import { addToSyncQueue } from '../../db';
 import { validateTask, validateTaskListId } from '../../utils/validation';
 import { canManageTasks as canManageTasksByRole, canDeleteTasks as canDeleteTasksByRole } from '../../utils/listPermissions';
 import { mapAppTaskToSupabaseTask } from '../services/mapperService';
+import {
+  buildTaskCompletionPatch,
+  buildTaskPositionPatches,
+  buildTaskSubtasksPatch,
+  mergeTaskCompletionOnServer,
+  patchTasksOnServer,
+} from '../services/taskSyncService';
 import { retryWithBackoff } from '../../utils/retry';
 import { scheduleTaskReminder, cancelTaskReminder, cancelAllTaskReminders, updateAllTaskReminders } from '../../utils/notifications';
 import { doesDateMatchRepeatPattern, isSubtaskForDate } from '../../utils/dateUtils';
@@ -65,7 +72,7 @@ interface UseTasksReturn {
   /** Update an existing task */
   updateTask: (task: Task) => Promise<void>;
   /** Update the order of tasks */
-  updateTaskOrder: (reorderedTasks: Task[]) => Promise<void>;
+  updateTaskOrder: (reorderedTasks: Task[], options?: { skipServerSync?: boolean }) => Promise<void>;
   /** Delete a task */
   deleteTask: (taskId: string) => Promise<void>;
   /** Toggle task completion for a specific date */
@@ -544,38 +551,34 @@ export const useTasks = ({
 
 
     // Функция для синхронизации порядка задач (батчинг - все изменения одним запросом)
-    const syncTaskOrder = useCallback(async (updates: SupabaseTaskRow[]) => {
+    const syncTaskOrder = useCallback(async (orderedTasks: Task[], updatedAt?: string) => {
         const currentUserId = getCurrentUserId();
-        if (updates.length === 0 || !currentUserId) return;
-        
+        if (orderedTasks.length === 0 || !currentUserId) return;
+
+        const patches = buildTaskPositionPatches(orderedTasks, updatedAt);
+
         if (isOnline) {
-            // Батчинг: отправляем все изменения одним запросом upsert
-            logger.debug(`Syncing task order: ${updates.length} tasks in one batch`, undefined, 'useTasks');
-            const { error } = await supabase.from('tasks').upsert(updates as any);
+            logger.debug(`Syncing task order: ${patches.length} position patches`, undefined, 'useTasks');
+            const { error } = await patchTasksOnServer(patches);
             if (error) {
                 await handleApiError(error, 'Ошибка обновления порядка задач');
-                // Сохранить в очередь при ошибке
-                for (const update of updates) {
+                for (const patch of patches) {
                     await addToSyncQueue({
                         type: 'update',
                         table: 'tasks',
-                        data: update as unknown as Record<string, unknown>
+                        data: patch as unknown as Record<string, unknown>,
                     });
                 }
                 throw error;
-            } else {
-                // Успешно обновлено - обновляем lastSyncSuccessAt
-                updateLastSyncSuccessAt();
-                logger.debug(`Task order synced: ${updates.length} tasks updated`, undefined, 'useTasks');
-                // Realtime получит события автоматически для каждого обновления
             }
+            updateLastSyncSuccessAt();
+            logger.debug(`Task order synced: ${patches.length} tasks updated`, undefined, 'useTasks');
         } else {
-            // Офлайн - сохранить в очередь
-            for (const update of updates) {
+            for (const patch of patches) {
                 await addToSyncQueue({
                     type: 'update',
                     table: 'tasks',
-                    data: update as any
+                    data: patch as unknown as Record<string, unknown>,
                 });
             }
         }
@@ -586,7 +589,7 @@ export const useTasks = ({
    * @param reorderedTasks - An array of tasks in the new desired order
    */
   const updateTaskOrder = useCallback(
-    async (reorderedTasks: Task[]): Promise<void> => {
+    async (reorderedTasks: Task[], options?: { skipServerSync?: boolean }): Promise<void> => {
       if (reorderedTasks.length === 0) return;
       setIsMutating(true);
 
@@ -617,18 +620,11 @@ export const useTasks = ({
         return newTasks;
       });
 
-      if (currentUserId) {
-        // Use full task payload so new tasks (not yet present on the server)
-        // can be inserted without violating NOT NULL constraints.
-        // tasksWithTimestamp already contains the latest completion state,
-        // so we won't lose completed_on/completed_by.
-        const updates = tasksWithTimestamp.map((t) =>
-          mapAppTaskToSupabaseTask({ ...t, userId: currentUserId })
-        ) as unknown as SupabaseTaskRow[];
+      if (currentUserId && !options?.skipServerSync) {
         const prevPromise = listSyncPromiseRef.current.get(listId) ?? Promise.resolve();
         const ourPromise = prevPromise
           .catch(() => {})
-          .then(() => syncTaskOrder(updates))
+          .then(() => syncTaskOrder(tasksWithTimestamp, now))
           .finally(() => {
             if (listSyncPromiseRef.current.get(listId) === ourPromise) {
               listSyncPromiseRef.current.delete(listId);
@@ -881,8 +877,51 @@ export const useTasks = ({
         position: index,
       }));
 
-      if (reorderedTasksWithPositions.length > 0) {
-        await updateTaskOrder(reorderedTasksWithPositions);
+      const now = new Date().toISOString();
+      const subtasksChanged =
+        JSON.stringify(updatedSubtasks) !== JSON.stringify(task.subtasks || []);
+
+      await updateTaskOrder(reorderedTasksWithPositions, { skipServerSync: true });
+
+      if (isOnline) {
+        const { error: rpcError } = await mergeTaskCompletionOnServer(
+          taskId,
+          date,
+          currentUserId,
+          !isCompleted
+        );
+        if (rpcError) {
+          await handleApiError(rpcError, 'Ошибка обновления выполнения задачи');
+          throw rpcError;
+        }
+        updateLastSyncSuccessAt();
+
+        if (subtasksChanged) {
+          const { error: subtasksError } = await patchTasksOnServer([
+            buildTaskSubtasksPatch(taskId, updatedSubtasks, now),
+          ]);
+          if (subtasksError) {
+            await handleApiError(subtasksError, 'Ошибка обновления подзадач');
+            await addToSyncQueue({
+              type: 'update',
+              table: 'tasks',
+              data: buildTaskSubtasksPatch(taskId, updatedSubtasks, now) as unknown as Record<string, unknown>,
+            });
+            throw subtasksError;
+          }
+        }
+
+        await syncTaskOrder(reorderedTasksWithPositions, now);
+      } else {
+        await addToSyncQueue({
+          type: 'update',
+          table: 'tasks',
+          data: buildTaskCompletionPatch(
+            { ...updatedTask, position: task.position, updatedAt: now },
+            now
+          ) as unknown as Record<string, unknown>,
+        });
+        await syncTaskOrder(reorderedTasksWithPositions, now);
       }
 
       logger.debug(
@@ -896,7 +935,7 @@ export const useTasks = ({
         'useTasks'
       );
     },
-    [tasks, getCurrentUserId, userRef, isOnline, updateTaskOrder, canManageTasksForList]
+    [tasks, getCurrentUserId, userRef, isOnline, updateTaskOrder, syncTaskOrder, canManageTasksForList, updateLastSyncSuccessAt]
   );
 
   /**

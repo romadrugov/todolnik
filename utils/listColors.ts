@@ -80,3 +80,33 @@ export const listColorOptions = [
     { color: 'bg-teal-100 dark:bg-teal-700', textColor: 'text-teal-900 dark:text-white' },
 ];
 
+const addClassTokens = (tokens: Set<string>, classString: string) => {
+    for (const token of classString.split(/\s+/)) {
+        if (token) tokens.add(token);
+    }
+};
+
+/**
+ * Tailwind safelist for list/habit colors stored in DB and applied at runtime.
+ * Play CDN generated these on the fly; local JIT only emits classes found in source.
+ */
+export const buildListColorSafelist = (): string[] => {
+    const tokens = new Set<string>();
+
+    const addColorPair = (color: string, textColor: string) => {
+        addClassTokens(tokens, color);
+        addClassTokens(tokens, textColor);
+        for (const token of color.split(/\s+/)) {
+            if (token.startsWith('bg-')) {
+                tokens.add(token.replace(/^bg-/, 'ring-'));
+            }
+        }
+    };
+
+    for (const option of listColorOptions) {
+        addColorPair(option.color, option.textColor);
+    }
+
+    return [...tokens];
+};
+

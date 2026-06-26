@@ -2,21 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" id="theme-color-meta" content="#FFFBFE" />
     <link rel="manifest" href="/manifest.json" />
     <title>todolnik</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      // Handle Tailwind CSS loading errors
-      window.addEventListener('error', function(e) {
-        if (e.target && e.target.tagName === 'SCRIPT' && e.target.src && e.target.src.includes('tailwindcss')) {
-          console.error('Failed to load Tailwind CSS from CDN. The app may not display correctly.');
-          // You could load a fallback stylesheet here if needed
-        }
-      }, true);
-    </script>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" onerror="console.error('Failed to load Google Fonts. The app will use system fonts.');">
     <script>
       const themeColorMeta = document.getElementById('theme-color-meta');
@@ -30,103 +21,6 @@
         document.documentElement.classList.remove('dark');
         if (themeColorMeta) {
           themeColorMeta.content = '#FFFBFE'; // surface-light color
-        }
-      }
-      
-      // Configure TailwindCSS with Material You 3 design tokens
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              // Light Theme Colors
-              'primary-light': '#6750A4',
-              'on-primary-light': '#FFFFFF',
-              'primary-container-light': '#EADDFF',
-              'on-primary-container-light': '#21005D',
-              'secondary-light': '#625B71',
-              'on-secondary-light': '#FFFFFF',
-              'secondary-container-light': '#E8DEF8',
-              'on-secondary-container-light': '#1D192B',
-              'tertiary-light': '#7D5260',
-              'on-tertiary-light': '#FFFFFF',
-              'tertiary-container-light': '#FFD8E4',
-              'on-tertiary-container-light': '#31111D',
-              'error-light': '#B3261E',
-              'on-error-light': '#FFFFFF',
-              'error-container-light': '#F9DEDC',
-              'on-error-container-light': '#410E0B',
-              'background-light': '#FFFBFE',
-              'on-background-light': '#1C1B1F',
-              'surface-light': '#FFFBFE',
-              'on-surface-light': '#1C1B1F',
-              'surface-container-lowest-light': '#FFFBFE',
-              'surface-container-low-light': '#F7F2FA',
-              'surface-container-light': '#F3EDF7',
-              'surface-container-high-light': '#ECE6F0',
-              'surface-container-highest-light': '#E7E0EC',
-              'surface-variant-light': '#E7E0EC',
-              'on-surface-variant-light': '#49454F',
-              'outline-light': '#79747E',
-              'shadow-light': '#000000',
-              'surface-tint-light': '#6750A4',
-              'inverse-surface-light': '#313033',
-              'inverse-on-surface-light': '#F4EFF4',
-              'inverse-primary-light': '#D0BCFF',
-
-              // Dark Theme Colors
-              'primary-dark': '#D0BCFF',
-              'on-primary-dark': '#381E72',
-              'primary-container-dark': '#4F378B',
-              'on-primary-container-dark': '#EADDFF',
-              'secondary-dark': '#CCC2DC',
-              'on-secondary-dark': '#332D41',
-              'secondary-container-dark': '#4A4458',
-              'on-secondary-container-dark': '#E8DEF8',
-              'tertiary-dark': '#EFB8C8',
-              'on-tertiary-dark': '#492532',
-              'tertiary-container-dark': '#633B48',
-              'on-tertiary-container-dark': '#FFD8E4',
-              'error-dark': '#F2B8B5',
-              'on-error-dark': '#601410',
-              'error-container-dark': '#8C1D18',
-              'on-error-container-dark': '#F9DEDC',
-              'background-dark': '#1C1B1F',
-              'on-background-dark': '#E6E1E5',
-              'surface-dark': '#1C1B1F',
-              'on-surface-dark': '#E6E1E5',
-              'surface-container-lowest-dark': '#0F0D13',
-              'surface-container-low-dark': '#211F26',
-              'surface-container-dark': '#2B2930',
-              'surface-container-high-dark': '#36343B',
-              'surface-container-highest-dark': '#49454F',
-              'surface-variant-dark': '#49454F',
-              'on-surface-variant-dark': '#CAC4D0',
-              'outline-dark': '#938F99',
-              'shadow-dark': '#000000',
-              'surface-tint-dark': '#D0BCFF',
-              'inverse-surface-dark': '#E6E1E5',
-              'inverse-on-surface-dark': '#313033',
-              'inverse-primary-dark': '#6750A4',
-            },
-            fontSize: {
-              'display-large': ['3.5625rem', { lineHeight: '4rem', fontWeight: '400' }],
-              'display-medium': ['2.8125rem', { lineHeight: '3.25rem', fontWeight: '400' }],
-              'display-small': ['2.25rem', { lineHeight: '2.75rem', fontWeight: '400' }],
-              'headline-large': ['2rem', { lineHeight: '2.5rem', fontWeight: '400' }],
-              'headline-medium': ['1.75rem', { lineHeight: '2.25rem', fontWeight: '400' }],
-              'headline-small': ['1.5rem', { lineHeight: '2rem', fontWeight: '400' }],
-              'title-large': ['1.375rem', { lineHeight: '1.75rem', fontWeight: '500' }],
-              'title-medium': ['1rem', { lineHeight: '1.5rem', fontWeight: '500' }],
-              'title-small': ['0.875rem', { lineHeight: '1.25rem', fontWeight: '500' }],
-              'body-large': ['1rem', { lineHeight: '1.5rem', fontWeight: '400' }],
-              'body-medium': ['0.875rem', { lineHeight: '1.25rem', fontWeight: '400' }],
-              'body-small': ['0.75rem', { lineHeight: '1rem', fontWeight: '400' }],
-              'label-large': ['0.875rem', { lineHeight: '1.25rem', fontWeight: '500' }],
-              'label-medium': ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],
-              'label-small': ['0.6875rem', { lineHeight: '1rem', fontWeight: '500' }],
-            }
-          }
         }
       }
     </script>
@@ -220,6 +114,25 @@
         /* Prevent pinch-to-zoom */
         touch-action: pan-x pan-y;
         -ms-touch-action: pan-x pan-y;
+        /* UI copy in lowercase (portals attach to body; must apply here) */
+        text-transform: lowercase;
+      }
+
+      /* .user-text (and form fields) opt out of lowercase — use only around real user copy, not UI labels */
+
+      /* Preserve natural casing for user-authored text */
+      .user-text,
+      .task-text,
+      input,
+      textarea,
+      select,
+      [contenteditable="true"] {
+        text-transform: none;
+      }
+
+      input::placeholder,
+      textarea::placeholder {
+        text-transform: lowercase;
       }
       /* Fix for mobile viewport height */
       .app-height {
@@ -587,20 +500,7 @@
         }
       }
     </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2",
-    "dexie": "https://esm.sh/dexie@3.2.7",
-    "uuid": "https://aistudiocdn.com/uuid@^13.0.0",
-    "lodash-es": "https://esm.sh/lodash-es"
-  }
-}
-</script>
-</head>
+  </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
