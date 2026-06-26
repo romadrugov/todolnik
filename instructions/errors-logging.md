@@ -7,7 +7,7 @@
 - `utils/logger.ts` — единая точка логирования (`debug`, `info`, `warn`, `error`), с поддержкой контекста.
 - `components/ErrorBoundary.tsx` — перехват React‑ошибок на уровне дерева компонентов.
 - `context/ErrorContext.tsx` + `components/ErrorNotification.tsx` — глобальное отображение ошибок пользователю.
-- CSV и SQL‑скрипты в `errors/` и `docs/` — анализ ошибок Supabase.
+- CSV в `errors/` (локально, не в git — см. `errors/README.md`) и SQL в [`docs/sql/`](../docs/sql/) — разбор ошибок Supabase.
 
 ### 2. Как логировать
 
@@ -58,7 +58,7 @@ logger.warn('Visibility check: loadUserData failed', error, 'AppContext');
 ### 7. Анализ и ретроспектива ошибок
 
 - Для инцидентов в продакшене:
-  - смотрим CSV и отчёты в `errors/` + соответствующие SQL‑запросы в `docs/`;
+  - смотрим CSV в `errors/` и SQL в `docs/sql/` + Dashboard;
   - по результатам обновляем:
     - соответствующую инструкцию (`sync-offline`, `routing-navigation`, `service-worker-notifications` и т.п.);
     - тесты (`testing-strategy` → приоритизировать новые кейсы).

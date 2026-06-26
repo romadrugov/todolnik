@@ -2,6 +2,14 @@ import React, { useState } from 'react';
 import { useStore } from '../context/AppContext';
 import type { View } from '../types';
 
+const appLogoUrl = new URL('../icons/Logo.png', import.meta.url).href;
+const iconListUrl = new URL('../icons/list.svg', import.meta.url).href;
+const iconHabits2Url = new URL('../icons/habits2.svg', import.meta.url).href;
+const iconShareUrl = new URL('../icons/share.svg', import.meta.url).href;
+const iconRepeatUrl = new URL('../icons/repeat.svg', import.meta.url).href;
+const iconSubtaskUrl = new URL('../icons/subtask.svg', import.meta.url).href;
+const iconCloudSyncUrl = new URL('../icons/cloud_sync.svg', import.meta.url).href;
+
 interface WelcomeScreenProps {
     navigateTo: (view: View) => void;
 }
@@ -42,30 +50,18 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ navigateTo: _navigateTo }
                 ></div>
             </div>
 
-            <div className="relative z-10 flex flex-col justify-center items-center px-6 py-8 w-full max-w-md mx-auto">
+            <div className="relative z-10 flex flex-col justify-center items-center px-6 py-8 w-full max-w-lg mx-auto">
                 {/* Hero Section */}
                 <div className="text-center mb-8">
                     {/* Logo */}
                     <div className="relative mb-6 flex justify-center">
-                        <div 
-                            className="relative flex items-center justify-center w-20 h-20 rounded-3xl bg-primary-light dark:bg-primary-dark shadow-lg"
+                        <div
+                            className="relative flex h-20 w-20 items-center justify-center"
                             style={{
                                 animation: 'logo-float 3s ease-in-out infinite'
                             }}
                         >
-                            <svg 
-                                className="w-10 h-10 text-on-primary-light dark:text-on-primary-dark" 
-                                fill="none" 
-                                viewBox="0 0 24 24" 
-                                stroke="currentColor"
-                                strokeWidth="2.5"
-                            >
-                                <path 
-                                    strokeLinecap="round" 
-                                    strokeLinejoin="round" 
-                                    d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
+                            <img src={appLogoUrl} alt="" className="h-full w-full object-contain drop-shadow-md dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
                         </div>
                     </div>
 
@@ -78,74 +74,96 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ navigateTo: _navigateTo }
                     </p>
                 </div>
 
-                {/* Features Section */}
+                {/* Features Section — highlights aligned with app capabilities */}
                 <div className="mb-8 w-full">
                     <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-3xl p-4">
-                        <div className="grid grid-cols-2 gap-3">
-                            {/* Feature 1 */}
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                            {/* Smart lists */}
                             <div className="flex items-start space-x-3">
                                 <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-primary-container-light dark:text-on-primary-container-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                                    </svg>
+                                    <img src={iconListUrl} alt="" className="h-5 w-5 object-contain" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <h3 className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-0.5">
                                         Smart Lists
                                     </h3>
                                     <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                        Color-coded organization
+                                        Color-coded lists for every area of life
                                     </p>
                                 </div>
                             </div>
 
-                            {/* Feature 2 */}
+                            {/* Habits */}
                             <div className="flex items-start space-x-3">
                                 <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-primary-container-light dark:text-on-primary-container-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                    </svg>
+                                    <img src={iconHabits2Url} alt="" className="h-5 w-5 object-contain dark:invert" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <h3 className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-0.5">
-                                        Subtasks
+                                        Habits
                                     </h3>
                                     <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                        Break it down, step by step
+                                        Streaks, challenges, and “avoid” tracking
                                     </p>
                                 </div>
                             </div>
 
-                            {/* Feature 3 */}
+                            {/* Collaboration */}
                             <div className="flex items-start space-x-3">
                                 <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-primary-container-light dark:text-on-primary-container-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
+                                    <img src={iconShareUrl} alt="" className="h-5 w-5 object-contain" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <h3 className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-0.5">
+                                        Collaboration
+                                    </h3>
+                                    <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                                        Share lists—invite by email with clear roles
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Recurring */}
+                            <div className="flex items-start space-x-3">
+                                <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
+                                    <img src={iconRepeatUrl} alt="" className="h-5 w-5 object-contain" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <h3 className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-0.5">
                                         Recurring
                                     </h3>
                                     <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                        Set it once, forget it never
+                                        Flexible repeat rules for tasks and subtasks
                                     </p>
                                 </div>
                             </div>
 
-                            {/* Feature 4 */}
+                            {/* Subtasks */}
                             <div className="flex items-start space-x-3">
                                 <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-primary-container-light dark:text-on-primary-container-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                                    </svg>
+                                    <img src={iconSubtaskUrl} alt="" className="h-5 w-5 object-contain" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <h3 className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-0.5">
-                                        Sync
+                                        Subtasks
                                     </h3>
                                     <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                        Everywhere you go
+                                        Break work down, step by step
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Offline & sync */}
+                            <div className="flex items-start space-x-3">
+                                <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
+                                    <img src={iconCloudSyncUrl} alt="" className="h-5 w-5 object-contain" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <h3 className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-0.5">
+                                        Offline &amp; sync
+                                    </h3>
+                                    <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                                        Local-first; cloud sync when you are online
                                     </p>
                                 </div>
                             </div>

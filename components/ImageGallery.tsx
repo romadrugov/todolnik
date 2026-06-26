@@ -339,7 +339,7 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({
       {/* Caption - Fixed size container with scroll, positioned above dots */}
       <div className="absolute bottom-16 left-1/2 -translate-x-1/2 w-full max-w-3xl px-4 z-10" style={{ height: currentCaption ? '140px' : '0', transition: 'height 0.2s ease-out' }}>
         {currentCaption && (
-          <div className="bg-surface-container-high-light dark:bg-surface-container-high-dark backdrop-blur-md rounded-xl px-6 py-4 text-on-surface-light dark:text-on-surface-dark text-body-medium leading-relaxed shadow-lg border border-outline-light dark:border-outline-dark h-full overflow-y-auto" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(0,0,0,0.2) transparent' }}>
+          <div className="user-text bg-surface-container-high-light dark:bg-surface-container-high-dark backdrop-blur-md rounded-xl px-6 py-4 text-on-surface-light dark:text-on-surface-dark text-body-medium leading-relaxed shadow-lg border border-outline-light dark:border-outline-dark h-full overflow-y-auto" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(0,0,0,0.2) transparent' }}>
               <style>{`
                 .overflow-y-auto::-webkit-scrollbar {
                   width: 6px;

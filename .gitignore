@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 supabase/.temp
+.node-runtime
+
+# Local error exports (keep README.md tracked)
+errors/*.csv
 
 # npm cache (local to project)
 npm-cache

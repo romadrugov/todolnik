@@ -90,14 +90,14 @@ const ConfirmCloseDialog = ({
     return (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300 ease-in-out">
             <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4 animate-scale-in">
-                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Unsaved changes</h2>
+                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">unsaved changes</h2>
                 <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                    You have unsaved changes. Leave without saving?
+                    you have unsaved changes. leave without saving?
                 </p>
                 <div className="flex justify-end space-x-3 pt-4">
-                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">Keep Editing</button>
+                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">keep editing</button>
                     <button onClick={onConfirm} className="px-6 py-2 rounded-full font-medium bg-error-container-light dark:bg-error-container-dark text-on-error-container-light dark:text-on-error-container-dark hover:opacity-90 transition-opacity ripple">
-                        Discard
+                        discard
                     </button>
                 </div>
             </div>
@@ -120,14 +120,14 @@ const DeleteTaskDialog = ({
     return (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300 ease-in-out">
             <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4 animate-scale-in">
-                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Delete this task?</h2>
+                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">delete this task?</h2>
                 <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                    "{taskName}" will be permanently deleted. This can't be undone.
+                    &quot;<span className="user-text">{taskName}</span>&quot; will be permanently deleted. this can&apos;t be undone.
                 </p>
                 <div className="flex justify-end space-x-3 pt-4">
-                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">Cancel</button>
+                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">cancel</button>
                     <button onClick={onConfirm} className="px-6 py-2 rounded-full font-medium bg-error-light dark:bg-error-dark text-on-error-light dark:text-on-error-dark hover:opacity-90 transition-opacity ripple">
-                        Delete
+                        delete
                     </button>
                 </div>
             </div>
@@ -1556,7 +1556,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
     // Parse date string as local date (YYYY-MM-DD)
     const [year, month, day] = dateStr.split('-').map(Number);
     const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toLowerCase();
   };
 
   // Determine which button should be active
@@ -1585,10 +1585,10 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
   // Get display text for date selector
   const getDateDisplayText = () => {
     if (dueDate === todayDate) {
-      return 'Today';
+      return 'today';
     }
     if (dueDate === tomorrowDate) {
-      return 'Tomorrow';
+      return 'tomorrow';
     }
     return getFormattedDate(dueDate);
   };
@@ -1624,12 +1624,12 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
 
   const getButtonText = () => {
     if (!title.trim()) {
-      return 'Enter title to save task';
+      return 'enter title to save task';
     }
     if (!listId) {
-      return 'Select a list to save task';
+      return 'select a list to save task';
     }
-    return 'Save task';
+    return 'save task';
   };
 
   const highlightMissingField = () => {
@@ -2145,7 +2145,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
           transition: 'none'
         }}
       >
-        {day[0]}
+        {String(day).toLowerCase()}
       </button>
     );
   };
@@ -2220,7 +2220,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
   const selectedListName =
     lists.find(list => list.id === listId)?.name ??
     pendingLists.find(list => list.id === listId)?.name ??
-    'Select a list';
+    'select a list';
 
   return (
     <div className="fixed inset-0 flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden">
@@ -2246,7 +2246,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                     <button
                         onClick={() => setIsMenuOpen(prev => !prev)}
                         className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple"
-                        aria-label="More actions"
+                        aria-label="more actions"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
@@ -2263,7 +2263,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                 className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-error-light dark:text-error-dark hover:bg-error-container-light/30 dark:hover:bg-error-container-dark/30 transition-colors"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-error-light dark:text-error-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                <span>Delete</span>
+                                <span>delete</span>
                             </button>
                             </div>
                         </div>
@@ -2381,7 +2381,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             transition: 'none'
                         }}
                     >
-                        <span className="text-body-large font-medium text-on-surface-light dark:text-on-surface-dark">{selectedListName}</span>
+                        <span
+                          className={`text-body-large font-medium text-on-surface-light dark:text-on-surface-dark ${listId ? 'user-text' : ''}`}
+                        >
+                          {selectedListName}
+                        </span>
                         <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-transform duration-200 ${isListSelectorOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor">
                             <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                         </svg>
@@ -2405,7 +2409,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         WebkitTapHighlightColor: 'transparent'
                                     }}
                             >
-                                {list.name}
+                                <span className="user-text">{list.name}</span>
                             </button>
                             );
                         })}
@@ -2429,7 +2433,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         WebkitTapHighlightColor: 'transparent'
                                     }}
                             >
-                                {pending.name}
+                                <span className="user-text">{pending.name}</span>
                             </button>
                             );
                         })}
@@ -2487,7 +2491,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         }}
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
-                                <span>New list</span>
+                                <span>new list</span>
                             </button>
                         )}
                             </div>
@@ -2505,7 +2509,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
               return (
                 <div className="space-y-2">
                   <div className="text-title-small font-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                    Task completion
+                    task completion
                   </div>
                   <div className="flex rounded-xl border border-outline-light dark:border-outline-dark overflow-hidden">
                     <button
@@ -2513,18 +2517,18 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                       onClick={() => setTaskCompletionMode('any')}
                       className={`flex-1 px-3 py-2.5 text-body-medium transition-colors ${taskCompletionMode === 'any' ? 'bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark' : 'bg-surface-container-low-light dark:bg-surface-container-low-dark text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
                     >
-                      One person
+                      one person
                     </button>
                     <button
                       type="button"
                       onClick={() => setTaskCompletionMode('all')}
                       className={`flex-1 px-3 py-2.5 text-body-medium transition-colors ${taskCompletionMode === 'all' ? 'bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark' : 'bg-surface-container-low-light dark:bg-surface-container-low-dark text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
                     >
-                      All participants
+                      all participants
                     </button>
                   </div>
                   <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                    {taskCompletionMode === 'any' ? 'Task is done when anyone checks it. Others can tap to mark for themselves.' : 'Task is done only when every participant has checked it.'}
+                    {taskCompletionMode === 'any' ? 'task is done when anyone checks it. others can tap to mark for themselves.' : 'task is done only when every participant has checked it.'}
                   </p>
                 </div>
               );
@@ -2596,7 +2600,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
                             }`}
                     >
-                        Today
+                        today
                     </button>
                     <button
                                             type="button"
@@ -2607,7 +2611,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
                             }`}
                     >
-                        Tomorrow
+                        tomorrow
                     </button>
                     <button
                                             type="button"
@@ -2618,7 +2622,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
                                             }`}
                                         >
-                                            Other
+                                            other
                     </button>
                 </div>
                                 </>
@@ -3153,7 +3157,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             className="text-body-large text-on-surface-light dark:text-on-surface-dark cursor-pointer hover:opacity-70 transition-opacity"
                             style={{ WebkitTapHighlightColor: 'transparent' }}
                         >
-                            Repeat
+                            repeat
                         </span>
                     </div>
                     <button
@@ -3250,7 +3254,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         transition: 'none'
                                     }}
                                 >
-                                    Weekly
+                                    weekly
                                 </button>
                                 <button 
                                     ref={monthlyButtonRef}
@@ -3284,7 +3288,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         transition: 'none'
                                     }}
                                 >
-                                    Monthly
+                                    monthly
                                 </button>
                             </div>
                         </div>
@@ -3294,31 +3298,31 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                     <>
                                         {/* Presets */}
                                         <div className="mb-4">
-                                            <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mb-2">Presets</div>
+                                            <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mb-2">presets</div>
                                             <div className="grid grid-cols-3 gap-2">
                                                 <PresetButton 
                                                     ref={everydayPresetRef}
                                                     preset="everyday"
-                                                    label="Every day"
+                                                    label="every day"
                                                     onClick={() => applyWeeklyPreset('everyday')}
                                                 />
                                                 <PresetButton 
                                                     ref={weekdaysPresetRef}
                                                     preset="weekdays"
-                                                    label="Weekdays"
+                                                    label="weekdays"
                                                     onClick={() => applyWeeklyPreset('weekdays')}
                                                 />
                                                 <PresetButton 
                                                     ref={weekendsPresetRef}
                                                     preset="weekends"
-                                                    label="Weekends"
+                                                    label="weekends"
                                                     onClick={() => applyWeeklyPreset('weekends')}
                                                 />
                                             </div>
                                         </div>
                                         {/* Day buttons */}
                                         <div className="pt-4 border-t border-outline-light/20 dark:border-outline-dark/20">
-                                            <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mb-2">Select days</div>
+                                            <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mb-2">select days</div>
                                             <div className="flex justify-between gap-2">
                                 <DayButton day={DayOfWeek.M} />
                                 <DayButton day={DayOfWeek.T} />
@@ -3333,7 +3337,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                         )}
                         {activeRepeatView === 'monthly' && (
                                     <div className="pt-4">
-                                        <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mb-2">Select days</div>
+                                        <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mb-2">select days</div>
                                         <div className="grid grid-cols-7 gap-2">
                                             {Array.from({ length: 31 }, (_, i) => i + 1).map(day => <DateButton key={day} day={day} />)}
                                         </div>
@@ -3360,7 +3364,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             className="text-body-large text-on-surface-light dark:text-on-surface-dark cursor-pointer hover:opacity-70 transition-opacity"
                             style={{ WebkitTapHighlightColor: 'transparent' }}
                         >
-                            Urgency
+                            urgency
                         </span>
                     </div>
                     <button
@@ -3451,10 +3455,10 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                     'bg-green-500'
                                 }`} />
                                 <span className="text-body-large font-medium text-on-surface-light dark:text-on-surface-dark">
-                                    {urgency === 'urgent' ? 'Urgent' :
-                                     urgency === 'medium' ? 'Medium' :
-                                     urgency === 'low' ? 'Low' :
-                                     'Medium'}
+                                    {urgency === 'urgent' ? 'urgent' :
+                                     urgency === 'medium' ? 'medium' :
+                                     urgency === 'low' ? 'low' :
+                                     'medium'}
                                 </span>
                         </div>
                             <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-transform duration-200 ${isUrgencySelectorOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor">
@@ -3479,7 +3483,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                             }`}
                                         >
                                             <div className="w-4 h-4 rounded-full bg-green-500" />
-                                            <span>Low (Green)</span>
+                                            <span>low (green)</span>
                                         </button>
                                         <button
                                             type="button"
@@ -3495,7 +3499,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                             }`}
                                         >
                                             <div className="w-4 h-4 rounded-full bg-yellow-500" />
-                                            <span>Medium (Yellow)</span>
+                                            <span>medium (yellow)</span>
                                         </button>
                                         <button
                                             type="button"
@@ -3511,7 +3515,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                             }`}
                                         >
                                             <div className="w-4 h-4 rounded-full bg-red-500" />
-                                            <span>Urgent (Red)</span>
+                                            <span>urgent (red)</span>
                                         </button>
                                     </div>
                                 </div>
@@ -3529,7 +3533,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             <circle cx="8.5" cy="8.5" r="1.5"/>
                             <path d="M21 15l-5-5L5 21"/>
                         </svg>
-                        <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">Images</span>
+                        <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">images</span>
                     </div>
                 </div>
                 <div className="ml-8">
@@ -3605,7 +3609,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                       <button
                         type="button"
                         onClick={() => setEditingSubtaskId(subtask.id)}
-                        className={`flex-1 text-left text-body-large ${isCompletedForDate ? 'line-through text-on-surface-variant-light dark:text-on-surface-variant-dark' : 'text-on-surface-light dark:text-on-surface-dark'}`}
+                        className={`user-text flex-1 text-left text-body-large ${isCompletedForDate ? 'line-through text-on-surface-variant-light dark:text-on-surface-variant-dark' : 'text-on-surface-light dark:text-on-surface-dark'}`}
                       >
                         {subtask.title}
                       </button>
@@ -3613,7 +3617,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                     <button
                       onClick={() => handleDeleteSubtask(subtask.id)}
                       className="p-1 -m-1 rounded-full text-on-surface-variant-light dark:text-on-surface-variant-dark hover:bg-black/10 dark:hover:bg-white/10 flex-shrink-0"
-                      aria-label="Delete subtask"
+                      aria-label="delete subtask"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />

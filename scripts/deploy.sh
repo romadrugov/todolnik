@@ -7,7 +7,7 @@
 #   ./scripts/deploy.sh minor        - обновить minor версию и задеплоить
 #   ./scripts/deploy.sh major        - обновить major версию и задеплоить
 #
-# После успешного rsync: коммит package.json / package-lock.json / WELCOME.md и git push
+# После успешного rsync: коммит package.json / package-lock.json и git push
 # (папка dist в .gitignore — на сервер уходит rsync, в репозиторий — номер версии).
 # Отключить push: DEPLOY_GIT_PUSH=0 ./scripts/deploy.sh patch
 
@@ -49,35 +49,6 @@ if [ -n "$VERSION_TYPE" ]; then
             echo -e "${YELLOW}📌 Обновляю версию ($VERSION_TYPE)...${NC}"
             npm run version:$VERSION_TYPE
             echo -e "${GREEN}✅ Версия в package.json обновлена${NC}"
-            
-            # Обновляем версию в WELCOME.md
-            CURRENT_VERSION=$(node -p "require('./package.json').version")
-            if [ -f "WELCOME.md" ]; then
-                # Обновляем версию в двух местах: в начале файла и в конце
-                # Строка 4: **Версия приложения:** X.X.X
-                # Строка 743: *Версия приложения: X.X.X*
-                # Используем perl для более надежной замены (работает на macOS и Linux)
-                if command -v perl &> /dev/null; then
-                    # Используем одинарные кавычки для perl, чтобы bash не интерпретировал $1, $2
-                    # CURRENT_VERSION подставляем через конкатенацию
-                    perl -i -pe 's/(\*\*Версия приложения:\*\* )\d+\.\d+\.\d+/$1'$CURRENT_VERSION'/g' WELCOME.md
-                    perl -i -pe 's/(\*Версия приложения: )\d+\.\d+\.\d+(\*)/$1'$CURRENT_VERSION'$2/g' WELCOME.md
-                else
-                    # Fallback на sed, если perl недоступен
-                    if [[ "$OSTYPE" == "darwin"* ]]; then
-                        # macOS использует другую версию sed (требует пустую строку после -i)
-                        sed -i '' "s/\*\*Версия приложения:\*\* [0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*/\*\*Версия приложения:\*\* $CURRENT_VERSION/g" WELCOME.md
-                        sed -i '' "s/\*Версия приложения: [0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\*/\*Версия приложения: $CURRENT_VERSION\*/g" WELCOME.md
-                    else
-                        # Linux версия sed
-                        sed -i "s/\*\*Версия приложения:\*\* [0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*/\*\*Версия приложения:\*\* $CURRENT_VERSION/g" WELCOME.md
-                        sed -i "s/\*Версия приложения: [0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\*/\*Версия приложения: $CURRENT_VERSION\*/g" WELCOME.md
-                    fi
-                fi
-                echo -e "${GREEN}✅ Версия в WELCOME.md обновлена до $CURRENT_VERSION${NC}"
-            else
-                echo -e "${YELLOW}⚠️  WELCOME.md не найден, пропускаю обновление${NC}"
-            fi
             echo ""
             ;;
         *)
@@ -154,7 +125,6 @@ elif command -v git &> /dev/null && git rev-parse --is-inside-work-tree &> /dev/
         GIT_ADD_ARGS=""
         [ -f package.json ] && GIT_ADD_ARGS="$GIT_ADD_ARGS package.json"
         [ -f package-lock.json ] && GIT_ADD_ARGS="$GIT_ADD_ARGS package-lock.json"
-        [ -f WELCOME.md ] && GIT_ADD_ARGS="$GIT_ADD_ARGS WELCOME.md"
 
         if [ -n "$GIT_ADD_ARGS" ]; then
             # shellcheck disable=SC2086
@@ -162,7 +132,7 @@ elif command -v git &> /dev/null && git rev-parse --is-inside-work-tree &> /dev/
         fi
 
         if git diff --cached --quiet 2>/dev/null; then
-            echo -e "${BLUE}ℹ️  Git: нет изменений для коммита (версия/WELCOME не менялись) — push пропущен${NC}"
+            echo -e "${BLUE}ℹ️  Git: нет изменений для коммита (версия не менялась) — push пропущен${NC}"
         else
             BRANCH=$(git branch --show-current 2>/dev/null || true)
             if [ -z "$BRANCH" ]; then

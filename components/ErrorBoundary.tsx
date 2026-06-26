@@ -83,7 +83,7 @@ class ErrorBoundary extends Component<Props, State> {
                 <summary className="text-body-small font-medium text-on-error-container-light dark:text-on-error-container-dark cursor-pointer mb-2">
                   Детали ошибки (только в режиме разработки)
                 </summary>
-                <pre className="text-body-small text-on-error-container-light dark:text-on-error-container-dark whitespace-pre-wrap break-words mt-2">
+                <pre className="user-text text-body-small text-on-error-container-light dark:text-on-error-container-dark whitespace-pre-wrap break-words mt-2">
                   {this.state.error.toString()}
                   {this.state.errorInfo?.componentStack}
                 </pre>

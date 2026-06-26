@@ -67,14 +67,14 @@ const ConfirmCloseDialog = ({
     return (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300 ease-in-out">
             <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4 animate-scale-in">
-                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Discard changes?</h2>
+                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">discard changes?</h2>
                 <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                    You have unsaved changes. Are you sure you want to discard them?
+                    you have unsaved changes. are you sure you want to discard them?
                 </p>
                 <div className="flex justify-end space-x-3 pt-4">
-                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">Keep Editing</button>
+                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">keep editing</button>
                     <button onClick={onConfirm} className="px-6 py-2 rounded-full font-medium bg-error-container-light dark:bg-error-container-dark text-on-error-container-light dark:text-on-error-container-dark hover:opacity-90 transition-opacity ripple">
-                        Discard
+                        discard
                     </button>
                 </div>
             </div>
@@ -278,7 +278,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
           <button
             onClick={() => setIsMenuOpen(prev => !prev)}
             className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple text-on-surface-light dark:text-on-surface-dark"
-            aria-label="More actions"
+            aria-label="more actions"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
@@ -295,7 +295,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
                   className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-error-light dark:text-error-dark hover:bg-error-container-light/30 dark:hover:bg-error-container-dark/30 transition-colors"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                  <span>Delete</span>
+                  <span>delete</span>
                 </button>
               </div>
             </div>
@@ -404,12 +404,12 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 512 512" fill="currentColor">
                 <path d="m65.86 341.591c6.028 6.462 5.676 16.588-.786 22.616-3.084 2.877-7.003 4.301-10.911 4.301-4.282 0-8.554-1.708-11.705-5.087-27.377-29.348-42.455-67.502-42.455-107.435 0-86.975 70.772-157.734 157.763-157.734h157.867l-31.644-31.645c-6.249-6.249-6.249-16.381 0-22.629 6.25-6.25 16.383-6.249 22.629 0l58.96 58.961c3.002 3.001 4.688 7.072 4.688 11.316-.001 4.244-1.688 8.314-4.689 11.315l-58.96 58.933c-3.124 3.123-7.219 4.684-11.313 4.685-4.097 0-8.192-1.563-11.317-4.689-6.248-6.251-6.245-16.383.005-22.63l31.628-31.613h-157.854c-69.344 0-125.759 56.402-125.759 125.73 0 31.801 12.022 62.202 33.853 85.605zm403.681-193.011c-6.028-6.463-16.154-6.813-22.616-.785s-6.813 16.153-.784 22.615c21.83 23.401 33.853 53.792 33.853 85.576 0 69.344-56.402 125.759-125.73 125.759h-157.867l31.615-31.616c6.249-6.249 6.249-16.381 0-22.629-6.248-6.25-16.381-6.25-22.629 0l-58.932 58.933c-6.248 6.248-6.249 16.377-.003 22.627l58.932 58.96c3.125 3.126 7.221 4.689 11.317 4.689 4.094 0 8.188-1.562 11.313-4.685 6.25-6.247 6.253-16.379.005-22.63l-31.631-31.646h157.879c86.975 0 157.734-70.772 157.734-157.763 0-39.915-15.078-78.059-42.456-107.405z" />
               </svg>
-              <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">Repeat</span>
+              <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">repeat</span>
             </div>
             <div className="pl-9">
               <div className="bg-surface-variant-light/50 dark:bg-surface-variant-dark/50 p-1 rounded-full flex space-x-1">
-                <button onClick={() => handleRepeatTypeChange('weekly')} className={`w-1/2 text-center py-2 rounded-full font-semibold transition-colors ${activeRepeatView === 'weekly' ? 'bg-white dark:bg-surface-dark shadow text-primary-light dark:text-primary-dark' : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}>Weekly</button>
-                <button onClick={() => handleRepeatTypeChange('monthly')} className={`w-1/2 text-center py-2 rounded-full font-semibold transition-colors ${activeRepeatView === 'monthly' ? 'bg-white dark:bg-surface-dark shadow text-primary-light dark:text-primary-dark' : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}>Monthly</button>
+                <button onClick={() => handleRepeatTypeChange('weekly')} className={`w-1/2 text-center py-2 rounded-full font-semibold transition-colors ${activeRepeatView === 'weekly' ? 'bg-white dark:bg-surface-dark shadow text-primary-light dark:text-primary-dark' : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}>weekly</button>
+                <button onClick={() => handleRepeatTypeChange('monthly')} className={`w-1/2 text-center py-2 rounded-full font-semibold transition-colors ${activeRepeatView === 'monthly' ? 'bg-white dark:bg-surface-dark shadow text-primary-light dark:text-primary-dark' : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}>monthly</button>
               </div>
 
               {activeRepeatView === 'weekly' && (
@@ -422,7 +422,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
                         repeatConfig?.type === 'weekly' && repeatConfig.days.includes(day) ? 'bg-primary-light text-on-primary-light dark:bg-primary-dark dark:text-on-primary-dark' : 'bg-surface-variant-light text-on-surface-variant-light dark:bg-surface-variant-dark dark:text-on-surface-variant-dark'
                       }`}
                     >
-                      {day[0]}
+                      {String(day).toLowerCase()}
                     </button>
                   ))}
                 </div>
@@ -470,14 +470,14 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
       {isDeleteDialogOpen && (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4">
-            <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Delete subtask?</h2>
+            <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">delete subtask?</h2>
             <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-              Are you sure you want to delete "{subtask.title}"? This action cannot be undone.
+              are you sure you want to delete &quot;<span className="user-text">{subtask.title}</span>&quot;? this action cannot be undone.
             </p>
             <div className="flex justify-end space-x-3 pt-4">
-              <button onClick={() => setIsDeleteDialogOpen(false)} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">Cancel</button>
+              <button onClick={() => setIsDeleteDialogOpen(false)} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">cancel</button>
               <button onClick={handleConfirmDelete} className="px-6 py-2 rounded-full font-medium bg-error-container-light dark:bg-error-container-dark text-on-error-container-light dark:text-on-error-container-dark hover:opacity-90 transition-opacity ripple">
-                Delete
+                delete
               </button>
             </div>
           </div>

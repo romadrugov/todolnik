@@ -80,12 +80,12 @@
 
 - Логика приглашений, ролей и участников вынесена в **`useListCollaboration`** (`context/hooks/useListCollaboration.ts`).
 - Проверки прав (кто может редактировать список, управлять/удалять задачи) — в **`utils/listPermissions.ts`**; используются в `useLists` и `useTasks`.
-- Участники и профили кэшируются в Dexie (`listCollaborators`, `userProfiles`); синхронизация и Realtime — как для остальных сущностей. Подробнее: `instructions/collaboration-plan.md`, `docs/COLLABORATION.md`.
+- Участники и профили кэшируются в Dexie (`listCollaborators`, `userProfiles`); синхронизация и Realtime — как для остальных сущностей. Подробнее: `instructions/collaboration-plan.md`.
 
 ### 9. Ссылки и документация
 
-- Совместная работа над списками — `docs/COLLABORATION.md`, `instructions/collaboration-plan.md`.
-- Общий обзор — `WELCOME.md` и `Analysis.md`.
+- Совместная работа над списками — `instructions/collaboration-plan.md`.
+- Общий обзор — [`docs/README.md`](../docs/README.md), `instructions/architecture-state.md`, [`context/ARCHITECTURE.md`](../context/ARCHITECTURE.md).
 - Детали по контексту — `context/ARCHITECTURE.md`.
 - Для любых изменений, затрагивающих архитектуру состояния, **обновляйте этот файл и/или `context/ARCHITECTURE.md`**.
 

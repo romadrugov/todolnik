@@ -29,14 +29,14 @@ const DeleteTaskDialog = ({
     return (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300 ease-in-out">
             <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4 animate-scale-in">
-                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Delete task?</h2>
+                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">delete task?</h2>
                 <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                    Are you sure you want to permanently delete "{taskName}"? This action cannot be undone.
+                    are you sure you want to permanently delete &quot;<span className="user-text">{taskName}</span>&quot;? this action cannot be undone.
                 </p>
                 <div className="flex justify-end space-x-3 pt-4">
-                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">Cancel</button>
+                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">cancel</button>
                     <button onClick={onConfirm} className="px-6 py-2 rounded-full font-medium bg-error-light dark:bg-error-dark text-on-error-light dark:text-on-error-dark hover:opacity-90 transition-opacity ripple">
-                        Delete
+                        delete
                     </button>
                 </div>
             </div>
@@ -262,7 +262,7 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <h2 className={`text-title-large ml-2 font-medium ${displayTextColor}`}>{list.name}</h2>
+        <h2 className={`text-title-large ml-2 font-medium user-text ${displayTextColor}`}>{list.name}</h2>
         {isShared && (
           <span className="ml-2 px-2 py-0.5 rounded-full text-label-small bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark">
             Shared

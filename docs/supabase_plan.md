@@ -224,7 +224,7 @@
 
 ### P2.7 Realtime и `habits`
 
-**Действия:** сверить `docs/habits-realtime-setup.sql` с `ALTER PUBLICATION supabase_realtime ADD TABLE habits` на проде; при расхождении — одна миграция/SQL в Dashboard и запись в docs.
+**Действия:** сверить [`docs/sql/habits-realtime-setup.sql`](./sql/habits-realtime-setup.sql) с `ALTER PUBLICATION supabase_realtime ADD TABLE habits` на проде; при расхождении — одна миграция/SQL в Dashboard и файл в `supabase/migrations/`.
 
 **Риск поломки:** низкий.
 

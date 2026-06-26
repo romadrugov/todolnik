@@ -226,7 +226,7 @@ const DemoTaskList = () => {
             {/* Header */}
             <div className="p-4 flex justify-between items-center cursor-default select-none">
                 <div className="flex-grow flex items-center pr-2">
-                    <span className={`font-bold text-title-medium ${demoList.textColor}`}>{demoList.name}</span>
+                    <span className={`user-text font-bold text-title-medium ${demoList.textColor}`}>{demoList.name}</span>
                     <span className={`ml-2 text-sm font-normal ${demoList.textColor} opacity-70`}>({completedCount}/{tasks.length})</span>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">

@@ -48,7 +48,7 @@ supabase/         database migrations
 - `npm run test` - run tests
 
 ## Documentation
-See `instructions/` and `docs/` for architecture, sync, UX, PWA, auth, and deployment notes.
+See [`docs/README.md`](docs/README.md) and `instructions/` for architecture, sync, UX, PWA, auth, and deployment notes.
 
 ## Notes
 - `dist/` contains a built bundle and can be regenerated with `npm run build`.

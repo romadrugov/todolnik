@@ -52,7 +52,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeView, navigateTo }) => {
         <div className="absolute bottom-0 left-0 right-0 w-full mx-auto h-20 bg-surface-light/80 dark:bg-surface-dark/80 backdrop-blur-lg border-t border-outline-light/20 dark:border-outline-dark/20 shadow-lg dark:shadow-black/20 z-40">
             <div className="relative w-full h-full flex justify-around items-center">
                  <NavItem
-                    label="Tasks"
+                    label="tasks"
                     isActive={activeView === 'tasks' || activeView === 'login'}
                     onClick={handleTasksClick}
                     activeIcon={
@@ -68,7 +68,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeView, navigateTo }) => {
                 />
 
                  <NavItem
-                    label="Habits"
+                    label="habits"
                     isActive={activeView === 'habits'}
                     onClick={handleHabitsClick}
                     activeIcon={

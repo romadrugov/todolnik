@@ -262,7 +262,7 @@ const ImagePreview: React.FC<ImagePreviewProps> = ({
                       maxHeight: isDescriptionExpanded ? 'none' : '60px' // 2 lines (24px line-height * 2) + padding (12px top + 12px bottom = 24px)
                     }}
                   >
-                    <p className={`text-body-medium text-on-surface-light dark:text-on-surface-dark whitespace-pre-line mb-0 ${
+                    <p className={`user-text text-body-medium text-on-surface-light dark:text-on-surface-dark whitespace-pre-line mb-0 ${
                       isDescriptionExpanded ? '' : 'line-clamp-2'
                     }`}>
                       {currentImage.caption}

@@ -174,7 +174,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
         onClick={handleToggle}
         className="mt-1 flex-shrink-0 disabled:cursor-not-allowed"
         disabled={isAnimatingRef.current}
-        aria-label={isCompleted ? `Mark subtask as incomplete: ${subtask.title}` : `Mark subtask as complete: ${subtask.title}`}
+        aria-label={isCompleted ? `mark subtask as incomplete: ${subtask.title}` : `mark subtask as complete: ${subtask.title}`}
       >
         {isCompleted ? (
           <div className={`w-6 h-6 rounded-full bg-primary-light dark:bg-white text-on-primary-light dark:text-surface-dark flex items-center justify-center task-checkbox ${isCompleting ? 'task-checkbox-completing' : ''}`}>
@@ -193,7 +193,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
           </p>
         </div>
         {subtask.details && (
-          <p className="text-body-medium text-on-surface-variant-light dark:text-white/80 whitespace-pre-line">
+          <p className="user-text text-body-medium text-on-surface-variant-light dark:text-white/80 whitespace-pre-line">
             {subtask.details}
           </p>
         )}
@@ -212,7 +212,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
             }
             setIsMenuOpen(prev => !prev);
           }}
-          aria-label="More actions"
+          aria-label="more actions"
           className="p-2 -m-2 rounded-full text-on-surface-variant-light dark:text-white hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -241,7 +241,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
-                  <span>Move to date</span>
+                  <span>move to date</span>
                 </button>
               )}
               <button
@@ -249,7 +249,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
                 className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-error-light dark:text-error-dark hover:bg-error-container-light/30 dark:hover:bg-error-container-dark/30 transition-colors"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                <span>Delete</span>
+                <span>delete</span>
               </button>
             </div>
           </div>,

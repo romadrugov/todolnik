@@ -205,14 +205,14 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
     const isToday = dateOnly.getTime() === today.getTime();
     const isTomorrow = dateOnly.getTime() === tomorrow.getTime();
     
-    if (isToday) return 'Today';
-    if (isTomorrow) return 'Tomorrow';
+    if (isToday) return 'today';
+    if (isTomorrow) return 'tomorrow';
     
     return date.toLocaleDateString('en-US', { 
       weekday: 'short', 
       month: 'short', 
       day: 'numeric' 
-    });
+    }).toLowerCase();
   };
 
   const handleTodayClick = () => {
@@ -345,7 +345,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
           <input
             ref={titleInputRef}
             type="text"
-            placeholder="Habit name"
+            placeholder="habit name"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full text-headline-small text-on-surface-light dark:text-on-surface-dark placeholder-on-surface-variant-light dark:placeholder-on-surface-variant-dark focus:outline-none bg-transparent"
@@ -363,7 +363,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
             </svg>
             <textarea
               ref={detailsTextareaRef}
-              placeholder="Add notes or details..."
+              placeholder="add notes or details..."
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               className="w-full text-body-large text-on-surface-light dark:text-on-surface-dark placeholder-on-surface-variant-light dark:placeholder-on-surface-variant-dark bg-transparent focus:outline-none resize-none overflow-y-hidden"
@@ -421,21 +421,21 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                           onClick={handleTodayClick}
                           className="w-full text-left px-4 py-3 rounded-xl text-body-large font-medium transition-colors bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark"
                         >
-                          Today
+                          today
                         </button>
                         <button
                           type="button"
                           onClick={handleTomorrowClick}
                           className="w-full text-left px-4 py-3 rounded-xl text-body-large font-medium transition-colors bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark"
                         >
-                          Tomorrow
+                          tomorrow
                         </button>
                         <button
                           type="button"
                           onClick={handleOtherClick}
                           className="w-full text-left px-4 py-3 rounded-xl text-body-large font-medium transition-colors bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark"
                         >
-                          Other
+                          other
                         </button>
                       </div>
                     </>
@@ -473,7 +473,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
                 }`}
               >
-                Do
+                do
               </button>
               <button
                 type="button"
@@ -484,7 +484,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
                 }`}
               >
-                Avoid
+                avoid
               </button>
             </div>
           </div>
@@ -511,7 +511,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
                 }`}
               >
-                Check
+                check
               </button>
               <button
                 type="button"
@@ -525,7 +525,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
                 }`}
               >
-                Quantity
+                quantity
               </button>
               <button
                 type="button"
@@ -539,7 +539,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
                 }`}
               >
-                Time
+                time
               </button>
             </div>
           </div>
@@ -836,7 +836,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                 <path d="M280-120v-80h160v-124q-49-11-87.5-41.5T296-442q-75-9-125.5-65.5T120-640v-40q0-33 23.5-56.5T200-760h80v-80h400v80h80q33 0 56.5 23.5T840-680v40q0 76-50.5 132.5T664-442q-18 46-56.5 76.5T520-324v124h160v80H280Zm0-408v-152h-80v40q0 38 22 68.5t58 43.5Zm200 128q50 0 85-35t35-85v-240H360v240q0 50 35 85t85 35Zm200-128q36-13 58-43.5t22-68.5v-40h-80v152Zm-200-52Z"/>
               </svg>
               <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">
-                Challenge mode
+                challenge mode
               </span>
             </div>
             <button
@@ -1007,7 +1007,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                       Reset on failure
                     </span>
                     <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mt-0.5">
-                      Challenge will restart if you fail
+                      challenge will restart if you fail
                     </p>
                   </div>
                 </div>
@@ -1102,7 +1102,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
             transition: 'none'
           }}
         >
-          {isSaving ? 'Saving...' : 'Save'}
+          {isSaving ? 'saving...' : 'save'}
         </button>
       </footer>
     </div>

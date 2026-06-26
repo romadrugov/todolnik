@@ -203,12 +203,12 @@ const Calendar: React.FC<CalendarProps> = ({ selectedDate, onDateChange, embedde
   const year = displayDate.getFullYear();
   const month = displayDate.getMonth();
 
-  const monthName = displayDate.toLocaleString('default', { month: 'long' });
+  const monthName = displayDate.toLocaleString('default', { month: 'long' }).toLowerCase();
 
-  // Month names
+  // Month names (short labels, lowercase)
   const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december',
   ];
 
   // Calendar view - days
@@ -254,7 +254,7 @@ const Calendar: React.FC<CalendarProps> = ({ selectedDate, onDateChange, embedde
     );
   }
 
-  const daysOfWeek = ['M', 'T', 'W', 'Th', 'F', 'S', 'Su'];
+  const daysOfWeek = ['m', 't', 'w', 'th', 'f', 's', 'su'];
 
   // Month selection view
   if (viewMode === 'month') {

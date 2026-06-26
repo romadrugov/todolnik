@@ -302,7 +302,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
         <div className={`mx-4 mb-3 rounded-2xl ${habit.color} p-4 shadow-sm`}>
           <div className="flex items-center justify-between">
             <div className="flex-1 min-w-0">
-              <h2 className={`text-headline-small font-bold ${habit.textColor} truncate`}>
+              <h2 className={`text-headline-small font-bold ${habit.textColor} truncate user-text`}>
                 {habit.title}
               </h2>
               <div className="flex items-center gap-2 mt-2 flex-wrap">

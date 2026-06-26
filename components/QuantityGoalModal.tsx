@@ -80,13 +80,14 @@ const QuantityGoalModal: React.FC<QuantityGoalModalProps> = ({
         className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4 animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-headline-small font-semibold text-on-surface-light dark:text-on-surface-dark">
+        <h2 className="text-headline-small font-semibold text-on-surface-light dark:text-on-surface-dark user-text">
           {habitTitle}
         </h2>
         
         <div className="space-y-2">
           <label className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-            {habitType === 'do' ? 'Completed' : 'Count'} {goalUnit || 'units'}
+            {habitType === 'do' ? 'Completed' : 'Count'}{' '}
+            {goalUnit ? <span className="user-text">{goalUnit}</span> : 'units'}
           </label>
           <input
             ref={inputRef}
@@ -105,11 +106,17 @@ const QuantityGoalModal: React.FC<QuantityGoalModalProps> = ({
             placeholder="0"
           />
           <div className="flex items-center justify-between text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-            <span>{habitType === 'do' ? 'Target' : 'Limit'}: {goalTarget} {goalUnit || 'units'}</span>
+            <span>
+              {habitType === 'do' ? 'Target' : 'Limit'}: {goalTarget}{' '}
+              {goalUnit ? <span className="user-text">{goalUnit}</span> : 'units'}
+            </span>
             {habitType === 'do' ? (
               <>
                 {remaining > 0 && !isCompleted && (
-                  <span>Remaining: {remaining} {goalUnit || 'units'}</span>
+                  <span>
+                    Remaining: {remaining}{' '}
+                    {goalUnit ? <span className="user-text">{goalUnit}</span> : 'units'}
+                  </span>
                 )}
                 {isCompleted && (
                   <span className="text-green-600 dark:text-green-400 font-medium">Goal achieved! 🎉</span>
@@ -121,7 +128,10 @@ const QuantityGoalModal: React.FC<QuantityGoalModalProps> = ({
                   <span className="text-red-600 dark:text-red-400 font-medium">Limit exceeded! ⚠️</span>
                 )}
                 {!isExceeded && remaining > 0 && (
-                  <span>Remaining: {remaining} {goalUnit || 'units'}</span>
+                  <span>
+                    Remaining: {remaining}{' '}
+                    {goalUnit ? <span className="user-text">{goalUnit}</span> : 'units'}
+                  </span>
                 )}
                 {!isExceeded && remaining === 0 && (
                   <span className="text-green-600 dark:text-green-400 font-medium">At limit</span>

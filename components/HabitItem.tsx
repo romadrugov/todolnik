@@ -554,7 +554,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h3
-              className={`text-title-medium font-bold ${habit.textColor} truncate`}
+              className={`text-title-medium font-bold ${habit.textColor} truncate user-text`}
             >
               {habit.title}
             </h3>
@@ -599,7 +599,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                   }
                   setIsMenuOpen(prev => !prev);
                 }}
-                aria-label="More actions"
+                aria-label="more actions"
                 className={`rounded-full ${habit.textColor} hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center h-9 w-9`}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -644,7 +644,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                             d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
                           />
                         </svg>
-                        <span>Edit</span>
+                        <span>edit</span>
                       </button>
                     )}
                     {onDelete && (
@@ -655,7 +655,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
-                        <span>Delete</span>
+                        <span>delete</span>
                       </button>
                     )}
                   </div>
@@ -671,7 +671,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                 e.stopPropagation();
                 onToggleExpanded();
               }}
-              aria-label={isExpanded ? 'Collapse habit details' : 'Expand habit details'}
+              aria-label={isExpanded ? 'collapse habit details' : 'expand habit details'}
               className={`rounded-full ${habit.textColor} hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 transition-opacity flex items-center justify-center h-9 w-9`}
             >
               <svg
@@ -700,7 +700,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         {/* Details */}
         {habit.details && (
           <p
-            className={`text-body-small ${habit.textColor} opacity-80 line-clamp-2 mb-3`}
+            className={`user-text text-body-small ${habit.textColor} opacity-80 line-clamp-2 mb-3`}
           >
             {habit.details}
           </p>
@@ -728,7 +728,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     className="text-body-small underline underline-offset-2 hover:opacity-100 opacity-80 transition-opacity"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
                   >
-                    Undo today
+                    undo today
                   </button>
                 )}
               </div>
@@ -754,7 +754,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     <path d="M12 5v14" />
                     <path d="M5 12h14" />
                   </svg>
-                  Extend
+                  extend
                 </button>
 
                 <button
@@ -775,7 +775,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                     <path d="M3 3v5h5" />
                   </svg>
-                  Repeat
+                  repeat
                 </button>
               </div>
 
@@ -790,7 +790,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                   <path d="M1 3h22v5H1z" />
                   <path d="M10 12h4" />
                 </svg>
-                Complete & archive
+                complete & archive
               </button>
             </div>
           </div>
@@ -800,12 +800,12 @@ const HabitItem: React.FC<HabitItemProps> = ({
             <div className={`flex items-center ${habitView === 'Today' ? 'justify-start' : 'justify-between'} mb-1`}>
               {challengeProgress.hasResetMessage && habitView === 'Today' ? (
                 <span className={`text-body-small font-medium ${habit.textColor} opacity-80`}>
-                  No worries! Try again tomorrow 🤘
+                  no worries! try again tomorrow 🤘
                 </span>
               ) : (
                 <>
                   <span className={`text-body-small font-medium ${habit.textColor} opacity-80`}>
-                    Challenge: {challengeProgress.completed} / {challengeProgress.total} days
+                    challenge: {challengeProgress.completed} / {challengeProgress.total} days
                   </span>
                   {habitView !== 'Today' && (
                     <span className={`text-body-small font-medium ${habit.textColor} opacity-80`}>
@@ -887,7 +887,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         ? 'bg-green-500/20 text-green-700 dark:text-green-400'
                         : 'bg-black/5 dark:bg-white/5 ' + habit.textColor
                   }`}
-                aria-label={`Update progress: ${currentProgress}/${habit.goalTarget} ${habit.goalUnit || 'units'}`}
+                aria-label={`update progress: ${currentProgress}/${habit.goalTarget} ${habit.goalUnit || 'units'}`}
               >
                 {isLimitExceeded ? (
                   // Limit exceeded - show normal state with fully filled circular progress and cross icon
@@ -929,9 +929,13 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     <span className="text-body-medium font-medium">
                       {(() => {
                         const unit = habit.goalUnit;
-                        return unit 
-                          ? `Over limit (${currentProgress}/${habit.goalTarget!} ${unit})`
-                          : `Over limit (${currentProgress}/${habit.goalTarget!})`;
+                        return (
+                          <>
+                            {`over limit (${currentProgress}/${habit.goalTarget!}`}
+                            {unit ? <span className="user-text">{` ${unit}`}</span> : ''}
+                            )
+                          </>
+                        );
                       })()}
                     </span>
                   </>
@@ -964,9 +968,13 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     <span className="text-body-medium font-medium">
                       {(() => {
                         const unit = habit.goalUnit;
-                        return unit
-                          ? `You reach limit (${currentProgress}/${habit.goalTarget!} ${unit})`
-                          : `You reach limit (${currentProgress}/${habit.goalTarget!})`;
+                        return (
+                          <>
+                            {`you reach limit (${currentProgress}/${habit.goalTarget!}`}
+                            {unit ? <span className="user-text">{` ${unit}`}</span> : ''}
+                            )
+                          </>
+                        );
                       })()}
                     </span>
                   </>
@@ -985,7 +993,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         clipRule="evenodd"
                       />
                     </svg>
-                    <span className="text-body-medium font-medium">Completed</span>
+                    <span className="text-body-medium font-medium">completed</span>
                   </>
                 ) : (
                   // In progress - show circular progress and text
@@ -1017,18 +1025,38 @@ const HabitItem: React.FC<HabitItemProps> = ({
                       {(() => {
                         if (habit.type === 'do') {
                           const remaining = Math.max(0, habit.goalTarget! - currentProgress);
-                          const unit = habit.goalUnit || 'units';
-                          return remaining > 0 ? `${remaining} ${unit} more` : 'Completed';
-                        } else {
-                          // For Avoid habits: show remaining max count
-                          const remaining = Math.max(0, habit.goalTarget! - currentProgress);
-                          const unit = habit.goalUnit;
-                          if (remaining > 0) {
-                            return unit ? `${remaining} more ${unit} max` : `${remaining} more max.`;
-                          }
-                          // Should not reach here if logic is correct, but just in case
-                          return unit ? `${currentProgress}/${habit.goalTarget!} ${unit}` : `${currentProgress}/${habit.goalTarget!}`;
+                          const gu = habit.goalUnit;
+                          if (remaining <= 0) return 'completed';
+                          return (
+                            <>
+                              {remaining}{' '}
+                              {gu ? <span className="user-text">{gu}</span> : 'units'}
+                              {' more'}
+                            </>
+                          );
                         }
+                        const remaining = Math.max(0, habit.goalTarget! - currentProgress);
+                        const unit = habit.goalUnit;
+                        if (remaining > 0) {
+                          return unit ? (
+                            <>
+                              {remaining}
+                              {' more '}
+                              <span className="user-text">{unit}</span>
+                              {' max'}
+                            </>
+                          ) : (
+                            `${remaining} more max.`
+                          );
+                        }
+                        return unit ? (
+                          <>
+                            {currentProgress}/{habit.goalTarget!}{' '}
+                            <span className="user-text">{unit}</span>
+                          </>
+                        ) : (
+                          `${currentProgress}/${habit.goalTarget!}`
+                        );
                       })()}
                     </span>
                   </>
@@ -1089,7 +1117,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         ? 'bg-green-500/20 text-green-700 dark:text-green-400'
                         : 'bg-black/5 dark:bg-white/5 ' + habit.textColor
                   }`}
-                aria-label={`Update progress: ${currentProgress}/${habit.goalTarget} min`}
+                aria-label={`update progress: ${currentProgress}/${habit.goalTarget} min`}
               >
                 {isLimitExceeded ? (
                   // Limit exceeded - show normal state with fully filled circular progress and cross icon
@@ -1177,7 +1205,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         clipRule="evenodd"
                       />
                     </svg>
-                    <span className="text-body-medium font-medium">Completed</span>
+                    <span className="text-body-medium font-medium">completed</span>
                   </>
                 ) : (
                   // In progress - show circular progress and text
@@ -1209,7 +1237,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                       {(() => {
                         if (habit.type === 'do') {
                           const remaining = Math.max(0, habit.goalTarget! - currentProgress);
-                          return remaining > 0 ? `${remaining} min more` : 'Completed';
+                          return remaining > 0 ? `${remaining} min more` : 'completed';
                         } else {
                           // For Avoid habits: show remaining max time
                           const remaining = Math.max(0, habit.goalTarget! - currentProgress);
@@ -1282,8 +1310,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
                 }`}
               aria-label={
                 completedCountToday >= habit.dailyCount
-                  ? `Reset progress (${completedCountToday}/${habit.dailyCount}${habit.unit ? ` ${habit.unit}` : ''})`
-                  : `Mark completion ${completedCountToday + 1} of ${habit.dailyCount}${habit.unit ? ` ${habit.unit}` : ''}`
+                  ? `reset progress (${completedCountToday}/${habit.dailyCount}${habit.unit ? ` ${habit.unit}` : ''})`
+                  : `mark completion ${completedCountToday + 1} of ${habit.dailyCount}${habit.unit ? ` ${habit.unit}` : ''}`
               }
             >
               {completedCountToday >= habit.dailyCount ? (
@@ -1301,7 +1329,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                       clipRule="evenodd"
                     />
                   </svg>
-                  <span className="text-body-medium font-medium">Completed</span>
+                  <span className="text-body-medium font-medium">completed</span>
                 </>
               ) : (
                 // Not fully completed: show progress indicator and Done (X/Y)
@@ -1337,9 +1365,14 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     {(() => {
                       const remaining = Math.max(0, habit.dailyCount - completedCountToday);
                       const unit = habit.unit || '';
-                      return remaining > 0
-                        ? `${remaining}${unit ? ` ${unit}` : ''} more`
-                        : 'Completed';
+                      if (remaining <= 0) return 'completed';
+                      return (
+                        <>
+                          {remaining}
+                          {unit ? <span className="user-text">{` ${unit}`}</span> : ''}
+                          {' more'}
+                        </>
+                      );
                     })()}
                   </span>
                 </>
@@ -1409,11 +1442,11 @@ const HabitItem: React.FC<HabitItemProps> = ({
               aria-label={
                 habit.type === 'avoid'
                   ? completedOn.includes(currentDate)
-                    ? 'Unmark slip'
-                    : 'Mark slip'
+                    ? 'unmark slip'
+                    : 'mark slip'
                   : isCompletedToday
-                    ? 'Mark as not completed'
-                    : 'Mark as completed'
+                    ? 'mark as not completed'
+                    : 'mark as completed'
               }
             >
               {habit.type === 'avoid' ? (
@@ -1435,7 +1468,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         d="M6 18L18 6M6 6l12 12"
                       />
                     </svg>
-                    <span className="text-body-medium font-medium">Unmark slip</span>
+                    <span className="text-body-medium font-medium">unmark slip</span>
                   </>
                 ) : (
                   // No slip: show slip icon and mark text
@@ -1448,7 +1481,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     >
                       <path d="M534.67-61.33 468-74.67 499.33-244 354-353.33l-54-236L200.67-504 232-354.67l-66.67 13.34-38-185.34L302.67-683q21.66-19.33 50.83-15.5 29.17 3.83 56.83 15.17 33.34 14 68.84 20.33 35.5 6.33 71.16 1.33 33.67-5 62.5-22.66 28.84-17.67 55.17-39l42 52q-28 21.66-58 41-30 19.33-64.33 29-34.34 9.66-70.17 8.5-35.83-1.17-70.17-9.84l31.34 141.34 152-28.67 200 142-40 53.33-169.34-118-161.33 32 116.67 86-42 233.34ZM320-753.33q-30.33 0-51.83-21.5t-21.5-51.84q0-30.33 21.5-51.83T320-900q30.33 0 51.83 21.5t21.5 51.83q0 30.34-21.5 51.84-21.5 21.5-51.83 21.5Z" />
                     </svg>
-                    <span className="text-body-medium font-medium">Mark slip</span>
+                    <span className="text-body-medium font-medium">mark slip</span>
                   </>
                 )
               ) : (
@@ -1467,7 +1500,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         clipRule="evenodd"
                       />
                     </svg>
-                    <span className="text-body-medium font-medium">Completed</span>
+                    <span className="text-body-medium font-medium">completed</span>
                   </>
                 ) : (
                   <>
@@ -1485,7 +1518,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                       />
                     </svg>
-                    <span className="text-body-medium font-medium">Mark done</span>
+                    <span className="text-body-medium font-medium">mark done</span>
                   </>
                 )
               )}

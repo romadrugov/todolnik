@@ -972,13 +972,14 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     };
 
 
-    const getFormattedDate = (dateStr: string) => new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const getFormattedDate = (dateStr: string) =>
+        new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).toLowerCase();
 
-    let progressTitle = "Today's Progress";
+    let progressTitle = "today's progress";
     if (dateFilter === 'Tomorrow') {
-        progressTitle = "Tomorrow's Progress";
+        progressTitle = "tomorrow's progress";
     } else if (dateFilter === 'Other') {
-        progressTitle = `Progress for ${new Date(currentDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`;
+        progressTitle = `progress for ${new Date(currentDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).toLowerCase()}`;
     }
 
 
@@ -1026,7 +1027,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
                             }`}
                     >
-                        {dateFilter === 'Other' ? getFormattedDate(currentDate) : 'Other'}
+                        {dateFilter === 'Other' ? getFormattedDate(currentDate) : 'other'}
                     </button>
                     <button
                         ref={todayButtonRef}
@@ -1076,7 +1077,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
                             }`}
                     >
-                        Today
+                        today
                     </button>
                     <button
                         ref={tomorrowButtonRef}
@@ -1126,7 +1127,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
                             }`}
                     >
-                        Tomorrow
+                        tomorrow
                     </button>
                     {isCalendarOpen && (
                         <div className="absolute top-full left-0 right-0 z-10 mt-2">
@@ -1156,10 +1157,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             </div>
                             <div>
                                 <p className="font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
-                                    All done!
+                                    all done!
                                 </p>
                                 <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
-                                    Great job! ✨
+                                    great job! ✨
                                 </p>
                             </div>
                         </div>
@@ -1196,7 +1197,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 <button
                                     onClick={() => setShowMoveDateCalendar(false)}
                                     className="p-2 -m-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-colors"
-                                    aria-label="Back to quick options"
+                                    aria-label="back to quick options"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -1206,12 +1207,12 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 <div className="w-9"></div>
                             )}
                             <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark text-center flex-1">
-                                {showMoveDateCalendar ? 'Select date' : 'Move task'}
+                                {showMoveDateCalendar ? 'select date' : 'move task'}
                             </h3>
                             <button
                                 onClick={handleCloseMoveDateDialog}
                                 className="p-2 -m-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-colors"
-                                aria-label="Close"
+                                aria-label="close"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1272,9 +1273,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                     </svg>
                                                 </div>
                                                 <div className="flex-1">
-                                                    <div className="font-medium">Today</div>
+                                                    <div className="font-medium">today</div>
                                                     <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                        {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                                                        {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toLowerCase()}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1326,9 +1327,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                     </svg>
                                                 </div>
                                                 <div className="flex-1">
-                                                    <div className="font-medium">Tomorrow</div>
+                                                    <div className="font-medium">tomorrow</div>
                                                     <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                        {new Date(Date.now() + 86400000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                                                        {new Date(Date.now() + 86400000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toLowerCase()}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1380,9 +1381,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                     </svg>
                                                 </div>
                                                 <div className="flex-1">
-                                                    <div className="font-medium">Day after tomorrow</div>
+                                                    <div className="font-medium">day after tomorrow</div>
                                                     <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                        {new Date(Date.now() + 172800000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                                                        {new Date(Date.now() + 172800000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toLowerCase()}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1462,11 +1463,11 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                                         month: 'long', 
                                                                         day: 'numeric',
                                                                         year: 'numeric'
-                                                                    })}
+                                                                    }).toLowerCase()}
                                                                 </div>
                                                             </>
                                                         ) : (
-                                                            <span className="font-medium">Choose another date</span>
+                                                            <span className="font-medium">choose another date</span>
                                                         )}
                                                     </div>
                                                 </div>
@@ -1504,7 +1505,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 className="w-full px-4 py-3 rounded-xl bg-primary-light dark:bg-primary-dark hover:bg-primary-light/90 dark:hover:bg-primary-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-body-large font-medium text-on-primary-light dark:text-on-primary-dark shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20"
                                 style={{ WebkitTapHighlightColor: 'transparent' }}
                             >
-                                Move to selected date
+                                move to selected date
                             </button>
                         )}
                     </div>
@@ -1526,7 +1527,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 <button
                                     onClick={() => setShowMoveSubtaskDateCalendar(false)}
                                     className="p-2 -m-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-on-surface-variant-light dark:text-on-surface-variant-dark"
-                                    aria-label="Back to quick options"
+                                    aria-label="back to quick options"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -1536,14 +1537,14 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 <div></div>
                             )}
                             <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark">
-                                {showMoveSubtaskDateCalendar ? 'Select date' : 'Move subtask to date'}
+                                {showMoveSubtaskDateCalendar ? 'select date' : 'move subtask to date'}
                             </h3>
                             <div className="w-9"></div>
                         </div>
 
                         {/* Subtask title - only show when not in calendar view */}
                         {!showMoveSubtaskDateCalendar && (
-                            <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark mb-4">
+                            <p className="user-text text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark mb-4">
                                 {subtaskToMove.subtask.title}
                             </p>
                         )}
@@ -1595,7 +1596,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 : undefined
                                         }}
                                     >
-                                        Tomorrow
+                                        tomorrow
                                     </button>
                                     <button
                                         data-move-subtask-date-button
@@ -1640,13 +1641,13 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 : undefined
                                         }}
                                     >
-                                        Day after tomorrow
+                                        day after tomorrow
                                     </button>
                                     <button
                                         onClick={handleShowSubtaskCalendar}
                                         className="w-full text-left px-4 py-3 rounded-xl bg-surface-variant-light dark:bg-surface-variant-dark hover:bg-surface-variant-light/80 dark:hover:bg-surface-variant-dark/80 transition-colors text-body-large text-on-surface-light dark:text-on-surface-dark flex items-center justify-between"
                                     >
-                                        <span>Select date</span>
+                                        <span>select date</span>
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                                         </svg>
@@ -1672,7 +1673,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             disabled={!selectedMoveSubtaskDate}
                             className="w-full px-4 py-3 rounded-xl bg-primary-light dark:bg-primary-dark hover:bg-primary-light/90 dark:hover:bg-primary-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-body-large font-medium text-on-primary-light dark:text-on-primary-dark"
                         >
-                            Save
+                            save
                         </button>
                     </div>
                 </div>
@@ -1916,14 +1917,14 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 </div>
                             </div>
                             <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">
-                                All done!
+                                all done!
                             </h3>
                             <p className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark mb-6 max-w-sm">
                                 {currentDate === getToday() 
-                                    ? "You have no tasks for today."
+                                    ? "you have no tasks for today."
                                     : currentDate === getTomorrow()
-                                    ? "You have no tasks for tomorrow."
-                                    : "You have no tasks for this day."
+                                    ? "you have no tasks for tomorrow."
+                                    : "you have no tasks for this day."
                                 }
                             </p>
                             {tasks.length === 0 && (
@@ -1937,10 +1938,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                             </div>
                                             <div className="flex-1">
                                                 <p className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-1">
-                                                    Create your first task
+                                                    create your first task
                                                 </p>
                                                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                    Tap the "Create task" button below to add a new task. You can add details, set reminders, and organize by list.
+                                                    tap the "create task" button below to add a new task. you can add details, set reminders, and organize by list.
                                                 </p>
                                             </div>
                                         </div>
@@ -1952,7 +1953,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
                                         </svg>
-                                        <span>Create task</span>
+                                        <span>create task</span>
                                     </button>
                                 </div>
                             )}
@@ -1964,12 +1965,12 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             <button
                 onClick={onAddTask}
                 className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"
-                aria-label="Create new task"
+                aria-label="create new task"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
                 </svg>
-                <span>Create task</span>
+                <span>create task</span>
             </button>
             )}
         </div>

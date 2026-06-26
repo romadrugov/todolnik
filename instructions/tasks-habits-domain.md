@@ -31,7 +31,7 @@
 - `textColor: string` — Tailwind‑класс цвета текста.
 - `userId` — владелец (legacy).
 - `ownerId` — явный владелец списка; при создании списка `ownerId = userId`. Для прав доступа при совместной работе используется `ownerId` (и при необходимости `userId`).
-- Участники списка хранятся в `list_collaborators`; роли: `view`, `admin`, `edit`. Проверки прав — в `utils/listPermissions.ts` и в хуках `useLists`/`useTasks`. Подробнее: `docs/COLLABORATION.md`, `instructions/collaboration-plan.md`.
+- Участники списка хранятся в `list_collaborators`; роли: `view`, `admin`, `edit`. Проверки прав — в `utils/listPermissions.ts` и в хуках `useLists`/`useTasks`. Подробнее: `instructions/collaboration-plan.md`.
 
 **Инварианты и правила:**
 
@@ -76,5 +76,5 @@
 При нетривиальном изменении домена (новый тип привычки, новый статус задачи и т.п.) обязательно:
 
 - обновляем этот файл;
-- дополняем `Analysis.md`, если изменение влияет на архитектурные выводы или план развития.
+- дополняем релевантный документ в `docs/` или `instructions/`, если изменение влияет на архитектурные выводы или план развития.
 

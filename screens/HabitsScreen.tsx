@@ -867,7 +867,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                     : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
                                     }`}
                             >
-                                Today
+                                today
                             </button>
                             <button
                                 ref={weeklyButtonRef}
@@ -915,7 +915,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                     : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
                                     }`}
                             >
-                                Weekly
+                                weekly
                             </button>
                             <button
                                 ref={overallButtonRef}
@@ -963,7 +963,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                     : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
                                     }`}
                             >
-                                Overall
+                                overall
                             </button>
                         </div>
                         
@@ -1053,10 +1053,10 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                 </svg>
                             </div>
                             <h2 className="text-headline-medium font-semibold text-on-surface-light dark:text-on-surface-dark">
-                                No habits yet
+                                no habits yet
                             </h2>
                             <p className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark max-w-sm">
-                                Track your daily habits and build consistency. Create your first habit to get started!
+                                track your daily habits and build consistency. create your first habit to get started!
                             </p>
                         </div>
                     </div>
@@ -1317,7 +1317,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3
-                                                    className={`text-title-medium font-bold ${habit.textColor} truncate`}
+                                                    className={`text-title-medium font-bold ${habit.textColor} truncate user-text`}
                                                 >
                                                     {habit.title}
                                                 </h3>
@@ -1328,7 +1328,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                             : 'bg-red-500/20 text-red-700 dark:text-red-400'
                                                     }`}
                                                 >
-                                                    {habit.type === 'do' ? 'Do' : 'Avoid'}
+                                                    {habit.type === 'do' ? 'do' : 'avoid'}
                                                 </span>
                                                 {streak > 0 ? (
                                                     <span
@@ -2075,7 +2075,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3
-                                                    className={`text-title-medium font-bold ${habit.textColor} truncate`}
+                                                    className={`text-title-medium font-bold ${habit.textColor} truncate user-text`}
                                                 >
                                                     {habit.title}
                                                 </h3>
@@ -2086,7 +2086,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                             : 'bg-red-500/20 text-red-700 dark:text-red-400'
                                                     }`}
                                                 >
-                                                    {habit.type === 'do' ? 'Do' : 'Avoid'}
+                                                    {habit.type === 'do' ? 'do' : 'avoid'}
                                                 </span>
                                                 {streak > 0 ? (
                                                     <span
@@ -2309,7 +2309,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                         d="M12 6v12m6-6H6"
                     />
                 </svg>
-                <span>Add habit</span>
+                <span>add habit</span>
             </button>
         </div>
     );

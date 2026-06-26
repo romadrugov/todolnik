@@ -1,5 +1,14 @@
 # Инструкция по развертыванию приложения Todolnik
 
+## Быстрый чеклист
+
+- [ ] `npm run build` проходит без ошибок
+- [ ] В `public/` есть иконки PWA (`icon-192.png`, `icon-512.png`); при необходимости сгенерируйте через `npm run dev` → `/generate-icons.html`
+- [ ] Код в GitHub; файлы `.env` / `.env.local` не закоммичены
+- [ ] На хостинге заданы `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` (и при необходимости `GEMINI_API_KEY`)
+
+Деплой на **Vercel + домен GoDaddy** — шаги ниже. Выгрузка на **свой сервер** (rsync): скрипт [`scripts/deploy.sh`](../scripts/deploy.sh) в корне репозитория.
+
 ## Шаг 1: Подготовка проекта
 
 ### 1.1. Убедитесь, что проект готов к деплою
@@ -163,21 +172,16 @@ Vercel автоматически деплоит изменения при ка�
 - **Chrome/Edge**: Иконка установки в адресной строке
 - **Safari**: Файл → Добавить на Dock
 
-**Важно:** Перед деплоем создайте PNG иконки (см. PWA-SETUP.md)
+**Важно:** Перед деплоем добавьте PNG-иконки в `public/` (см. чеклист выше и `/generate-icons.html` в dev).
 
 ## Полезные ссылки
 
 - [Vercel Documentation](https://vercel.com/docs)
 - [Vercel Custom Domains](https://vercel.com/docs/concepts/projects/domains)
 - [GoDaddy DNS Management](https://www.godaddy.com/help/manage-dns-records-680)
-- [PWA Setup Guide](./PWA-SETUP.md)
+- `public/manifest.json`, `public/service-worker.js` — настройки PWA в репозитории
 
 ## Альтернативные варианты хостинга
-
-### Netlify
-- Аналогичен Vercel
-- Бесплатный план
-- Простая настройка
 
 ### Cloudflare Pages
 - Очень быстрый CDN

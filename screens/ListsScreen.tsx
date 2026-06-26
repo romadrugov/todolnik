@@ -127,21 +127,25 @@ const EditListDialog: React.FC<{
                             }
                         }}
                         className="w-full text-headline-small text-on-surface-light dark:text-on-surface-dark bg-transparent border-b-2 border-primary-light dark:border-primary-dark outline-none pb-1"
-                        placeholder="List name"
+                        placeholder="list name"
                     />
                 ) : (
                     <h2
                         onClick={canEdit ? () => setIsEditingName(true) : undefined}
                         className={`text-headline-small text-on-surface-light dark:text-on-surface-dark truncate ${canEdit ? 'cursor-pointer hover:opacity-80' : ''}`}
                     >
-                        {listName.trim() || 'List name'}
+                        {listName.trim() ? (
+                            <span className="user-text">{listName.trim()}</span>
+                        ) : (
+                            'list name'
+                        )}
                     </h2>
                 )}
 
                 {/* Color selection */}
                 <div className="space-y-3">
                     <div className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark">
-                        List color
+                        list color
                     </div>
                     <div className="grid grid-cols-6 gap-3">
                         {listColorOptions.map((colorOption) => (
@@ -154,7 +158,7 @@ const EditListDialog: React.FC<{
                     ? 'border-primary-light dark:border-primary-dark ring-2 ring-primary-light/30 dark:ring-primary-dark/30 scale-110'
                     : 'border-transparent hover:scale-105'
                 } ${!canEdit ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}`}
-                                aria-label={`Select ${colorOption.color} color`}
+                                aria-label={`select ${colorOption.color} color`}
                             >
                                 {selectedColor.color === colorOption.color && (
                                     <div className="w-full h-full flex items-center justify-center">
@@ -172,7 +176,11 @@ const EditListDialog: React.FC<{
                 <div className={`${selectedColor.color} rounded-2xl p-4 transition-all duration-200`}>
                     <div className="flex items-baseline">
                         <span className={`font-bold text-title-medium ${selectedColor.textColor}`}>
-                            {listName.trim() || 'List name'}
+                            {listName.trim() ? (
+                                <span className="user-text">{listName.trim()}</span>
+                            ) : (
+                                'list name'
+                            )}
                         </span>
                         <span className={`ml-2 text-sm font-normal ${selectedColor.textColor} opacity-70`}>
                             ({taskCount})
@@ -188,8 +196,8 @@ const EditListDialog: React.FC<{
                                 <button
                                     onClick={onManageCollaborators}
                                     className="p-2 rounded-full bg-surface-variant-light dark:bg-surface-variant-dark text-on-surface-variant-light dark:text-on-surface-variant-dark hover:opacity-90 transition-opacity"
-                                    aria-label="Manage collaborators"
-                                    title="Manage who has access"
+                                    aria-label="manage collaborators"
+                                    title="manage who has access"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 -960 960 960" fill="currentColor">
                                         <path d="M38.67-160v-100q0-34.67 17.83-63.17T105.33-366q69.34-31.67 129.67-46.17 60.33-14.5 123.67-14.5 63.33 0 123.33 14.5T611.33-366q31 14.33 49.17 42.83T678.67-260v100h-640Zm706.66 0v-102.67q0-56.66-29.5-97.16t-79.16-66.84q63 7.34 118.66 22.5 55.67 15.17 94 35.5 34 19.34 53 46.17 19 26.83 19 59.83V-160h-176ZM249-524.33Q205.33-568 205.33-634T249-743.67q43.67-43.66 109.67-43.66t109.66 43.66Q512-700 512-634t-43.67 109.67q-43.66 43.66-109.66 43.66T249-524.33Zm439.33 0q-43.66 43.66-109.66 43.66-11 0-25.67-1.83-14.67-1.83-25.67-5.5 25-27.33 38.17-64.67Q578.67-590 578.67-634t-13.17-80q-13.17-36-38.17-66 12-3.67 25.67-5.5 13.67-1.83 25.67-1.83 66 0 109.66 43.66Q732-700 732-634t-43.67 109.67Zm-583 297.66H612V-260q0-14.33-8.17-27.33-8.16-13-20.5-18.67-66-30.33-117-42.17-51-11.83-107.66-11.83-56.67 0-108 11.83-51.34 11.84-117.34 42.17-12.33 5.67-20.16 18.67-7.84 13-7.84 27.33v33.33Zm315.17-345.5Q445.33-597 445.33-634t-24.83-61.83q-24.83-24.84-61.83-24.84t-61.84 24.84Q272-671 272-634t24.83 61.83q24.84 24.84 61.84 24.84t61.83-24.84Zm-61.83 345.5Zm0-407.33Z" />
@@ -199,7 +207,7 @@ const EditListDialog: React.FC<{
                                     <button
                                         onClick={handleDeleteClick}
                                         className="p-2 rounded-full bg-error-container-light dark:bg-error-container-dark text-error-light dark:text-error-dark hover:opacity-90 transition-opacity"
-                                        aria-label="Delete list"
+                                        aria-label="delete list"
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -212,14 +220,14 @@ const EditListDialog: React.FC<{
                                     onClick={onClose} 
                                     className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple"
                                 >
-                                    Cancel
+                                    cancel
                                 </button>
                                 <button 
                                     onClick={handleSaveClick} 
                   disabled={!canEdit || !listName.trim() || !hasChanges} 
                                     className="px-6 py-2 rounded-full font-medium bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark hover:opacity-90 disabled:opacity-50 transition-opacity ripple"
                                 >
-                                    Save
+                                    save
                                 </button>
                             </div>
                         </div>
@@ -227,20 +235,20 @@ const EditListDialog: React.FC<{
                 ) : (
                     <div className="space-y-3 pt-2">
                         <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                            Are you sure you want to delete "{list.name}"? All tasks within this list will also be permanently removed. This action cannot be undone.
+                            are you sure you want to delete &quot;<span className="user-text">{list.name}</span>&quot;? all tasks within this list will also be permanently removed. this action cannot be undone.
                         </p>
                         <div className="flex space-x-3">
                             <button
                                 onClick={() => setShowDeleteConfirm(false)}
                                 className="flex-1 px-4 py-3 rounded-xl bg-surface-variant-light dark:bg-surface-variant-dark text-on-surface-light dark:text-on-surface-dark font-medium hover:opacity-90 transition-opacity"
                             >
-                                Cancel
+                                cancel
                             </button>
                             <button
                                 onClick={handleDeleteClick}
                                 className="flex-1 px-4 py-3 rounded-xl bg-error-light dark:bg-error-dark text-on-error-light dark:text-on-error-dark font-medium hover:opacity-90 transition-opacity"
                             >
-                                Delete
+                                delete
                             </button>
                         </div>
                     </div>
@@ -320,7 +328,7 @@ const AddListDialog: React.FC<{
         >
             <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-6 animate-scale-in max-h-[90vh] overflow-y-auto">
                 {/* Header */}
-                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Create new list</h2>
+                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">create new list</h2>
 
                 {/* List name input */}
                 <div className="relative">
@@ -338,13 +346,13 @@ const AddListDialog: React.FC<{
                         listName.trim()
                             ? 'top-2 text-xs text-primary-light dark:text-primary-dark'
                             : 'top-1/2 -translate-y-1/2 text-base text-on-surface-variant-light dark:text-on-surface-variant-dark peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:text-primary-light dark:peer-focus:text-primary-dark'
-                    }`}>List name</label>
+                    }`}>list name</label>
                 </div>
 
                 {/* Color selection */}
                 <div className="space-y-3">
                     <div className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark">
-                        List color
+                        list color
                     </div>
                     <div className="grid grid-cols-6 gap-3">
                         {listColorOptions.map((colorOption) => (
@@ -356,7 +364,7 @@ const AddListDialog: React.FC<{
                                         ? 'border-primary-light dark:border-primary-dark ring-2 ring-primary-light/30 dark:ring-primary-dark/30 scale-110'
                                         : 'border-transparent hover:scale-105'
                                 }`}
-                                aria-label={`Select ${colorOption.color} color`}
+                                aria-label={`select ${colorOption.color} color`}
                             >
                                 {selectedColor.color === colorOption.color && (
                                     <div className="w-full h-full flex items-center justify-center">
@@ -374,7 +382,11 @@ const AddListDialog: React.FC<{
                 <div className={`${selectedColor.color} rounded-2xl p-4 transition-all duration-200`}>
                     <div className="flex items-baseline">
                         <span className={`font-bold text-title-medium ${selectedColor.textColor}`}>
-                            {listName.trim() || 'List name'}
+                            {listName.trim() ? (
+                                <span className="user-text">{listName.trim()}</span>
+                            ) : (
+                                'list name'
+                            )}
                         </span>
                         <span className={`ml-2 text-sm font-normal ${selectedColor.textColor} opacity-70`}>
                             (0)
@@ -388,14 +400,14 @@ const AddListDialog: React.FC<{
                         onClick={onClose} 
                         className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple"
                     >
-                        Cancel
+                        cancel
                     </button>
                     <button 
                         onClick={handleConfirmClick} 
                         disabled={!listName.trim()} 
                         className="px-6 py-2 rounded-full font-medium bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark hover:opacity-90 disabled:opacity-50 transition-opacity ripple"
                     >
-                        Create
+                        create
                     </button>
                 </div>
             </div>
@@ -636,10 +648,10 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                                         </div>
                                         <div className="flex-1">
                                             <p className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-1">
-                                                Get started
+                                                get started
                                             </p>
                                             <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                Tap the "Create list" button below to create your first list. You can rename it, change its color, and add tasks to it.
+                                                tap the &quot;create list&quot; button below to create your first list. you can rename it, change its color, and add tasks to it.
                                             </p>
                                         </div>
                                     </div>
@@ -651,7 +663,7 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
                                     </svg>
-                                    <span>Create list</span>
+                                    <span>create list</span>
                                 </button>
                             </div>
                         </div>
@@ -694,7 +706,7 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                                         })}
                                     </div>
                                 )}
-                                <span className={`font-bold text-title-medium truncate ${displayTextColor}`}>{list.name}</span>
+                                <span className={`font-bold text-title-medium truncate user-text ${displayTextColor}`}>{list.name}</span>
                                 <span className={`ml-0.5 flex-shrink-0 text-sm font-normal ${displayTextColor} opacity-70`}>({getTaskCountForList(list.id)})</span>
                            </div>
                             <div className="relative flex items-center">
@@ -740,7 +752,7 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                                         </svg>
-                                        <span>Go to Tasks</span>
+                                        <span>go to tasks</span>
                                     </button>
                                 </div>
                             </div>
@@ -752,12 +764,12 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
              <button
                 onClick={() => setIsAddDialogOpen(true)}
                 className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-10 ripple text-label-large"
-                aria-label="Create new list"
+                aria-label="create new list"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
                 </svg>
-                <span>Create list</span>
+                <span>create list</span>
             </button>
             )}
             <AddListDialog
@@ -976,7 +988,7 @@ const ListCollaborationDialog: React.FC<{
                         <span className="text-title-small text-on-surface-variant-light dark:text-on-surface-variant-dark block">
                             Invite by email
                         </span>
-                        <label htmlFor="collab-invite-email" className="sr-only">Email</label>
+                        <label htmlFor="collab-invite-email" className="sr-only">email</label>
                         <div className="flex flex-col sm:flex-row gap-3">
                             <input
                                 ref={inviteEmailInputRef}
@@ -991,7 +1003,7 @@ const ListCollaborationDialog: React.FC<{
                                 className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-outline-light/30 dark:border-outline-dark/30 bg-surface-light dark:bg-surface-dark text-on-surface-light dark:text-on-surface-dark placeholder:text-on-surface-variant-light/60 dark:placeholder:text-on-surface-variant-dark/60 outline-none focus:ring-2 focus:ring-primary-light dark:focus:ring-primary-dark focus:border-transparent transition-shadow duration-200"
                             />
                             <div className="flex items-center gap-2 sm:gap-0 sm:flex-row">
-                                <span className="hidden sm:inline text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark shrink-0">Role:</span>
+                                <span className="hidden sm:inline text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark shrink-0">role:</span>
                                 <button
                                     ref={inviteRoleButtonRef}
                                     type="button"
@@ -1105,7 +1117,7 @@ const ListCollaborationDialog: React.FC<{
                             </div>
                             <div className="flex-1 min-w-0">
                                 <p className="text-body-medium text-on-surface-light dark:text-on-surface-dark truncate">
-                                    {c.userName || c.userEmail || c.userId}
+                                    <span className="user-text">{c.userName || c.userEmail || c.userId}</span>
                                 </p>
                                 {isOwner && (
                                     <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
@@ -1183,9 +1195,9 @@ const ListCollaborationDialog: React.FC<{
                                         )}
                                     </>
                                 ) : (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-variant-light/50 dark:bg-surface-variant-dark/50 text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark" title={c.role === 'view' ? 'Viewer: view only' : c.role === 'admin' ? 'Admin: can add and complete tasks' : 'Editor: full edit'}>
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-variant-light/50 dark:bg-surface-variant-dark/50 text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark" title={c.role === 'view' ? 'viewer: view only' : c.role === 'admin' ? 'admin: can add and complete tasks' : 'editor: full edit'}>
                                         <RoleIcon role={c.role} className="w-4 h-4" />
-                                        {c.role === 'view' ? 'Viewer' : c.role === 'admin' ? 'Admin' : 'Editor'}
+                                        {c.role === 'view' ? 'viewer' : c.role === 'admin' ? 'admin' : 'editor'}
                                     </span>
                                 )}
                                 {isOwner && !c.isOwner && (
@@ -1193,7 +1205,7 @@ const ListCollaborationDialog: React.FC<{
                                         type="button"
                                         onClick={() => handleRemoveClick(c.userId)}
                                         className="p-2 rounded-full hover:bg-error-container-light/50 dark:hover:bg-error-container-dark/50 text-on-surface-variant-light dark:text-on-surface-variant-dark hover:text-error-light dark:hover:text-error-dark transition-colors duration-200 cursor-pointer"
-                                        aria-label="Remove access"
+                                        aria-label="remove access"
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1212,7 +1224,7 @@ const ListCollaborationDialog: React.FC<{
                             onClick={() => setLeaveConfirm(true)}
                             className="w-full px-4 py-2.5 rounded-xl text-body-medium font-medium text-error-light dark:text-error-dark bg-error-container-light/50 dark:bg-error-container-dark/50 hover:opacity-90 transition-opacity duration-200 cursor-pointer"
                         >
-                            Leave list
+                            leave list
                         </button>
                     </div>
                 )}
@@ -1220,13 +1232,13 @@ const ListCollaborationDialog: React.FC<{
             {leaveConfirm && list && (
                 <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
                     <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4">
-                        <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Leave list?</h2>
+                        <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">leave list?</h2>
                         <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                            List «{list.name}» will disappear from your lists. You can only get access again with a new invite.
+                            list «<span className="user-text">{list.name}</span>» will disappear from your lists. you can only get access again with a new invite.
                         </p>
                         <div className="flex justify-end gap-3 pt-2">
                             <button type="button" onClick={() => setLeaveConfirm(false)} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors duration-200 cursor-pointer">
-                                Cancel
+                                cancel
                             </button>
                             <button
                                 type="button"
@@ -1242,7 +1254,7 @@ const ListCollaborationDialog: React.FC<{
                                 }}
                                 className="px-4 py-2 rounded-full font-medium bg-error-light dark:bg-error-dark text-on-error-light dark:text-on-error-dark hover:opacity-90 transition-opacity duration-200 cursor-pointer"
                             >
-                                Leave
+                                leave
                             </button>
                         </div>
                     </div>
@@ -1251,16 +1263,16 @@ const ListCollaborationDialog: React.FC<{
             {removeConfirm && (
                 <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
                     <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4">
-                        <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">Remove access?</h2>
+                        <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">remove access?</h2>
                         <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                            {removeConfirm.label} will lose access to this list. This cannot be undone.
+                            <span className="user-text">{removeConfirm.label}</span> will lose access to this list. this cannot be undone.
                         </p>
                         <div className="flex justify-end gap-3 pt-2">
                             <button type="button" onClick={() => setRemoveConfirm(null)} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors duration-200 cursor-pointer">
-                                Cancel
+                                cancel
                             </button>
                             <button type="button" onClick={handleRemoveConfirm} className="px-4 py-2 rounded-full font-medium bg-error-light dark:bg-error-dark text-on-error-light dark:text-on-error-dark hover:opacity-90 transition-opacity duration-200 cursor-pointer">
-                                Remove
+                                remove
                             </button>
                         </div>
                     </div>

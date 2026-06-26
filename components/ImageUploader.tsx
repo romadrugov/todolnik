@@ -262,7 +262,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                 {/* Caption preview overlay */}
                 {hasCaption && !isImageUploading && (
                   <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur-sm px-2 py-1.5">
-                    <p className="text-white text-body-small truncate" title={imageCaption}>
+                    <p className="text-white text-body-small truncate user-text" title={imageCaption}>
                       {imageCaption}
                     </p>
                   </div>
@@ -314,7 +314,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                 )}
-                <span>{imageCaption ? 'Edit caption' : 'Add caption'}</span>
+                <span>{imageCaption ? 'edit caption' : 'add caption'}</span>
               </button>
             </div>
           );
@@ -363,7 +363,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
             <>
               <div className="w-5 h-5 border-2 border-primary-light dark:border-primary-dark border-t-transparent rounded-full animate-spin" />
               <span className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                Uploading...
+                uploading...
               </span>
             </>
           ) : (
@@ -381,7 +381,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
               </svg>
               <span className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                Add images ({remainingSlots} available)
+                add images ({remainingSlots} available)
               </span>
             </>
           )}
@@ -406,7 +406,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
             className="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in" 
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-title-large text-on-surface-light dark:text-on-surface-dark">Edit Caption</h3>
+            <h3 className="text-title-large text-on-surface-light dark:text-on-surface-dark">edit caption</h3>
             <div className="space-y-2">
               <div className="relative">
                 <textarea
@@ -416,7 +416,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                       setCaptionInput(e.target.value);
                     }
                   }}
-                  placeholder="Add a caption (optional, max 350 characters)"
+                  placeholder="add a caption (optional, max 350 characters)"
                   className="w-full px-4 py-3 text-body-medium rounded-xl bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark border border-outline-light dark:border-outline-dark focus:outline-none focus:ring-2 focus:ring-primary-light dark:focus:ring-primary-dark resize-none overflow-y-auto"
                   style={{ 
                     height: '120px',
@@ -438,14 +438,14 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                 onClick={handleCancelCaption}
                 className="px-4 py-2 text-body-medium rounded-full bg-surface-container-high-light dark:bg-surface-container-high-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-highest-light dark:hover:bg-surface-container-highest-dark transition-colors"
               >
-                Cancel
+                cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveCaption}
                 className="px-4 py-2 text-body-medium rounded-full bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark hover:opacity-90 transition-opacity"
               >
-                Save
+                save
               </button>
             </div>
           </div>

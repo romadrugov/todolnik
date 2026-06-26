@@ -647,7 +647,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
         onClick={(e) => {
           if (e.defaultPrevented) return;
           const target = e.target as HTMLElement;
-          if (target.closest?.('button[aria-label^="Mark task"]')) return;
+          if (target.closest?.('button[aria-label^="mark task"]')) return;
           const btn = checkboxButtonRef.current;
           if (onToggle && btn && 'clientX' in e) {
             const rect = btn.getBoundingClientRect();
@@ -697,7 +697,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
           }}
           disabled={!onToggle}
           className="mt-1 flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed select-none"
-          aria-label={isCompleted ? `Mark task as incomplete: ${task.title}` : `Mark task as complete: ${task.title}`}
+          aria-label={isCompleted ? `mark task as incomplete: ${task.title}` : `mark task as complete: ${task.title}`}
         >
           {checkboxChecked ? (
             (() => {
@@ -722,7 +722,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                   }}
                 >
                   {isSharedList && completedByUserIds.length > 0 && (
-                    <div className="flex items-center" title="Completed by">
+                    <div className="flex items-center" title="completed by">
                       {completedByUserIds.map((uid, i) => {
                         const avatarUrl = uid === user?.id ? user?.picture : (list?.sharedWithAvatars?.find((a) => a.userId === uid)?.avatarUrl ?? null);
                         return (
@@ -754,7 +754,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 if (onToggle && !isAnimatingRef.current) onToggle(task.id);
               }}
             >
-              <div className="flex items-center" title="Completed by">
+              <div className="flex items-center" title="completed by">
                 {completerUserIdsToShow.map((uid, i) => {
                   const avatarUrl = uid === user?.id ? user?.picture : (list?.sharedWithAvatars?.find((a) => a.userId === uid)?.avatarUrl ?? null);
                   return (
@@ -780,7 +780,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
             )}
           </p>
           {task.details && (
-            <p className="text-body-medium text-on-surface-variant-light dark:text-white/80 whitespace-pre-line">
+            <p className="user-text text-body-medium text-on-surface-variant-light dark:text-white/80 whitespace-pre-line">
               {task.details}
             </p>
           )}
@@ -817,7 +817,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 }
                 setIsMenuOpen(prev => !prev);
               }}
-              aria-label="More actions"
+              aria-label="more actions"
               className="rounded-full text-on-surface-variant-light dark:text-white hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center h-8 w-8"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -843,7 +843,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
                       </svg>
-                      <span>Add subtask</span>
+                      <span>add subtask</span>
                     </button>
                   )}
                   {onMoveDate && (
@@ -851,7 +851,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
-                      <span>Move to date</span>
+                      <span>move to date</span>
                     </button>
                   )}
                   {onSkip && currentDate && (
@@ -859,13 +859,13 @@ const TaskItem: React.FC<TaskItemProps> = ({
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                       </svg>
-                      <span>Skip</span>
+                      <span>skip</span>
                     </button>
                   )}
                   {onDelete && (
                     <button onClick={handleDeleteClick} className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-error-light dark:text-error-dark hover:bg-error-container-light/30 dark:hover:bg-error-container-dark/30 transition-colors">
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                      <span>Delete</span>
+                      <span>delete</span>
                     </button>
                   )}
                 </div>
@@ -881,7 +881,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 handleToggleSubtasksVisibility(e);
               }} 
               className="rounded-full text-on-surface-variant-light dark:text-white hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 transition-opacity flex items-center justify-center h-8 w-8"
-              aria-label={areSubtasksHidden ? 'Show subtasks' : 'Hide subtasks'}
+              aria-label={areSubtasksHidden ? 'show subtasks' : 'hide subtasks'}
             >
               <svg 
                 xmlns="http://www.w3.org/2000/svg" 

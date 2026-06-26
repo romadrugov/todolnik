@@ -2,6 +2,8 @@ import React from 'react';
 import { View } from '../../types';
 import { motion } from 'framer-motion';
 
+const appLogoUrl = new URL('../../icons/Logo.png', import.meta.url).href;
+
 interface LandingHeaderProps {
     navigateTo: (view: View) => void;
     isScrolled: boolean;
@@ -26,16 +28,8 @@ const LandingHeader: React.FC<LandingHeaderProps> = ({ navigateTo, isScrolled, s
                     onClick={() => scrollToSection('top')}
                     className="flex items-center gap-2 cursor-pointer group"
                 >
-                    <div className="w-10 h-10 rounded-xl bg-primary-light dark:bg-primary-dark flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
-                        <svg
-                            className="w-6 h-6 text-on-primary-light dark:text-on-primary-dark"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                        >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center transition-transform group-hover:scale-105">
+                        <img src={appLogoUrl} alt="" className="h-full w-full object-contain" />
                     </div>
                     <span className="text-xl font-bold text-on-surface-light dark:text-on-surface-dark tracking-tight">
                         todolnik
