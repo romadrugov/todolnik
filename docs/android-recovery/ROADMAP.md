@@ -51,7 +51,7 @@ Build a distributable Android app **without requiring Android Studio or local bu
 
 - [ ] Add Capacitor and Android build tooling to tracked project dependencies with aligned lockfile.
 - [ ] Commit complete generated `android/` project, application IDs, versioning, icons, splash assets.
-- [ ] Add GitHub Actions jobs for `npm ci`, tests, web build, Android Gradle debug build, artifact upload.
+- [x] Add Android bootstrap GitHub Actions workflow and tracked dev Capacitor config (toolchain smoke job, **no APK yet**).\n- [x] Verify GitHub runner can set up Android SDK API 36 (SDK steps green in [run #43490121728](https://github.com/romadrugov/todolnik/actions/runs/43490121728)).\n- [ ] Configure Actions secrets for actual Supabase project before building functioning APK ([instructions](CI_SETUP.md)).\n- [ ] Add GitHub Actions jobs for `npm ci`, tests, web build, Android Gradle debug build, artifact upload.
 - [ ] Use GitHub Actions hosted command-line Android SDK/JDK; **no local Android Studio**.
 - [ ] Provide build configuration via GitHub Actions secrets/variables without committing credentials.
 - [ ] Make test APK downloadable as CI artifact and identify its SHA/build commit.
@@ -110,7 +110,8 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - **2026-11-13:** created `backup/web-0.5.0-2026-11-13` from exact baseline commit.
 - **2026-11-13:** created `android/recovery-0.6.0` from exact baseline commit.
 - **2026-11-13:** added repo-resident agent instructions and living roadmap.
-- **2026-11-13:** Web baseline Actions [run #43489352926](https://github.com/romadrugov/todolnik/actions/runs/43489352926) completed successfully (`npm ci`, `npm run test:run`, `npm run build`).\n- **2026-11-13:** Added temporary Android debug APK bootstrap workflow and isolated `com.todolnik.app.dev` Capacitor configuration. **No successful Android build or install is verified yet.**\n- **Still pending:** production-like Supabase CI configuration, Android build success, physical install and functional tests.
+- **2026-11-13:** Web baseline Actions [run #43489352926](https://github.com/romadrugov/todolnik/actions/runs/43489352926) completed successfully (`npm ci`, `npm run test:run`, `npm run build`).\n- **2026-11-13:** Added temporary Android debug APK bootstrap workflow and isolated `com.todolnik.app.dev` Capacitor configuration. **No successful Android build or install is verified yet.**
+- **2026-11-13:** Fixed legacy Android SDK setup; [run #43490121728](https://github.com/romadrugov/todolnik/actions/runs/43490121728) passed JDK and Android SDK setup and stopped deliberately at absent GitHub Actions Supabase secrets. See [CI_SETUP](CI_SETUP.md).\n- **Still pending:** production-like Supabase CI configuration, Android build success, physical install and functional tests.
 
 ## Next action
 
