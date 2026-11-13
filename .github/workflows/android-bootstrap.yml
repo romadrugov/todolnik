@@ -1,0 +1,88 @@
+name: Android bootstrap test APK
+
+# Temporary first-build workflow: generates a fresh native android/ directory
+# in the runner. Permanent generated sources + pinned deps will be committed
+# after the smoke test proves the Android toolchain works.
+on:
+  push:
+    branches:
+      - android/recovery-0.6.0
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-bootstrap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug:
+    name: Capacitor 8 debug APK (development package)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check out Android recovery branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK command-line tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Validate CI configuration (never print secret values)
+        shell: bash
+        run: |
+          if [[ -z "${VITE_SUPABASE_URL}" || -z "${VITE_SUPABASE_ANON_KEY}" ]]; then
+            echo "::error::Configure GitHub Actions secrets VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY before Android build."
+            exit 1
+          fi
+
+      - name: Install locked current web app dependencies
+        run: npm ci
+
+      - name: Bootstrap isolated Capacitor 8 Android toolchain
+        run: npm install --no-save --package-lock=false @capacitor/core@8.6.0 @capacitor/cli@8.6.0 @capacitor/android@8.6.0
+
+      - name: Build the canonical web UI for Android
+        run: npm run build
+
+      - name: Generate fresh native Android project and copy web assets
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Stamp development version
+        run: |
+          sed -i -E 's/versionCode [0-9]+/versionCode 6001/' android/app/build.gradle
+          sed -i -E 's/versionName "[^"]+"/versionName "0.6.0-alpha.1"/' android/app/build.gradle
+
+      - name: Assemble unsigned-for-Play debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload installable debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: todolnik-dev-0.6.0-alpha.1-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
