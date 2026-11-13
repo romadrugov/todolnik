@@ -5,6 +5,10 @@ import App from './App';
 import { StoreProvider } from './context/AppContext';
 import { ErrorProvider } from './context/ErrorContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import { registerNativeOAuthCallbacks, isNativeTodolnik } from './utils/nativeOAuth';
+
+// Capture Android OAuth deep links before the React auth store initializes.
+registerNativeOAuthCallbacks();
 
 // Debug logs removed - use logger.ts for logging
 
@@ -72,7 +76,7 @@ root.render(
 
 // Register service worker for PWA/offline support and notifications
 // Register in both dev and prod to support notifications
-if ('serviceWorker' in navigator) {
+if (!isNativeTodolnik && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/service-worker.js')
