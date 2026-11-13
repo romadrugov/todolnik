@@ -60,15 +60,15 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - [x] Produce [first test APK artifact #14070955441](https://github.com/romadrugov/todolnik/actions/runs/43490357375/artifacts/14070955441), from commit `5494759e244e018a74743fb0b4747f039c259474`; artifact SHA-256 digest `778860040342d56663eaad006fa8381469a3ea69f563ce77125d183d648031ba`, GitHub expiry 2026-11-27. **Install/functionality unverified.**
 - [x] Alpha.1 APK installed/launched on user's Android phone; login UI appeared. Actual login did NOT return to app (M3 blocker).
 
-### M3 — Android auth, offline data and navigation (0.6.0-alpha.2)
+### M3 — Android auth, offline data and navigation (0.6.0-alpha.2 → alpha.3)
 
 - [x] Implement Android browser Google OAuth with custom scheme + PKCE code exchange, isolated from current web OAuth; [implementation and setup](AUTH_DEEPLINK.md).
 - [x] Verify Capacitor native App/Browser plugins, Android callback manifest and debug APK compile in [Actions run #43496761210](https://github.com/romadrugov/todolnik/actions/runs/43496761210).
-- [ ] User device test: Google callback returns to `Todolnik Dev`, Supabase session is loaded and survives restart. Requires allowlist `todolnik-dev://auth/callback` in Supabase.
+- [x] User device test: Google callback returns to `Todolnik Dev` and profile loads; persisted session and tasks are available after restart. **First-login data hydration failed and needs alpha.3 verification.**
 
 - [ ] Restore native Google Sign-In with correct OAuth ID token exchange and app redirect.
-- [ ] Keep browser/web Google login working.
-- [ ] Verify initial login, login persistence and logout on Android.
+- [ ] Verify web Google OAuth still works on a physical browser after alpha.3; the native-only changes leave its source flow intact.
+- [ ] Verify initial Android login loads lists/tasks/habits **without reopening app** (alpha.3); auth and session persistence already reported in alpha.2.
 - [ ] Verify new/edit/complete/delete tasks and subtasks, lists, habits, collaboration.
 - [ ] Verify bidirectional web↔Android Supabase realtime sync and offline queue without data loss.
 - [ ] Verify IndexedDB persists after app restart/upgrade.
@@ -125,12 +125,16 @@ Build a distributable Android app **without requiring Android Studio or local bu
 
 - **2026-11-13:** Browser Google login from alpha.1 returned to web, not the installed app (device report). Native PKCE deep-link callback implemented; initial alpha.2 compiled but missed native Capacitor plugins. Fixed registration check. [Android run #43496761210](https://github.com/romadrugov/todolnik/actions/runs/43496761210) and [web run #43496761229](https://github.com/romadrugov/todolnik/actions/runs/43496761229) both passed; [new APK artifact #14073145726](https://github.com/romadrugov/todolnik/actions/runs/43496761210/artifacts/14073145726) exists. Phone login remains unverified. See [AUTH_DEEPLINK](AUTH_DEEPLINK.md).
 
+- **2026-11-13:** Android alpha.2 Google OAuth returns to app and user profile renders, but first login shows no lists/tasks/habits until app restart. Root cause: native `SIGNED_IN` skipped `loadData()` assuming `initialize()` would do it. Native-only deferred hydration implemented in [commit e80ced9](https://github.com/romadrugov/todolnik/commit/e80ced9037e79de60b340e1bd06bf70296b0f10c); [diagnostic details](FIRST_LOGIN_DATA.md). **Unverified on device.**
+- **2026-11-13:** alpha.3 CI requested by [commit ca24bb8](https://github.com/romadrugov/todolnik/commit/ca24bb880def9ab5ba9b01d97ad4d5fe2e8f20c2), but both web and Android Actions failed before runner allocation (no steps/logs); one Android rerun failed similarly. No alpha.3 APK exists yet.
+
 ## Next action
 
-1. Owner: add `todolnik-dev://auth/callback` to Supabase Auth Redirect URLs without deleting existing URLs; uninstall previous **Todolnik Dev** debug build (ephemeral debug signing) and install [corrected alpha.2 APK](https://github.com/romadrugov/todolnik/actions/runs/43496761210/artifacts/14073145726). Test Google login → return to app → tasks screen → app restart. See [steps](AUTH_DEEPLINK.md).
-2. Make Capacitor dependencies/lockfile and native `android/` project permanently tracked and reproducible in Git; avoid rebuilding a fresh native project every CI run.
-3. Continue archived APK ↔ canonical web feature audit and complete the regression inventory, protecting current web code.
-4. Update this roadmap in the same commit as meaningful milestones, with Actions run and artifact evidence.
+1. Diagnose GitHub Actions runner allocation failure. Both [web #43499509068](https://github.com/romadrugov/todolnik/actions/runs/43499509068) and [Android #43499509103](https://github.com/romadrugov/todolnik/actions/runs/43499509103) failed before their first step (runner ID 0; no logs); Android rerun also failed. Check Actions UI annotations and account runner/billing settings before changing app code for this failure.
+2. Re-run web test and Android `0.6.0-alpha.3` workflow once runner service is available. CI-success is required before providing APK.
+3. User test on phone: fresh Google sign-in loads tasks/lists/habits immediately without restart, then verify persistence after restart. [Root cause and fix](FIRST_LOGIN_DATA.md).
+4. Pin Capacitor dependencies/lockfile and native `android/` project in Git; continue APK recovery and feature parity.
+5. Update this roadmap with CI links and device test evidence; do not mark verification checkboxes prematurely.
 
 ## Handoff notes
 
