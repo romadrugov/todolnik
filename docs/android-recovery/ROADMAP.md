@@ -32,7 +32,7 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - [x] Create working `android/recovery-0.6.0` from the same commit.
 - [x] Create `AGENTS.md` guiding future coding agents.
 - [x] Create this living roadmap and an APK-evidence note.
-- [ ] Establish green baseline `npm ci && npm run build && npm run test:run` in CI.
+- [x] Establish green baseline `npm ci && npm run build && npm run test:run` in CI: [successful Actions run #43489352926](https://github.com/romadrugov/todolnik/actions/runs/43489352926).
 - [ ] Inventory current web features (screens, tasks, habits, collaboration, login, sync) to serve as regression checklist.
 - [ ] Confirm backup and working branch commit ancestry; protect rollback branch from accidental updates (branch rules if owner permits).
 
@@ -110,14 +110,15 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - **2026-11-13:** created `backup/web-0.5.0-2026-11-13` from exact baseline commit.
 - **2026-11-13:** created `android/recovery-0.6.0` from exact baseline commit.
 - **2026-11-13:** added repo-resident agent instructions and living roadmap.
-- **Not yet verified:** `npm ci`/tests/build, Android pipeline, any installed APK from this branch.
+- **2026-11-13:** Web baseline Actions [run #43489352926](https://github.com/romadrugov/todolnik/actions/runs/43489352926) completed successfully (`npm ci`, `npm run test:run`, `npm run build`).\n- **2026-11-13:** Added temporary Android debug APK bootstrap workflow and isolated `com.todolnik.app.dev` Capacitor configuration. **No successful Android build or install is verified yet.**\n- **Still pending:** production-like Supabase CI configuration, Android build success, physical install and functional tests.
 
 ## Next action
 
-1. Implement a baseline web CI job and ensure it runs without local Android Studio.
-2. Inventory APK and compare against web, populating `APK_EVIDENCE.md` and `FEATURE_MATRIX.md`.
-3. Add tracked Capacitor Android shell plus CI debug APK.
-4. Update this roadmap **within the same commit** as each completed milestone, and link Actions run/artifact evidence.
+1. Configure GitHub Actions repository secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (these are build-time Supabase client config; do not expose values in logs). Re-run Android bootstrap workflow.
+2. Diagnose first Android Actions build and provide downloadable smoke-test APK. A successful compile does not prove auth/sync.
+3. Make Android dependencies/lockfile and native `android/` project permanently tracked and reproducible in Git.
+4. Continue APK ↔ web feature audit and complete the regression inventory.
+5. Update this roadmap **within the same commit** as each completed milestone, with Actions run and artifact evidence.
 
 ## Handoff notes
 
