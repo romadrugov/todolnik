@@ -1,0 +1,11 @@
+{
+  "appId": "com.todolnik.app.dev",
+  "appName": "Todolnik Dev",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
