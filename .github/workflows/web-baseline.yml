@@ -1,0 +1,51 @@
+name: Web baseline (Android recovery)
+
+# Only checks the current web implementation on recovery branches.
+# It never deploys, modifies data, signs an APK, or publishes artifacts.
+on:
+  push:
+    branches:
+      - android/recovery-0.6.0
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-baseline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Existing web build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Placeholder build-time values only. The web bundle is NOT uploaded/deployed.
+    # Production Android builds must use separately configured actual values.
+    env:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-placeholder-not-a-real-token
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install exactly locked dependencies
+        run: npm ci
+
+      - name: Run existing unit tests
+        run: npm run test:run
+
+      - name: Build current web app without deploying
+        run: npm run build
+
+      - name: Verify output
+        run: test -s dist/index.html
