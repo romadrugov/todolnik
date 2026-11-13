@@ -1,0 +1,124 @@
+# Todolnik Android Recovery → Google Play 0.6.0
+
+**Single source of truth for status.** Updated 2026-11-13. Edit checkboxes only after verifying actual outcomes.
+
+## Product contract
+
+Build a distributable Android app **without requiring Android Studio or local builds**, using GitHub Actions as the default build environment. Start from **web v0.5.0 (canonical)** and selectively recover native features from the **archived Android split APK v0.4.85** (AdMob, Premium, Google Sign-In, local notifications, Android UI). Protect **all changes made to web after the archived Android build**, including newer features and bug fixes. Final deliverables: CI-produced installable test APK and eventually Play-ready signed AAB + release documentation.
+
+## Repository and rollback checkpoint
+
+| Item | Value |
+| --- | --- |
+| Repository | `romadrugov/todolnik` (private) |
+| Canonical baseline | `main` at `c45f635286269f6b0716c9bc0576b222f4d15e88` |
+| Baseline web version | `package.json` 0.5.0 |
+| Backup branch | `backup/web-0.5.0-2026-11-13` |
+| Development branch | `android/recovery-0.6.0` |
+| Legacy Android evidence | `Todolnik (0.4.85).apks` supplied in conversation; **not committed to Git** |
+| Production Android ID, preliminary | `com.todolnik.app` — verify before release |
+| Dev Android ID, proposed | `com.todolnik.app.dev` |
+| Goal | Alpha APK → feature parity → ads/purchases → internal Play test → release |
+
+**Rules:** never force-update/delete backup branch; no Android code on `main` until tested/reviewed; no production DB schema or deployment change without backup and explicit review; record unexpected web/Android differences instead of replacing current web behavior.
+
+## Milestones and checklists
+
+### M0 — Safeguard and establish traceability
+
+- [x] Read current default branch and verify `package.json` version = `0.5.0`.
+- [x] Record exact baseline Git commit `c45f635286269f6b0716c9bc0576b222f4d15e88`.
+- [x] Create untouched rollback reference `backup/web-0.5.0-2026-11-13` at that commit.
+- [x] Create working `android/recovery-0.6.0` from the same commit.
+- [x] Create `AGENTS.md` guiding future coding agents.
+- [x] Create this living roadmap and an APK-evidence note.
+- [ ] Establish green baseline `npm ci && npm run build && npm run test:run` in CI.
+- [ ] Inventory current web features (screens, tasks, habits, collaboration, login, sync) to serve as regression checklist.
+- [ ] Confirm backup and working branch commit ancestry; protect rollback branch from accidental updates (branch rules if owner permits).
+
+### M1 — Recover archived Android behavior, do not overwrite web
+
+- [ ] Record split APK contents and original APK versionName/versionCode/package ID.
+- [ ] Extract and inventory AndroidManifest, resources, native assets, Capacitor configuration, plugins, activity code, ABI splits.
+- [ ] Confirm AdMob app/ad unit IDs and implementation; distinguish test IDs from production IDs.
+- [ ] Confirm Premium SKU (`todolnik_premium_lifetime` reported in earlier inspection), purchase/restore/entitlement behavior.
+- [ ] Confirm Google native sign-in token handling and Supabase OAuth/deep-link flow.
+- [ ] Confirm local notification, exact-alarm and reboot behavior.
+- [ ] Map Android-only features and differences against canonical web v0.5.0 in `FEATURE_MATRIX.md`.
+- [ ] Document what cannot be recovered (source Gradle files, original signing keys, private data).
+
+### M2 — CI and first real Android APK (0.6.0-alpha.1)
+
+- [ ] Add Capacitor and Android build tooling to tracked project dependencies with aligned lockfile.
+- [ ] Commit complete generated `android/` project, application IDs, versioning, icons, splash assets.
+- [ ] Add GitHub Actions jobs for `npm ci`, tests, web build, Android Gradle debug build, artifact upload.
+- [ ] Use GitHub Actions hosted command-line Android SDK/JDK; **no local Android Studio**.
+- [ ] Provide build configuration via GitHub Actions secrets/variables without committing credentials.
+- [ ] Make test APK downloadable as CI artifact and identify its SHA/build commit.
+- [ ] Verify APK installs and opens the **current web v0.5.0 UI** on a physical Android device.
+
+### M3 — Android auth, offline data and navigation (0.6.0-alpha.2)
+
+- [ ] Restore native Google Sign-In with correct OAuth ID token exchange and app redirect.
+- [ ] Keep browser/web Google login working.
+- [ ] Verify initial login, login persistence and logout on Android.
+- [ ] Verify new/edit/complete/delete tasks and subtasks, lists, habits, collaboration.
+- [ ] Verify bidirectional web↔Android Supabase realtime sync and offline queue without data loss.
+- [ ] Verify IndexedDB persists after app restart/upgrade.
+- [ ] Verify Android back behavior, keyboard/input, system bars, light/dark mode and image operations.
+
+### M4 — Ads, premium and billing (0.6.0-beta.1)
+
+- [ ] Rebuild native AdMob integration using supported SDK/plugin and test ad units first.
+- [ ] Reproduce banner placement and lifecycle without obscuring controls.
+- [ ] Add Google UMP consent flow, privacy controls, and policy disclosures where applicable.
+- [ ] Restore lifetime Premium product `todolnik_premium_lifetime` if it matches the Play Console product.
+- [ ] Integrate current Google Play Billing and purchase restore, handling retries/cancel/pending state.
+- [ ] Validate purchases / entitlements on a trusted backend (e.g., verified server-side Play transaction), and ensure Premium persists across devices.
+- [ ] Hide ads for verified Premium; handle offline / expired / refunded entitlements safely.
+- [ ] Test license testers with Google Play internal test track.
+
+### M5 — Native notifications and device hardening
+
+- [ ] Replace web Service Worker-only scheduling on Android with native local notifications.
+- [ ] Handle permission prompts, future reminders, repeats, exact alarms if justified, boot/restart.
+- [ ] Test app background/killed, device reboot, timezone/date changes, notification taps.
+- [ ] Avoid duplicate notifications between native and PWA implementations.
+- [ ] Add regression tests for critical offline sync, auth, and platform guards.
+
+### M6 — Play release readiness (0.6.0-rc.1 → 0.6.0)
+
+- [ ] Review Google Play policy requirements current at release time: target SDK, 16KB pages, billing SDK, ads/consent, Data safety.
+- [ ] Confirm original Google Play app entry, correct production app ID, Play App Signing and versionCode continuity.
+- [ ] Configure **deliberate** release workflow for signing and AAB artifact (no signing keys in Git).
+- [ ] Prepare privacy policy, account deletion path if required, Data safety questionnaire, screenshots/listing.
+- [ ] Internal Play test: install, login, offline, sync, alerts, test ads, billing, restore/refund.
+- [ ] Release candidate accepted by owner; open PR to merge tested code back to `main`.
+- [ ] Tag release only after tests and final approval.
+- [ ] Upload signed release AAB to Google Play.
+
+## Release gates
+
+**Alpha.1:** not just an Actions green check. GitHub artifact must be downloadable and *installed* on a test Android phone; current web features present.  
+**Alpha.2:** login/offline/sync tested across devices.  
+**Beta.1:** ads, purchase and restore verified with Play test accounts; no real production purchases during testing.  
+**Release candidate:** regression checklist green, Play requirements met, signing/versionCode verified.
+
+## Recent verified actions
+
+- **2026-11-13:** inspected `main`: version `0.5.0`, HEAD `c45f635286269f6b0716c9bc0576b222f4d15e88`.
+- **2026-11-13:** created `backup/web-0.5.0-2026-11-13` from exact baseline commit.
+- **2026-11-13:** created `android/recovery-0.6.0` from exact baseline commit.
+- **2026-11-13:** added repo-resident agent instructions and living roadmap.
+- **Not yet verified:** `npm ci`/tests/build, Android pipeline, any installed APK from this branch.
+
+## Next action
+
+1. Implement a baseline web CI job and ensure it runs without local Android Studio.
+2. Inventory APK and compare against web, populating `APK_EVIDENCE.md` and `FEATURE_MATRIX.md`.
+3. Add tracked Capacitor Android shell plus CI debug APK.
+4. Update this roadmap **within the same commit** as each completed milestone, and link Actions run/artifact evidence.
+
+## Handoff notes
+
+A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detected Capacitor, native Google Sign-In, `@capacitor/local-notifications`, `@capgo/native-purchases`, Google Mobile Ads, and lifetime Premium. Treat these as **preliminary, requiring reproducible re-verification** before porting exact implementation details. Obtain archive from conversation attachment when available; if not, ask for re-upload only when needed. Do not commit third-party API secrets or the APK binary to the repository by default.
