@@ -6,6 +6,7 @@
 import { useState, useEffect, useRef, useCallback, type Dispatch, type SetStateAction, type RefObject } from 'react';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '../../supabaseClient';
+import { isNativeTodolnik, signInWithGoogleOnAndroid } from '../../utils/nativeOAuth';
 import { clearLocalData, preservePendingSyncForUser } from '../../db';
 import { mapSupabaseUserToAppUser } from '../services/mapperService';
 import { loadFromCache, clearCache, getLeftListIds } from '../services/cacheService';
@@ -1243,6 +1244,9 @@ export const useAuth = ({
    * Sign in with Google OAuth
    */
   const signInWithGoogle = useCallback(async () => {
+    // Capacitor must return to the installed app; never send native users to
+    // the web site's OAuth callback. Web's existing redirect remains intact.
+    if (isNativeTodolnik) return signInWithGoogleOnAndroid();
     logger.debug('AUTH FIX v2 - signInWithGoogle called', undefined, 'useAuth');
     logger.debug('signInWithGoogle', undefined, 'useAuth');
     logger.debug('Current location', window.location.href, 'useAuth');
