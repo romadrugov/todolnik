@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
 import { logger } from './utils/logger';
 
 // IMPORTANT:
@@ -32,7 +33,10 @@ try {
       persistSession: true,
       // CRITICAL FIX: Enable detectSessionInUrl for PWA to properly handle OAuth callbacks
       // This works together with our manual handling in useAuth
-      detectSessionInUrl: true,
+      detectSessionInUrl: !Capacitor.isNativePlatform(),
+      // Native Android uses PKCE with app deep links. Web keeps its existing
+      // implicit/hash callback logic and remains completely unchanged.
+      flowType: Capacitor.isNativePlatform() ? 'pkce' : 'implicit',
       // Use localStorage for better persistence in PWA
       storage: typeof window !== 'undefined' ? window.localStorage : undefined,
       // Increase storage key prefix to avoid conflicts
