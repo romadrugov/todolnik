@@ -128,9 +128,11 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - **2026-11-13:** Android alpha.2 Google OAuth returns to app and user profile renders, but first login shows no lists/tasks/habits until app restart. Root cause: native `SIGNED_IN` skipped `loadData()` assuming `initialize()` would do it. Native-only deferred hydration implemented in [commit e80ced9](https://github.com/romadrugov/todolnik/commit/e80ced9037e79de60b340e1bd06bf70296b0f10c); [diagnostic details](FIRST_LOGIN_DATA.md). **Unverified on device.**
 - **2026-11-13:** alpha.3 CI requested by [commit ca24bb8](https://github.com/romadrugov/todolnik/commit/ca24bb880def9ab5ba9b01d97ad4d5fe2e8f20c2), but both web and Android Actions failed before runner allocation (no steps/logs); one Android rerun failed similarly. No alpha.3 APK exists yet.
 
+- **2026-11-13:** Owner shared screenshot of failed Actions job annotation. **Confirmed billing/spending-limit blocker** — GitHub could not start a runner because of failed payments or a spending limit. No alpha.3 artifact exists yet. Owner account action needed before further CI validation.
+
 ## Next action
 
-1. Diagnose GitHub Actions runner allocation failure. Both [web #43499509068](https://github.com/romadrugov/todolnik/actions/runs/43499509068) and [Android #43499509103](https://github.com/romadrugov/todolnik/actions/runs/43499509103) failed before their first step (runner ID 0; no logs); Android rerun also failed. Check Actions UI annotations and account runner/billing settings before changing app code for this failure.
+1. **Confirmed owner action:** GitHub Actions annotation reads `The job was not started because recent account payments have failed or your spending limit needs to be increased`. Check payment failures and Actions budgets under [Billing & Licensing](https://github.com/settings/billing), fix the account billing/spending limit, then retry the web and Android CI jobs. This is not a code/test failure.
 2. Re-run web test and Android `0.6.0-alpha.3` workflow once runner service is available. CI-success is required before providing APK.
 3. User test on phone: fresh Google sign-in loads tasks/lists/habits immediately without restart, then verify persistence after restart. [Root cause and fix](FIRST_LOGIN_DATA.md).
 4. Pin Capacitor dependencies/lockfile and native `android/` project in Git; continue APK recovery and feature parity.
