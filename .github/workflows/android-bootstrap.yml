@@ -40,19 +40,15 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # GitHub-hosted Ubuntu images already ship Android command-line tools.
-      # android-actions/setup-android@v3 attempts to install removed "tools" SDK
-      # package on Ubuntu 26.04 (observed on 2026-11-13), so use sdkmanager.
-      - name: Install Android API 36 with preinstalled SDK manager
-        shell: bash
-        run: |
-          echo "ANDROID_HOME=${ANDROID_HOME}"
-          if ! command -v sdkmanager >/dev/null 2>&1; then
-            echo "::error::sdkmanager unavailable on GitHub runner"
-            exit 1
-          fi
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      # v4 avoids the discontinued SDK "tools" package that broke v3.
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: 'false'
+
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Validate CI configuration (never print secret values)
         shell: bash
