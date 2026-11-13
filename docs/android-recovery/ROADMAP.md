@@ -38,7 +38,7 @@ Build a distributable Android app **without requiring Android Studio or local bu
 
 ### M1 — Recover archived Android behavior, do not overwrite web
 
-- [ ] Record split APK contents and original APK versionName/versionCode/package ID.
+- [x] Record split APK contents and original APK versionName/versionCode/package ID in [APK_EVIDENCE.md](APK_EVIDENCE.md).
 - [ ] Extract and inventory AndroidManifest, resources, native assets, Capacitor configuration, plugins, activity code, ABI splits.
 - [ ] Confirm AdMob app/ad unit IDs and implementation; distinguish test IDs from production IDs.
 - [ ] Confirm Premium SKU (`todolnik_premium_lifetime` reported in earlier inspection), purchase/restore/entitlement behavior.
@@ -51,10 +51,13 @@ Build a distributable Android app **without requiring Android Studio or local bu
 
 - [ ] Add Capacitor and Android build tooling to tracked project dependencies with aligned lockfile.
 - [ ] Commit complete generated `android/` project, application IDs, versioning, icons, splash assets.
-- [x] Add Android bootstrap GitHub Actions workflow and tracked dev Capacitor config (toolchain smoke job, **no APK yet**).\n- [x] Verify GitHub runner can set up Android SDK API 36 (SDK steps green in [run #43490121728](https://github.com/romadrugov/todolnik/actions/runs/43490121728)).\n- [ ] Configure Actions secrets for actual Supabase project before building functioning APK ([instructions](CI_SETUP.md)).\n- [ ] Add GitHub Actions jobs for `npm ci`, tests, web build, Android Gradle debug build, artifact upload.
-- [ ] Use GitHub Actions hosted command-line Android SDK/JDK; **no local Android Studio**.
-- [ ] Provide build configuration via GitHub Actions secrets/variables without committing credentials.
-- [ ] Make test APK downloadable as CI artifact and identify its SHA/build commit.
+- [x] Add Android bootstrap GitHub Actions workflow and tracked dev Capacitor config; first APK built successfully.
+- [x] Verify GitHub runner can set up Android SDK API 36 (SDK steps green in [run #43490121728](https://github.com/romadrugov/todolnik/actions/runs/43490121728)).
+- [x] Configure Actions secrets for Supabase client project settings; validation passed in [run #43490357375, attempt 2](https://github.com/romadrugov/todolnik/actions/runs/43490357375).
+- [x] Add GitHub Actions workflows: web tests/build and Android Gradle debug build with artifact upload. Tests run in the separate web job.
+- [x] Use GitHub Actions hosted command-line Android SDK/JDK; **no local Android Studio**.
+- [x] Provide build configuration via GitHub Actions secrets/variables without committing credentials.
+- [x] Produce [first test APK artifact #14070955441](https://github.com/romadrugov/todolnik/actions/runs/43490357375/artifacts/14070955441), from commit `5494759e244e018a74743fb0b4747f039c259474`; artifact SHA-256 digest `778860040342d56663eaad006fa8381469a3ea69f563ce77125d183d648031ba`, GitHub expiry 2026-11-27. **Install/functionality unverified.**
 - [ ] Verify APK installs and opens the **current web v0.5.0 UI** on a physical Android device.
 
 ### M3 — Android auth, offline data and navigation (0.6.0-alpha.2)
@@ -110,16 +113,18 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - **2026-11-13:** created `backup/web-0.5.0-2026-11-13` from exact baseline commit.
 - **2026-11-13:** created `android/recovery-0.6.0` from exact baseline commit.
 - **2026-11-13:** added repo-resident agent instructions and living roadmap.
-- **2026-11-13:** Web baseline Actions [run #43489352926](https://github.com/romadrugov/todolnik/actions/runs/43489352926) completed successfully (`npm ci`, `npm run test:run`, `npm run build`).\n- **2026-11-13:** Added temporary Android debug APK bootstrap workflow and isolated `com.todolnik.app.dev` Capacitor configuration. **No successful Android build or install is verified yet.**
-- **2026-11-13:** Fixed legacy Android SDK setup; [run #43490121728](https://github.com/romadrugov/todolnik/actions/runs/43490121728) passed JDK and Android SDK setup and stopped deliberately at absent GitHub Actions Supabase secrets. See [CI_SETUP](CI_SETUP.md).\n- **Still pending:** production-like Supabase CI configuration, Android build success, physical install and functional tests.
+- **2026-11-13:** Web baseline Actions [run #43489352926](https://github.com/romadrugov/todolnik/actions/runs/43489352926) completed successfully (`npm ci`, `npm run test:run`, `npm run build`).
+- **2026-11-13:** Added temporary Android debug APK bootstrap workflow and isolated `com.todolnik.app.dev` Capacitor configuration. **No successful Android build or install is verified yet.**
+- **2026-11-13:** Fixed legacy Android SDK setup; [run #43490121728](https://github.com/romadrugov/todolnik/actions/runs/43490121728) passed JDK and Android SDK setup and stopped deliberately at absent GitHub Actions Supabase secrets. See [CI_SETUP](CI_SETUP.md).
+- **2026-11-13:** User provided Supabase CI secrets. [Android bootstrap run #43490357375 (attempt 2)](https://github.com/romadrugov/todolnik/actions/runs/43490357375) succeeded, producing the 4,976,471-byte ZIP artifact [#14070955441](https://github.com/romadrugov/todolnik/actions/runs/43490357375/artifacts/14070955441) containing `app-debug.apk`. The native project was generated in the CI runner and **is not yet tracked in Git**.
+- **Still pending:** confirm physical install and app behavior, then commit native Android files and pin Capacitor dependencies in lockfile; restore native auth, notifications, Ads, Premium and billing.
 
 ## Next action
 
-1. Configure GitHub Actions repository secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (these are build-time Supabase client config; do not expose values in logs). Re-run Android bootstrap workflow.
-2. Diagnose first Android Actions build and provide downloadable smoke-test APK. A successful compile does not prove auth/sync.
-3. Make Android dependencies/lockfile and native `android/` project permanently tracked and reproducible in Git.
-4. Continue APK ↔ web feature audit and complete the regression inventory.
-5. Update this roadmap **within the same commit** as each completed milestone, with Actions run and artifact evidence.
+1. Ask owner to install [first APK](https://github.com/romadrugov/todolnik/actions/runs/43490357375/artifacts/14070955441) on Android and report whether the actual UI, login and task views load. A successful compile does not verify auth/sync. The app uses dev ID `com.todolnik.app.dev` and may not yet support native Google OAuth.
+2. Make Capacitor dependencies/lockfile and native `android/` project permanently tracked and reproducible in Git; avoid rebuilding a fresh native project every CI run.
+3. Continue archived APK ↔ canonical web feature audit and complete the regression inventory, protecting current web code.
+4. Update this roadmap in the same commit as meaningful milestones, with Actions run and artifact evidence.
 
 ## Handoff notes
 
