@@ -64,6 +64,14 @@ jobs:
       - name: Bootstrap isolated Capacitor 8 Android toolchain and OAuth plugins
         run: npm install --no-save --package-lock=false @capacitor/core@8.6.0 @capacitor/cli@8.6.0 @capacitor/android@8.6.0 @capacitor/app@8.0.0 @capacitor/browser@8.0.0
 
+      # Capacitor CLI scans package.json for native plugins. The bootstrap
+      # npm --no-save step alone is insufficient, so stage plugin declarations
+      # in the runner-local manifest until the permanent lockfile is committed.
+      - name: Declare installed native plugins for Capacitor CLI in runner
+        run: |
+          npm pkg set "dependencies.@capacitor/core=8.6.0" "dependencies.@capacitor/app=8.0.0" "dependencies.@capacitor/browser=8.0.0"
+          npm pkg set "devDependencies.@capacitor/cli=8.6.0" "devDependencies.@capacitor/android=8.6.0"
+
       - name: Build the canonical web UI for Android
         run: npm run build
 
@@ -71,6 +79,21 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Verify native OAuth plugins were registered
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = Path("android/app/src/main/assets/capacitor.plugins.json")
+          if not manifest.is_file():
+              raise SystemExit("Missing Capacitor native plugin registry")
+          plugins = {entry.get("pkg") for entry in json.loads(manifest.read_text())}
+          for required in ("@capacitor/app", "@capacitor/browser"):
+              if required not in plugins:
+                  raise SystemExit(f"Missing native Capacitor plugin: {required}")
+          print("Native App and Browser plugins registered successfully")
+          PY
 
       - name: Register Android OAuth callback intent filter
         run: node scripts/patch-android-oauth.mjs
