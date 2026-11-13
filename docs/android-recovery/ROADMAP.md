@@ -58,9 +58,13 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - [x] Use GitHub Actions hosted command-line Android SDK/JDK; **no local Android Studio**.
 - [x] Provide build configuration via GitHub Actions secrets/variables without committing credentials.
 - [x] Produce [first test APK artifact #14070955441](https://github.com/romadrugov/todolnik/actions/runs/43490357375/artifacts/14070955441), from commit `5494759e244e018a74743fb0b4747f039c259474`; artifact SHA-256 digest `778860040342d56663eaad006fa8381469a3ea69f563ce77125d183d648031ba`, GitHub expiry 2026-11-27. **Install/functionality unverified.**
-- [ ] Verify APK installs and opens the **current web v0.5.0 UI** on a physical Android device.
+- [x] Alpha.1 APK installed/launched on user's Android phone; login UI appeared. Actual login did NOT return to app (M3 blocker).
 
 ### M3 — Android auth, offline data and navigation (0.6.0-alpha.2)
+
+- [x] Implement Android browser Google OAuth with custom scheme + PKCE code exchange, isolated from current web OAuth; [implementation and setup](AUTH_DEEPLINK.md).
+- [x] Verify Capacitor native App/Browser plugins, Android callback manifest and debug APK compile in [Actions run #43496761210](https://github.com/romadrugov/todolnik/actions/runs/43496761210).
+- [ ] User device test: Google callback returns to `Todolnik Dev`, Supabase session is loaded and survives restart. Requires allowlist `todolnik-dev://auth/callback` in Supabase.
 
 - [ ] Restore native Google Sign-In with correct OAuth ID token exchange and app redirect.
 - [ ] Keep browser/web Google login working.
@@ -119,9 +123,11 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - **2026-11-13:** User provided Supabase CI secrets. [Android bootstrap run #43490357375 (attempt 2)](https://github.com/romadrugov/todolnik/actions/runs/43490357375) succeeded, producing the 4,976,471-byte ZIP artifact [#14070955441](https://github.com/romadrugov/todolnik/actions/runs/43490357375/artifacts/14070955441) containing `app-debug.apk`. The native project was generated in the CI runner and **is not yet tracked in Git**.
 - **Still pending:** confirm physical install and app behavior, then commit native Android files and pin Capacitor dependencies in lockfile; restore native auth, notifications, Ads, Premium and billing.
 
+- **2026-11-13:** Browser Google login from alpha.1 returned to web, not the installed app (device report). Native PKCE deep-link callback implemented; initial alpha.2 compiled but missed native Capacitor plugins. Fixed registration check. [Android run #43496761210](https://github.com/romadrugov/todolnik/actions/runs/43496761210) and [web run #43496761229](https://github.com/romadrugov/todolnik/actions/runs/43496761229) both passed; [new APK artifact #14073145726](https://github.com/romadrugov/todolnik/actions/runs/43496761210/artifacts/14073145726) exists. Phone login remains unverified. See [AUTH_DEEPLINK](AUTH_DEEPLINK.md).
+
 ## Next action
 
-1. Ask owner to install [first APK](https://github.com/romadrugov/todolnik/actions/runs/43490357375/artifacts/14070955441) on Android and report whether the actual UI, login and task views load. A successful compile does not verify auth/sync. The app uses dev ID `com.todolnik.app.dev` and may not yet support native Google OAuth.
+1. Owner: add `todolnik-dev://auth/callback` to Supabase Auth Redirect URLs without deleting existing URLs; uninstall previous **Todolnik Dev** debug build (ephemeral debug signing) and install [corrected alpha.2 APK](https://github.com/romadrugov/todolnik/actions/runs/43496761210/artifacts/14073145726). Test Google login → return to app → tasks screen → app restart. See [steps](AUTH_DEEPLINK.md).
 2. Make Capacitor dependencies/lockfile and native `android/` project permanently tracked and reproducible in Git; avoid rebuilding a fresh native project every CI run.
 3. Continue archived APK ↔ canonical web feature audit and complete the regression inventory, protecting current web code.
 4. Update this roadmap in the same commit as meaningful milestones, with Actions run and artifact evidence.
