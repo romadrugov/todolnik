@@ -230,6 +230,64 @@ export const useAuth = ({
       }
     };
 
+    // Native OAuth returns to an already-mounted WebView. On the first sign-in,
+    // initialize() has usually finished without a session, so SIGNED_IN must
+    // explicitly hydrate the user's data. Deferring outside onAuthStateChange is
+    // important: awaiting Supabase Auth calls from that callback can deadlock.
+    // The web/PWA sign-in path is intentionally unchanged.
+    let nativeHydrationTimer: ReturnType<typeof setTimeout> | null = null;
+    let nativeHydrationUserId: string | null = null;
+
+    const scheduleNativePostLoginHydration = (userId: string): void => {
+      if (!isNativeTodolnik || nativeHydrationUserId === userId) return;
+      nativeHydrationUserId = userId;
+
+      nativeHydrationTimer = setTimeout(() => {
+        nativeHydrationTimer = null;
+        void (async () => {
+          try {
+            if (!mounted || isLoggingOutRef.current) return;
+
+            // Run after Supabase has finished persisting the new PKCE session.
+            const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+            if (sessionError || session?.user.id !== userId) {
+              throw sessionError ?? new Error('Native session not ready after Google sign-in');
+            }
+            if (!mounted || userRef.current?.id !== userId || isLoggingOutRef.current) return;
+
+            // An initial-session load may have started in parallel. Do not
+            // overwrite its result with the empty placeholder from loadData().
+            if (isLoadingDataRef.current) {
+              logger.info('Native sign-in: existing initial data load is running', undefined, 'useAuth');
+              return;
+            }
+
+            logger.info('Native sign-in: loading tasks, lists and habits', undefined, 'useAuth');
+            setIsFetching(true);
+
+            // loadData is the same canonical loading path used on app restart.
+            // It also populates tasks/lists/habits and the offline cache.
+            const { lists, tasks, habits, uiState, defaultListId } = await loadData(userId);
+            if (!mounted || userRef.current?.id !== userId || isLoggingOutRef.current) return;
+
+            setUiState(uiState);
+            if (defaultListId !== undefined) setDefaultListIdState(defaultListId);
+            dataLoadedRef.current = true;
+            setupRealtimeSubscription(userId);
+            setIsFetching(false);
+            logger.info('Native sign-in: initial data loaded', {
+              lists: lists.length, tasks: tasks.length, habits: habits.length,
+            }, 'useAuth');
+          } catch (error) {
+            logger.error('Native sign-in: initial data load failed', error, 'useAuth');
+            if (mounted && userRef.current?.id === userId) setIsFetching(false);
+          } finally {
+            nativeHydrationUserId = null;
+          }
+        })();
+      }, 0);
+    };
+
     const initialize = async () => {
       // CRITICAL: Capture URL IMMEDIATELY before any processing
       const initialHref = window.location.href;
@@ -1183,6 +1241,12 @@ export const useAuth = ({
           setupRealtimeSubscription(session.user.id);
         }
 
+        // On Android the INITIAL_SESSION initializer ran before external
+        // Google OAuth returned. Hydrate after the auth callback has exited.
+        if (isNativeTodolnik) {
+          scheduleNativePostLoginHydration(session.user.id);
+        }
+
       } else if (event === 'TOKEN_REFRESHED' && session) {
         // CRITICAL FIX: Update both sessionRef and user state when token is refreshed
         // This ensures user state stays in sync with session
@@ -1216,6 +1280,7 @@ export const useAuth = ({
     return () => {
       mounted = false;
       clearTimeout(safetyTimer);
+      if (nativeHydrationTimer !== null) clearTimeout(nativeHydrationTimer);
       subscription.unsubscribe();
       cleanupRealtimeSubscription();
     };
