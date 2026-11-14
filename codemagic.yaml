@@ -1,0 +1,115 @@
+# Codemagic fallback for private Todolnik, independent of exhausted GitHub Actions quota.
+# Personal Free: 500 macOS M2 build minutes/month. Do NOT enable billing.
+# Manual-only: no triggering.events specified, so commits do not spend minutes.
+#
+# One-time setup:
+# 1) Connect this private GitHub repository to a *personal* Codemagic account.
+#    Grant the GitHub App access to this repository only.
+# 2) Add an application variable group "todolnik_supabase" with
+#    VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (publishable/anon only).
+# 3) In Codemagic select branch "android/recovery-0.6.0" and workflow below.
+#
+# This is a prototype bootstrap pipeline; release AdMob/Billing is not ready.
+
+workflows:
+  todolnik-android-debug:
+    name: Todolnik Android debug APK (manual, private)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: v22.11.0
+      groups:
+        - todolnik_supabase
+
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.npm
+
+    scripts:
+      - name: Validate project configuration
+        script: |
+          set -eu
+          : "${VITE_SUPABASE_URL:?Configure VITE_SUPABASE_URL in Codemagic group todolnik_supabase}"
+          : "${VITE_SUPABASE_ANON_KEY:?Configure VITE_SUPABASE_ANON_KEY in Codemagic group todolnik_supabase}"
+          echo "Supabase client configuration present (values hidden)."
+
+      - name: Select JDK 21 and install Android SDK API 36
+        script: |
+          set -eu
+          export JAVA_HOME="/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home"
+          test -x "$JAVA_HOME/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$CM_ENV"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install locked web dependencies
+        script: |
+          npm ci
+
+      - name: Bootstrap Capacitor and native OAuth plugins
+        script: |
+          npm install --no-save --package-lock=false \
+            @capacitor/core@8.6.0 \
+            @capacitor/cli@8.6.0 \
+            @capacitor/android@8.6.0 \
+            @capacitor/app@8.0.0 \
+            @capacitor/browser@8.0.0
+
+          # Bootstrap compatibility: the repo lockfile does not yet include
+          # Capacitor dependencies; native plugins need package.json entries.
+          npm pkg set "dependencies.@capacitor/core=8.6.0" \
+            "dependencies.@capacitor/app=8.0.0" \
+            "dependencies.@capacitor/browser=8.0.0"
+          npm pkg set "devDependencies.@capacitor/cli=8.6.0" \
+            "devDependencies.@capacitor/android=8.6.0"
+
+      - name: Run web tests and build canonical current UI
+        script: |
+          npm run test:run
+          npm run build
+
+      - name: Create Android project and sync assets
+        script: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Verify plugins and register native OAuth callback
+        script: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = Path("android/app/src/main/assets/capacitor.plugins.json")
+          plugins = {p.get("pkg") for p in json.loads(manifest.read_text())}
+          missing = {"@capacitor/app", "@capacitor/browser"} - plugins
+          if missing:
+              raise SystemExit(f"Missing native Capacitor plugins: {sorted(missing)}")
+          print("Native Capacitor plugins verified.")
+          PY
+          node scripts/patch-android-oauth.mjs
+
+      - name: Stamp test version and configure Android SDK location
+        script: |
+          set -eu
+          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > android/local.properties
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          text = gradle.read_text()
+          text, a = re.subn(r'\bversionCode\s+\d+', 'versionCode 6003', text, count=1)
+          text, b = re.subn(r'\bversionName\s+"[^"]+"', 'versionName "0.6.0-alpha.3"', text, count=1)
+          if a != 1 or b != 1:
+              raise SystemExit("Cannot stamp Android version in generated build.gradle")
+          gradle.write_text(text)
+          PY
+
+      - name: Build test APK (debug signing only)
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+    artifacts:
+      - android/app/build/outputs/apk/debug/app-debug.apk
