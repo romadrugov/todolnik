@@ -2,13 +2,10 @@ name: Web baseline (Android recovery)
 
 # Only checks the current web implementation on recovery branches.
 # It never deploys, modifies data, signs an APK, or publishes artifacts.
+# GitHub-hosted runner quota exhausted by other private projects.
+# Manual only; Codemagic offers independent free build minutes.
+# Re-enable push/PR triggers only when owner explicitly chooses to spend GitHub quota.
 on:
-  push:
-    branches:
-      - android/recovery-0.6.0
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
