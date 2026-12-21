@@ -3,9 +3,6 @@ name: Android release APK
 # Signed production-package APK; native scaffold generated from pinned Capacitor.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - android/recovery-0.6.0
 
 permissions:
   contents: write

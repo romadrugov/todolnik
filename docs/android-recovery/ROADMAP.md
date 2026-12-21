@@ -140,6 +140,14 @@ Build a distributable Android app **without requiring Android Studio or local bu
 - Production OAuth callback: `todolnik://auth/callback`. Add this exact URL to Supabase Authentication redirect URLs; keep the dev callback.
 - Ads, billing/premium, native notifications and native Google Sign-In have not been restored.
 
+## 2026-12-21 — recurring skips and habit completion reliability (unreleased)
+
+- [Signed 0.6.0 Android release run #50919867384](https://github.com/romadrugov/todolnik/actions/runs/50919867384) published the previous APK successfully.
+- A skipped repeating occurrence now stays hidden (including unfinished subtasks and late skips) until the next pattern date. Daily carry-over also checks whether the relevant occurrence was skipped or otherwise cleared.
+- Counted habits accept incremental tap intents immediately using a ref-backed optimistic state; one atomic IndexedDB completion snapshot per habit supersedes earlier snapshots. Queue writes are serialized, stale acknowledgements/retries cannot delete or restore the latest operation, and realtime/focus refresh merges preserve pending progress. The actual device and live cross-device flow remain unverified.
+- Local regression tests: 97 passed (including burst, stale update, and durable queue tests). Local Vite build passed. No APK build or deploy requested.
+- Android Actions is now manual-only to avoid producing a release for every working-branch edit. Build only when the owner requests it; bump Android version code for the next distributable release.
+
 ## Next action
 
 1. Verify the signed APK workflow and Releases asset. Install on a device only after backing up/syncing any incompatible old installation.

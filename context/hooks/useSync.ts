@@ -5,11 +5,12 @@
 
 import { useState, useEffect, useCallback, useRef, type RefObject } from 'react';
 import { supabase } from '../../supabaseClient';
-import { getSyncQueue, removeFromSyncQueue, updateSyncQueueOperation, moveToFailedSyncQueue, getFailedSyncQueueCount, requeueAllFailedSyncOperations } from '../../db';
+import { isSyncOperationPending, getSyncQueue, removeFromSyncQueue, updateSyncQueueOperation, moveToFailedSyncQueue, getFailedSyncQueueCount, requeueAllFailedSyncOperations } from '../../db';
 import { logger } from '../../utils/logger';
 import { getSyncErrorMessage, isRetryableError } from '../../utils/retry';
 import { groupSyncQueueByEntity } from '../../utils/syncQueueGrouping';
 import { upsertTaskPatchesOnServer } from '../services/taskSyncService';
+import { isHabitCompletionOperation } from '../../utils/habitProgress';
 import type { User, SyncOperation } from '../../types';
 
 /**
@@ -23,6 +24,7 @@ export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error';
 interface UseSyncParams {
   /** Whether the device is currently online */
   isOnline: boolean;
+  onHabitCompletionSynced: (operation: SyncOperation, updatedAt?: string) => void;
   /** Reference to the current user */
   userRef: RefObject<User | null>;
 }
@@ -78,7 +80,7 @@ const SYNC_LOCK_NAME = 'todolnik-sync';
  * @param params - Hook parameters
  * @returns Sync state and functions
  */
-export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => {
+export const useSync = ({ isOnline, userRef, onHabitCompletionSynced }: UseSyncParams): UseSyncReturn => {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('synced');
   const [pendingChanges, setPendingChanges] = useState(0);
   const [failedSyncCount, setFailedSyncCount] = useState(0);
@@ -165,6 +167,10 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
 
     const processSyncOperation = async (operation: SyncOperation) => {
       let syncError: unknown = null;
+      let habitUpdatedAt: string | undefined;
+      const isHabitCompletion = isHabitCompletionOperation(operation);
+      if (isHabitCompletion && !(await isSyncOperationPending(operation.id))) return;
+      if (isHabitCompletion && operation.data.user_id !== userRef.current?.id) return;
 
       switch (operation.type) {
         case 'insert': {
@@ -183,6 +189,12 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
               .from(operation.table)
               .upsert([operation.data as any]);
             syncError = updateError;
+          } else if (isHabitCompletion) {
+            const { id, user_id, ...patch } = operation.data;
+            const { data, error } = await (supabase as any).from('habits')
+              .update(patch).eq('id', String(id)).eq('user_id', String(user_id)).select('*').maybeSingle();
+            syncError = error ?? (data ? null : { message: 'Habit completion row not found' });
+            habitUpdatedAt = data?.updated_at ?? undefined;
           } else if (operation.table === 'tasks') {
             const raw = operation.data as Record<string, unknown>;
             if (!raw.id || typeof raw.id !== 'string') {
@@ -231,6 +243,7 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
       }
 
       await removeFromSyncQueue(operation.id);
+      if (isHabitCompletion) onHabitCompletionSynced(operation, habitUpdatedAt);
       logger.debug('Synced operation', { type: operation.type, table: operation.table, id: operation.id }, 'useSync');
       setLastSyncSuccessAt(Date.now());
     };
@@ -257,7 +270,7 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
     }
 
     await updateQueueStatus();
-  }, [isOnline, userRef, handleSyncFailure, updateQueueStatus, refreshFailedSyncCount]);
+  }, [isOnline, userRef, handleSyncFailure, updateQueueStatus, refreshFailedSyncCount, onHabitCompletionSynced]);
 
   const runFlushWithLock = useCallback(async () => {
     if (typeof navigator !== 'undefined' && navigator.locks?.request) {
@@ -319,13 +332,14 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
     return () => window.removeEventListener('online', handleOnline);
   }, [syncPendingOperations]);
 
-  // Periodic synchronization when user is online and authenticated
+  // Periodic synchronization when online; auth may initialize after this effect.
   useEffect(() => {
-    if (!isOnline || !userRef.current) return;
+    if (!isOnline) return;
 
     let syncInterval: ReturnType<typeof setInterval> | null = null;
 
     const checkAndSync = async () => {
+      if (!userRef.current) return;
       const queue = await getSyncQueue();
       if (queue.length > 0) {
         setSyncStatus('syncing');
@@ -336,15 +350,9 @@ export const useSync = ({ isOnline, userRef }: UseSyncParams): UseSyncReturn => 
     // Check immediately on mount
     checkAndSync();
 
-    // Check periodically if there are pending operations
-    const startInterval = async () => {
-      const queue = await getSyncQueue();
-      if (queue.length > 0) {
-        syncInterval = setInterval(checkAndSync, SYNC_INTERVAL);
-      }
-    };
-
-    startInterval();
+    // Always check while online: the queue can become nonempty after mount,
+    // including when a rapid habit completion is queued during an active flush.
+    syncInterval = setInterval(checkAndSync, SYNC_INTERVAL);
 
     return () => {
       if (syncInterval) clearInterval(syncInterval);

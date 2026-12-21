@@ -1,3 +1,4 @@
+import type { HabitCompletionAction } from '../utils/habitProgress';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { View, Habit, HabitView } from '../types';
@@ -10,7 +11,7 @@ interface HabitsScreenProps {
     onAddHabit?: () => void;
     navigateTo?: (view: View) => void;
     habits?: Habit[]; // Will come from context later
-    onToggleHabit?: (habitId: string, date: string, index?: number) => void;
+    onToggleHabit?: (habitId: string, date: string, index?: HabitCompletionAction) => void;
     onUpdateGoalProgress?: (habitId: string, date: string, progress: number) => void;
     onEditHabit?: (habit: Habit) => void;
     onDeleteHabit?: (habitId: string) => void;
@@ -1378,7 +1379,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                         onToggleHabit(habit.id, date, -1);
                                                                     } else {
                                                                         // Increment progress
-                                                                        onToggleHabit(habit.id, date, completionCount);
+                                                                        onToggleHabit(habit.id, date, 'increment');
                                                                     }
                                                                 }
                                                             }}

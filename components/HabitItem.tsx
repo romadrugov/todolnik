@@ -1,3 +1,4 @@
+import type { HabitCompletionAction } from '../utils/habitProgress';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { Habit, HabitView } from '../types';
@@ -10,7 +11,7 @@ import ConfettiRain from './ConfettiRain';
 
 interface HabitItemProps {
   habit: Habit;
-  onToggle?: (habitId: string, date: string, index?: number) => void;
+  onToggle?: (habitId: string, date: string, index?: HabitCompletionAction) => void;
   onUpdateGoalProgress?: (habitId: string, date: string, progress: number) => void;
   onEdit?: (habit: Habit) => void;
   onDelete?: (habitId: string) => void;
@@ -416,10 +417,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
   // Handle toggle for progress checkbox (for habits with dailyCount > 1)
   const handleProgressToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
-    // Force blur to remove focus state that causes background to disappear
-    if (actionButtonRef.current) {
-      actionButtonRef.current.blur();
-    }
     if (!onToggle) return;
 
     // If fully completed, reset all progress (use index -1 as special value)
@@ -428,7 +425,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
       onToggle(habit.id, currentDate, -1);
     } else {
       // Increment progress by toggling the next checkbox
-      onToggle(habit.id, currentDate, completedCountToday);
+      onToggle(habit.id, currentDate, 'increment');
     }
   };
 
@@ -1253,58 +1250,16 @@ const HabitItem: React.FC<HabitItemProps> = ({
             /* For habits with dailyCount > 1 (yes_no approach), show button with text and circular progress */
             <button
               ref={actionButtonRef}
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                handleProgressToggle(e);
-              }}
-              onTouchStart={(e) => {
-                e.stopPropagation();
-                setIsButtonPressed(true);
-              }}
-              onTouchEnd={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                setIsButtonPressed(false);
-                // Force blur and remove focus state immediately
-                const button = e.currentTarget as HTMLButtonElement;
-                button.blur();
-                // Use setTimeout to ensure blur completes before handling toggle
-                setTimeout(() => {
-                  handleProgressToggle(e as unknown as React.MouseEvent);
-                }, 0);
-              }}
-              onTouchCancel={(e) => {
-                e.stopPropagation();
-                setIsButtonPressed(false);
-                // Blur button to remove focus state on mobile
-                (e.currentTarget as HTMLButtonElement).blur();
-              }}
-              onBlur={(e) => {
-                e.stopPropagation();
-                setIsButtonPressed(false);
-              }}
-              onMouseDown={(e) => {
-                e.stopPropagation();
-                setIsButtonPressed(true);
-              }}
-              onMouseUp={(e) => {
-                e.stopPropagation();
-                setIsButtonPressed(false);
-              }}
-              onMouseLeave={(e) => {
-                e.stopPropagation();
-                setIsButtonPressed(false);
-              }}
-              tabIndex={-1}
+              type="button"
+              onClick={handleProgressToggle}
+              onPointerDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchEnd={(e) => e.stopPropagation()}
               style={{
                 WebkitTapHighlightColor: 'transparent',
                 touchAction: 'manipulation'
               }}
-              className={`flex items-center gap-2 px-5 py-3 rounded-xl transition-all focus:outline-none active:!bg-inherit ${isButtonPressed
-                  ? 'scale-95'
-                  : ''
-                } ${completedCountToday >= habit.dailyCount
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark ${completedCountToday >= habit.dailyCount
                   ? 'bg-green-500/20 text-green-700 dark:text-green-400'
                   : 'bg-black/5 dark:bg-white/5 ' + habit.textColor
                 }`}

@@ -176,7 +176,7 @@ export const useRealtime = ({
                     updatedTitle: updatedTask.title,
                     existingSkippedOn: existing.skippedOn,
                     updatedSkippedOn: updatedTask.skippedOn,
-                    skippedOnChanged: JSON.stringify((existing.skippedOn || []).sort()) !== JSON.stringify((updatedTask.skippedOn || []).sort()),
+                    skippedOnChanged: JSON.stringify([...(existing.skippedOn || [])].sort()) !== JSON.stringify([...(updatedTask.skippedOn || [])].sort()),
                   },
                   'useRealtime'
                 );
@@ -189,10 +189,10 @@ export const useRealtime = ({
                   existing.listId !== updatedTask.listId ||
                   existing.reminder !== updatedTask.reminder ||
                   JSON.stringify(existing.repeat) !== JSON.stringify(updatedTask.repeat) ||
-                  JSON.stringify((existing.completedOn || []).sort()) !==
-                    JSON.stringify((updatedTask.completedOn || []).sort()) ||
-                  JSON.stringify((existing.skippedOn || []).sort()) !==
-                    JSON.stringify((updatedTask.skippedOn || []).sort()) ||
+                  JSON.stringify([...(existing.completedOn || [])].sort()) !==
+                    JSON.stringify([...(updatedTask.completedOn || [])].sort()) ||
+                  JSON.stringify([...(existing.skippedOn || [])].sort()) !==
+                    JSON.stringify([...(updatedTask.skippedOn || [])].sort()) ||
                   JSON.stringify(existing.completedBy) !== JSON.stringify(updatedTask.completedBy) ||
                   JSON.stringify(existing.acknowledgedBy) !== JSON.stringify(updatedTask.acknowledgedBy) ||
                   JSON.stringify(existing.subtasks) !== JSON.stringify(updatedTask.subtasks);
@@ -225,8 +225,8 @@ export const useRealtime = ({
                   existing.reminder !== updatedTask.reminder ||
                   existing.dueDate !== updatedTask.dueDate ||
                   JSON.stringify(existing.repeat) !== JSON.stringify(updatedTask.repeat) ||
-                  JSON.stringify((existing.completedOn || []).sort()) !==
-                    JSON.stringify((updatedTask.completedOn || []).sort());
+                  JSON.stringify([...(existing.completedOn || [])].sort()) !==
+                    JSON.stringify([...(updatedTask.completedOn || [])].sort());
 
                 // Apply incoming task but merge completion data so we never drop
                 // another user's completed_on/completed_by (shared-list collaboration)
@@ -427,8 +427,8 @@ export const useRealtime = ({
                   existing.challengeDays !== updatedHabit.challengeDays ||
                   existing.currentStreak !== updatedHabit.currentStreak ||
                   existing.bestStreak !== updatedHabit.bestStreak ||
-                  JSON.stringify((existing.completedOn || []).sort()) !==
-                    JSON.stringify((updatedHabit.completedOn || []).sort());
+                  JSON.stringify([...(existing.completedOn || [])].sort()) !==
+                    JSON.stringify([...(updatedHabit.completedOn || [])].sort());
 
                 // Check if position changed
                 const positionChanged = existing.position !== updatedHabit.position;

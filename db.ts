@@ -1,6 +1,7 @@
 import Dexie, { Table } from 'dexie';
 import type { Task, List, Habit, SyncOperation, FailedSyncOperation, ListCollaborator, UserProfile } from './types';
 import { logger } from './utils/logger';
+import { isHabitCompletionOperation } from './utils/habitProgress';
 
 // We extend Dexie to get type-safety for our tables.
 export class TodolnikDB extends Dexie {
@@ -347,6 +348,27 @@ export const addToSyncQueue = async (operation: Omit<SyncOperation, 'id' | 'time
   }
 };
 
+/** Persist the latest completion snapshot atomically. An older in-flight
+ * operation has its own ID, so its acknowledgement cannot delete this one. */
+export async function queueHabitCompletion(operation: SyncOperation): Promise<void> {
+  if (!isDbAvailable()) throw new Error('Local habit progress storage unavailable');
+  await db.transaction('rw', db.syncQueue, db.syncFailedQueue, async () => {
+    const sameHabit = (op: SyncOperation) =>
+      isHabitCompletionOperation(op) && op.data.id === operation.data.id &&
+      op.data.user_id === operation.data.user_id;
+    const queued = await db.syncQueue.where('table').equals('habits').toArray();
+    const failed = await db.syncFailedQueue.where('userId').equals(String(operation.data.user_id)).toArray();
+    const replaced = queued.filter(sameHabit);
+    const timestamp = Math.max(operation.timestamp, ...queued.map(op => op.timestamp + 1));
+    await db.syncQueue.bulkDelete(replaced.map(op => op.id));
+    await db.syncFailedQueue.bulkDelete(failed.filter(sameHabit).map(op => op.id));
+    await db.syncQueue.add({ ...operation, timestamp });
+  });
+}
+
+export const isSyncOperationPending = async (id: string): Promise<boolean> =>
+  isDbAvailable() && !!(await db.syncQueue.get(id));
+
 export const getSyncQueue = async (): Promise<SyncOperation[]> => {
   if (!isDbAvailable()) return [];
   try {
@@ -378,7 +400,12 @@ export const removeFromSyncQueue = async (id: string): Promise<void> => {
 export const updateSyncQueueOperation = async (operation: SyncOperation): Promise<void> => {
   if (!isDbAvailable()) return;
   try {
-    await db.table('syncQueue').put(operation);
+    if (isHabitCompletionOperation(operation)) {
+      // Do not resurrect a progress snapshot superseded while it was in flight.
+      await db.syncQueue.update(operation.id, operation);
+    } else {
+      await db.table('syncQueue').put(operation);
+    }
   } catch (error) {
     logger.error('Failed to update sync queue operation', error, 'db');
   }
@@ -410,6 +437,7 @@ export const moveToFailedSyncQueue = async (
       userId: meta.userId,
     };
     await db.transaction('rw', db.syncQueue, db.syncFailedQueue, async () => {
+      if (isHabitCompletionOperation(operation) && !(await db.syncQueue.get(operation.id))) return;
       await db.syncFailedQueue.put(failed);
       await db.syncQueue.delete(operation.id);
     });
@@ -452,6 +480,7 @@ export const requeueAllFailedSyncOperations = async (userId: string): Promise<nu
 
     await db.transaction('rw', db.syncQueue, db.syncFailedQueue, async () => {
       for (const op of failed) {
+        if (isHabitCompletionOperation(op) && !(await db.syncFailedQueue.get(op.id))) continue;
         const { lastError: _lastError, failedAt: _failedAt, retryable: _retryable, userId: _userId, ...syncOp } = op;
         await db.syncQueue.put({
           ...syncOp,
@@ -495,6 +524,7 @@ export const preservePendingSyncForUser = async (userId: string): Promise<number
           retryable: true,
           userId,
         };
+        if (isHabitCompletionOperation(operation) && !(await db.syncQueue.get(operation.id))) continue;
         await db.syncFailedQueue.put(failed);
         await db.syncQueue.delete(operation.id);
       }

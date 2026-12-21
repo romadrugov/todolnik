@@ -24,9 +24,10 @@ import type {
 import type { Task, List, Habit } from '../../types';
 import type { UiState } from '../types/uiStateTypes';
 import { defaultUiState } from '../types/uiStateTypes';
-import { toLocalISOString, doesDateMatchRepeatPattern, isPlainDueSatisfiedByCompletions } from '../../utils/dateUtils';
+import { toLocalISOString, doesDateMatchRepeatPattern, isPlainDueSatisfiedByCompletions, isRepeatCycleSkipped, isRepeatOccurrenceClearedForDay } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
-import { saveLocalListCollaborators, saveLocalUserProfiles } from '../../db';
+import { isHabitCompletionOperation } from '../../utils/habitProgress';
+import { saveLocalListCollaborators, saveLocalUserProfiles, getSyncQueue } from '../../db';
 
 function maxCompletedOnDate(completedOn: string[] | undefined): string | null {
   const parts = (completedOn ?? [])
@@ -412,7 +413,20 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       logger.warn('loadUserData: failed to load collaborators/profiles', collabLoadError, 'useDataLoading');
     }
 
-    return { lists: listsWithShared, tasks: loadedTasks, habits: loadedHabits };
+    // A restart while offline progress is queued must not reload an older server count.
+    const pendingCompletions = new Map((await getSyncQueue())
+      .filter(op => isHabitCompletionOperation(op) && op.data.user_id === userId)
+      .map(op => [String(op.data.id), op.data]));
+    const habitsWithPending = loadedHabits.map(habit => {
+      const patch = pendingCompletions.get(habit.id);
+      return patch ? {
+        ...habit,
+        completedOn: patch.completed_on as string[],
+        currentStreak: (patch.current_streak as number | undefined) ?? habit.currentStreak,
+        bestStreak: (patch.best_streak as number | undefined) ?? habit.bestStreak,
+      } : habit;
+    });
+    return { lists: listsWithShared, tasks: loadedTasks, habits: habitsWithPending };
   } catch (error) {
     logger.error('loadUserData EXCEPTION', error, 'useDataLoading');
     // If timeout or network error, return empty arrays
@@ -527,8 +541,9 @@ export const carryOverTasks = async (
     for (const task of healedTasks) {
       if (task.carryOver === false) continue;
 
-      const wasSkippedOnDueDate = task.skippedOn && task.skippedOn.includes(task.dueDate);
-      if (wasSkippedOnDueDate) continue;
+      const wasSkippedOnDueDate = task.skippedOn?.includes(task.dueDate);
+      if (!task.repeat && wasSkippedOnDueDate) continue;
+      if (isRepeatCycleSkipped(task, today)) continue;
 
       const dueCleared = isPlainDueSatisfiedByCompletions(task.dueDate, task.completedOn);
 
@@ -625,7 +640,8 @@ export const carryOverTasks = async (
         if (wasSkippedOnLastScheduled) continue;
         
         // If we found a scheduled date in the past and task wasn't completed on that date, transfer to today
-        if (lastScheduledDate && !task.completedOn.includes(lastScheduledDate)) {
+        if (lastScheduledDate && lastScheduledDate >= taskDueDate &&
+            !isRepeatOccurrenceClearedForDay(task, lastScheduledDate, task.repeat)) {
           // Update subtasks for repeating tasks too
           const updatedSubtasks = (task.subtasks || []).map((st) => {
             if (st.carryOver === false) return st;
