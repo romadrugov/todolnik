@@ -11,7 +11,7 @@ on:
       - android/recovery-0.6.0
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-bootstrap-${{ github.ref }}
@@ -117,3 +117,12 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish versioned APK prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="v0.6.0-alpha.3-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk todolnik-0.6.0-alpha.3.apk
+          gh release create "$tag" todolnik-0.6.0-alpha.3.apk --target "$GITHUB_SHA" --title "Todolnik 0.6.0-alpha.3 (build ${GITHUB_RUN_NUMBER})" --notes "Android debug APK for testing. Not a Google Play release." --prerelease
