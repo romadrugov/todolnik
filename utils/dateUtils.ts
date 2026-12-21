@@ -373,7 +373,7 @@ function getFirstPatternDayStrictlyAfter(dueDateStr: string, repeat: RepeatConfi
  * completed/skipped on `P`, or completed/skipped on a calendar day strictly between `P`
  * and the next pattern day (late check-off for the May 9 Sat instance on May 11 Mon).
  */
-function isRepeatOccurrenceClearedForDay(task: Task, P: string, repeat: RepeatConfig): boolean {
+export function isRepeatOccurrenceClearedForDay(task: Task, P: string, repeat: RepeatConfig): boolean {
     const completed = task.completedOn ?? [];
     const skipped = task.skippedOn ?? [];
     if (skipped.includes(P) || completed.includes(P)) return true;
@@ -442,6 +442,20 @@ export const isPlainDueSatisfiedByCompletions = (
     return false;
 };
 
+/**
+ * A skip settles the current occurrence even when performed on a carried-over
+ * (off-pattern) day. The next actual pattern date starts a new occurrence.
+ * Check before subtasks and every carry-over branch.
+ */
+export function isRepeatCycleSkipped(task: Task, date: string): boolean {
+    if (!task.repeat) return false;
+    const lastSkip = (task.skippedOn ?? []).filter(day => day <= date).sort().pop();
+    if (!lastSkip) return false;
+    if (lastSkip === date) return true;
+    const next = getFirstPatternDayStrictlyAfter(lastSkip, task.repeat);
+    return !next || date < next;
+}
+
 // --- TASK FILTERING LOGIC ---
 export const isTaskForDate = (task: Task, date: string): boolean => {
     const today = toLocalISOString(new Date());
@@ -451,7 +465,7 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     
     // CRITICAL: Check if task was skipped on this date
     // If skipped, don't show the task on this date (and carryOver won't work)
-    if (task.skippedOn && task.skippedOn.includes(date)) {
+    if (task.skippedOn?.includes(date) || isRepeatCycleSkipped(task, date)) {
         return false;
     }
     
@@ -562,6 +576,12 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     if (dueDateStr.length !== 10) return false;
     const targetDate = new Date(`${date}T12:00:00.000Z`);
     const dueDate = new Date(`${dueDateStr}T12:00:00.000Z`);
+
+    const latestSkip = (task.skippedOn ?? []).filter(day => day < date).sort().pop();
+    if (latestSkip && date >= dueDateStr &&
+        date === getFirstPatternDayStrictlyAfter(latestSkip, task.repeat)) {
+        return true;
+    }
 
     // CRITICAL: Carry-over for repeating tasks — show on TODAY only when YESTERDAY was a scheduled
     // occurrence (by repeat pattern) and the task was not completed (or skipped) then. We must
@@ -1053,7 +1073,7 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         const yesterdayWasScheduled = doesDateMatchRepeatPattern(yesterdayStr, task.repeat);
         
         // If task was scheduled yesterday (matches pattern) but not completed, show on today
-        if (yesterdayWasScheduled && !wasCompletedYesterday) {
+        if (yesterdayWasScheduled && !wasCompletedYesterday && !task.skippedOn?.includes(yesterdayStr)) {
             // Task was scheduled yesterday but not completed, should show on today (carryOver)
             return true;
         }

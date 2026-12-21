@@ -1,3 +1,4 @@
+import type { HabitCompletionAction } from './utils/habitProgress';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useStore } from './context/AppContext';
 import { View, Task, SubTask, Habit } from './types';
@@ -1290,7 +1291,7 @@ function App() {
                             navigateTo={navigateTo}
                             onAddHabit={() => handleAddHabit(getToday())}
                             habits={habits}
-                            onToggleHabit={(habitId: string, date: string, index?: number) => {
+                            onToggleHabit={(habitId: string, date: string, index?: HabitCompletionAction) => {
                                 toggleHabitCompletion(habitId, date, index);
                             }}
                             onUpdateGoalProgress={(habitId: string, date: string, progress: number) => {

@@ -2,7 +2,7 @@
  * Unit tests for date utilities
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   toLocalISOString,
   getToday,
@@ -607,5 +607,43 @@ describe('isPlainDueSatisfiedByCompletions', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('skipping a repeating occurrence', () => {
+  const weekly: Task = {
+    id: 'weekly-skip', title: 'Wednesday task', listId: 'l1',
+    dueDate: '2026-12-16', repeat: { type: 'weekly', days: [DayOfWeek.W] },
+    completedOn: [], skippedOn: ['2026-12-16'], carryOver: true,
+    position: 0, subtasks: [],
+  };
+  afterEach(() => vi.useRealTimers());
+  it('does not carry a skipped Wednesday onto Thursday or any day before next Wednesday', () => {
+    for (const date of ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22']) {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(date + 'T12:00:00'));
+      expect(isTaskForDate(weekly, date), date).toBe(false);
+    }
+    vi.setSystemTime(new Date('2026-12-23T12:00:00'));
+    expect(isTaskForDate(weekly, '2026-12-23')).toBe(true);
+  });
+  it('does not resurrect the cycle via an unfinished subtask or moved due date', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-18T12:00:00'));
+    const moved = { ...weekly, dueDate: '2026-12-17', skippedOn: ['2026-12-17'],
+      subtasks: [{ id: 's1', title: 'Subtask', completedOn: [], carryOver: true, position: 0 }] };
+    expect(isTaskForDate(moved, '2026-12-18')).toBe(false);
+    expect(isTaskForDate(moved, '2026-12-23')).toBe(true);
+  });
+  it('still carries a genuinely missed future cycle, not permanently disabling carryover', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+    expect(isTaskForDate(weekly, '2026-12-24')).toBe(true);
+  });
+  it('allows tomorrow when the repeat occurs on consecutive days', () => {
+    const consecutive = { ...weekly, repeat: { type: 'weekly' as const, days: [DayOfWeek.W, DayOfWeek.Th] } };
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-17T12:00:00'));
+    expect(isTaskForDate(consecutive, '2026-12-17')).toBe(true);
   });
 });

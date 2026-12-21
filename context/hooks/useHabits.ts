@@ -1,3 +1,4 @@
+import { nextHabitCompletions, withHabitCompletion, type HabitCompletionAction, type PendingHabitCompletion } from '../../utils/habitProgress';
 /**
  * Hook for managing habit CRUD operations
  * Handles creating, updating, deleting habits, updating habit order, and toggling habit completion
@@ -6,7 +7,7 @@
 import { useCallback, type Dispatch, type SetStateAction, type RefObject } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { supabase } from '../../supabaseClient';
-import { addToSyncQueue } from '../../db';
+import { addToSyncQueue, queueHabitCompletion } from '../../db';
 import { mapAppHabitToSupabaseHabit } from '../services/mapperService';
 import { retryWithBackoff } from '../../utils/retry';
 import { logger } from '../../utils/logger';
@@ -19,6 +20,9 @@ import { getToday, getYesterday, toLocalISOString } from '../../utils/dateUtils'
  * Hook parameters
  */
 interface UseHabitsParams {
+  pendingHabitCompletions: Map<string, PendingHabitCompletion>;
+  habitsRef: RefObject<Habit[]>;
+  syncPendingOperations: () => Promise<void>;
   /** Current habits array */
   habits: Habit[];
   /** Setter for habits state */
@@ -50,7 +54,7 @@ interface UseHabitsReturn {
   /** Delete a habit */
   deleteHabit: (habitId: string) => Promise<void>;
   /** Toggle habit completion for a specific date */
-  toggleHabitCompletion: (habitId: string, date: string, index?: number) => Promise<void>;
+  toggleHabitCompletion: (habitId: string, date: string, index?: HabitCompletionAction) => Promise<void>;
   /** Update goal progress for a specific date */
   updateGoalProgress: (habitId: string, date: string, progress: number) => Promise<void>;
 }
@@ -163,6 +167,9 @@ const handleApiError = async (error: unknown, contextMessage: string) => {
  */
 export const useHabits = ({
   habits,
+  habitsRef,
+  pendingHabitCompletions,
+  syncPendingOperations,
   setHabits,
   isOnline,
   isMutating,
@@ -448,117 +455,51 @@ export const useHabits = ({
    * @param index - Optional index for habits with multiple daily completions (0-based)
    */
   const toggleHabitCompletion = useCallback(
-    async (habitId: string, date: string, index?: number) => {
+    async (habitId: string, date: string, index?: HabitCompletionAction) => {
       const currentUserId = getCurrentUserId();
-      if (!currentUserId) {
-        logger.error('toggleHabitCompletion: No authenticated user - aborting', undefined, 'useHabits');
-        throw new Error('No authenticated user. Please sign in again.');
-      }
+      if (!currentUserId) return;
+      const pending = pendingHabitCompletions.get(habitId);
+      const local = habitsRef.current.find(h => h.id === habitId);
+      if (!local || (local.userId && local.userId !== currentUserId)) return;
+      const habit = pending?.habit.userId === currentUserId
+        ? withHabitCompletion(local, pending.habit) : local;
+      const completedOn = nextHabitCompletions(habit, date, index);
+      if (completedOn === habit.completedOn) return;
 
-      if (isMutating) {
-        logger.warn('toggleHabitCompletion: Already mutating, skipping', undefined, 'useHabits');
-        return;
-      }
-
-      setIsMutating(true);
-
-      // Store previous state for rollback
-      const previousHabits = habits;
-      const habit = previousHabits.find((h) => h.id === habitId);
-
-      if (!habit) {
-        logger.error('toggleHabitCompletion: Habit not found', { habitId }, 'useHabits');
-        setIsMutating(false);
-        return;
-      }
-
-      // For habits with dailyCount > 1, handle multiple completions per day
-      let updatedCompletedOn: string[];
-      if (habit.type === 'do' && habit.dailyCount && habit.dailyCount > 1 && index !== undefined) {
-        // Count how many times this date appears in completedOn
-        const completionsForDate = habit.completedOn.filter((d) => d === date);
-        const currentCount = completionsForDate.length;
-        
-        // Special case: if index is -1, reset all progress for this date
-        if (index === -1) {
-          // Remove all occurrences of this date
-          updatedCompletedOn = habit.completedOn.filter((d) => d !== date);
-        } else if (index < currentCount) {
-          // If clicking on a checkbox that's already checked (index < currentCount), remove one completion
-          const firstIndex = habit.completedOn.indexOf(date);
-          updatedCompletedOn = [
-            ...habit.completedOn.slice(0, firstIndex),
-            ...habit.completedOn.slice(firstIndex + 1),
-          ];
-        } else {
-          // If clicking on a checkbox that's not checked (index >= currentCount), add one completion
-          updatedCompletedOn = [...habit.completedOn, date];
-        }
-      } else {
-        // For habits with dailyCount = 1 or no dailyCount, use simple toggle
-        const isCompleted = habit.completedOn.includes(date);
-        updatedCompletedOn = isCompleted
-          ? habit.completedOn.filter((d) => d !== date)
-          : [...habit.completedOn, date];
-      }
-
-      // Calculate streak for Avoid habits (only if not in challenge mode)
-      let updatedCurrentStreak = habit.currentStreak;
-      let updatedBestStreak = habit.bestStreak;
-      
+      let updatedHabit: Habit = { ...habit, completedOn, userId: currentUserId };
       if (habit.type === 'avoid' && !habit.challengeMode) {
-        const habitWithUpdatedCompletion = {
-          ...habit,
-          completedOn: updatedCompletedOn,
-        };
-        const streakData = calculateAvoidStreak(habitWithUpdatedCompletion);
-        updatedCurrentStreak = streakData.currentStreak;
-        updatedBestStreak = streakData.bestStreak;
+        updatedHabit = { ...updatedHabit, ...calculateAvoidStreak(updatedHabit) };
       }
-
-      const updatedHabit: Habit = {
-        ...habit,
-        completedOn: updatedCompletedOn,
-        currentStreak: updatedCurrentStreak,
-        bestStreak: updatedBestStreak,
-      };
-
-      // Optimistic update
-      setHabits((prev) => prev.map((h) => (h.id === habitId ? updatedHabit : h)));
+      const operationId = uuidv4();
+      // This ref-backed snapshot is updated synchronously, even within one React
+      // render or while a preceding network write is still in flight.
+      pendingHabitCompletions.set(habitId, { operationId, habit: updatedHabit });
+      setHabits(prev => prev.map(h => h.id === habitId ? withHabitCompletion(h, updatedHabit) : h));
 
       try {
-        if (isOnline) {
-          const supabaseHabit = mapAppHabitToSupabaseHabit(updatedHabit);
-          const { error } = await retryWithBackoff(async () => {
-            return await supabase.from('habits').upsert([supabaseHabit]);
-          });
-
-          if (error) {
-            // Rollback optimistic update
-            setHabits(previousHabits);
-            await handleApiError(error, 'Failed to toggle habit completion');
-            throw error;
-          }
-
-          updateLastSyncSuccessAt();
-        } else {
-          // Offline - add to sync queue
-          await addToSyncQueue({
-            type: 'update',
-            table: 'habits',
-            data: mapAppHabitToSupabaseHabit(updatedHabit) as unknown as Record<string, unknown>,
-          });
-        }
+        await queueHabitCompletion({
+          id: operationId, type: 'update', table: 'habits', timestamp: Date.now(), retries: 0,
+          data: {
+            id: habitId, user_id: currentUserId, completed_on: completedOn,
+            ...(updatedHabit.currentStreak === undefined ? {} : { current_streak: updatedHabit.currentStreak }),
+            ...(updatedHabit.bestStreak === undefined ? {} : { best_streak: updatedHabit.bestStreak }),
+          },
+        });
+        // The durable sync queue serializes writes per habit, regardless of connectivity.
+        // Never roll back an optimistic value because a network request is slow.
+        if (isOnline) void syncPendingOperations().catch(error =>
+          logger.error('Habit completion sync failed; queued for retry', error, 'useHabits'));
       } catch (error) {
-        // Rollback optimistic update
-        setHabits(previousHabits);
-        await handleApiError(error, 'Failed to toggle habit completion');
+        logger.error('Could not persist habit completion', error, 'useHabits');
+        if (pendingHabitCompletions.get(habitId)?.operationId === operationId) {
+          if (pending) pendingHabitCompletions.set(habitId, pending);
+          else pendingHabitCompletions.delete(habitId);
+          setHabits(prev => prev.map(h => h.id === habitId ? withHabitCompletion(h, habit) : h));
+        }
         throw error;
-      } finally {
-        setIsMutating(false);
       }
     },
-    [habits, isOnline, isMutating, setIsMutating, getCurrentUserId, setHabits, updateLastSyncSuccessAt]
+    [habitsRef, pendingHabitCompletions, isOnline, getCurrentUserId, setHabits, syncPendingOperations]
   );
 
   /**

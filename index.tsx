@@ -8,24 +8,6 @@ import ErrorBoundary from './components/ErrorBoundary';
 
 // Debug logs removed - use logger.ts for logging
 
-// Fix for hover states sticking on touch devices
-// Remove hover state after touch events to prevent hover from "sticking"
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-  document.addEventListener('touchend', (e) => {
-    const target = e.target as HTMLElement;
-    if (target) {
-      // Force blur to remove any lingering hover/focus states
-      target.blur();
-      // Small delay to ensure hover state is cleared
-      setTimeout(() => {
-        if (document.activeElement === target) {
-          (document.activeElement as HTMLElement)?.blur();
-        }
-      }, 0);
-    }
-  }, { passive: true });
-}
-
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error("Could not find root element to mount to");

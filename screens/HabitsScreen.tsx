@@ -1,3 +1,4 @@
+import type { HabitCompletionAction } from '../utils/habitProgress';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { View, Habit, HabitView } from '../types';
@@ -5,13 +6,12 @@ import HabitItem from '../components/HabitItem';
 import QuantityGoalModal from '../components/QuantityGoalModal';
 import TimeGoalModal from '../components/TimeGoalModal';
 import { getToday, getLast7Days, getCurrentWeekDays, getMultipleWeeks, getDayOfWeekAbbr, toLocalISOString } from '../utils/dateUtils';
-import { getActiveButtonColor, getInactiveButtonColor } from '../utils/themeColors';
 
 interface HabitsScreenProps {
     onAddHabit?: () => void;
     navigateTo?: (view: View) => void;
     habits?: Habit[]; // Will come from context later
-    onToggleHabit?: (habitId: string, date: string, index?: number) => void;
+    onToggleHabit?: (habitId: string, date: string, index?: HabitCompletionAction) => void;
     onUpdateGoalProgress?: (habitId: string, date: string, progress: number) => void;
     onEditHabit?: (habit: Habit) => void;
     onDeleteHabit?: (habitId: string) => void;
@@ -107,9 +107,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     const [quantityModalOpen, setQuantityModalOpen] = useState<{ habitId: string; date: string } | null>(null);
     const [timeModalOpen, setTimeModalOpen] = useState<{ habitId: string; date: string } | null>(null);
     
-    const todayButtonRef = useRef<HTMLButtonElement>(null);
-    const weeklyButtonRef = useRef<HTMLButtonElement>(null);
-    const overallButtonRef = useRef<HTMLButtonElement>(null);
     
     // Drag and Drop state
     const dragHabit = useRef<Habit | null>(null);
@@ -317,28 +314,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
         localStorage.setItem('habitsView', habitView);
     }, [habitView]);
 
-    // Update button styles when habitView changes
-    useEffect(() => {
-        if (todayButtonRef.current) {
-            const bgColor = habitView === 'Today' 
-                ? getActiveButtonColor()
-                : getInactiveButtonColor();
-            todayButtonRef.current.style.setProperty('background-color', bgColor, 'important');
-        }
-        if (weeklyButtonRef.current) {
-            const bgColor = habitView === 'Weekly' 
-                ? getActiveButtonColor()
-                : getInactiveButtonColor();
-            weeklyButtonRef.current.style.setProperty('background-color', bgColor, 'important');
-        }
-        if (overallButtonRef.current) {
-            const bgColor = habitView === 'Overall' 
-                ? getActiveButtonColor()
-                : getInactiveButtonColor();
-            overallButtonRef.current.style.setProperty('background-color', bgColor, 'important');
-        }
-    }, [habitView]);
-    
     // Close weeks dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -821,150 +796,19 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 <div className="px-4 pt-0.5 pb-2">
                     <div className="relative flex justify-between items-center">
                         <div className="flex gap-2 items-center">
-                            <button
-                                ref={todayButtonRef}
-                                data-no-bg-change
-                                onClick={(e) => {
-                                    handleViewClick('Today');
-                                    const target = e.currentTarget;
-                                    const bgColor = getActiveButtonColor();
-                                    requestAnimationFrame(() => {
-                                        target.style.setProperty('background-color', bgColor, 'important');
-                                    });
-                                }}
-                                onTouchStart={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Today' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    target.style.setProperty('background-color', bgColor, 'important');
-                                }}
-                                onTouchEnd={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Today' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    requestAnimationFrame(() => {
-                                        target.style.setProperty('background-color', bgColor, 'important');
-                                    });
-                                }}
-                                onTouchCancel={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Today' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    target.style.setProperty('background-color', bgColor, 'important');
-                                }}
-                                style={{
-                                    WebkitTapHighlightColor: 'transparent',
-                                    backgroundColor: habitView === 'Today' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor(),
-                                    transition: 'none'
-                                }}
-                                className={`px-4 py-2 rounded-full font-semibold text-sm outline-none ${habitView === 'Today'
-                                    ? 'text-on-primary-container-light dark:text-on-primary-container-dark'
-                                    : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
-                                    }`}
-                            >
-                                today
-                            </button>
-                            <button
-                                ref={weeklyButtonRef}
-                                data-no-bg-change
-                                onClick={(e) => {
-                                    handleViewClick('Weekly');
-                                    const target = e.currentTarget;
-                                    const bgColor = getActiveButtonColor();
-                                    requestAnimationFrame(() => {
-                                        target.style.setProperty('background-color', bgColor, 'important');
-                                    });
-                                }}
-                                onTouchStart={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Weekly' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    target.style.setProperty('background-color', bgColor, 'important');
-                                }}
-                                onTouchEnd={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Weekly' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    requestAnimationFrame(() => {
-                                        target.style.setProperty('background-color', bgColor, 'important');
-                                    });
-                                }}
-                                onTouchCancel={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Weekly' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    target.style.setProperty('background-color', bgColor, 'important');
-                                }}
-                                style={{
-                                    WebkitTapHighlightColor: 'transparent',
-                                    backgroundColor: habitView === 'Weekly' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor(),
-                                    transition: 'none'
-                                }}
-                                className={`px-4 py-2 rounded-full font-semibold text-sm outline-none ${habitView === 'Weekly'
-                                    ? 'text-on-primary-container-light dark:text-on-primary-container-dark'
-                                    : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
-                                    }`}
-                            >
-                                weekly
-                            </button>
-                            <button
-                                ref={overallButtonRef}
-                                data-no-bg-change
-                                onClick={(e) => {
-                                    handleViewClick('Overall');
-                                    const target = e.currentTarget;
-                                    const bgColor = getActiveButtonColor();
-                                    requestAnimationFrame(() => {
-                                        target.style.setProperty('background-color', bgColor, 'important');
-                                    });
-                                }}
-                                onTouchStart={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Overall' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    target.style.setProperty('background-color', bgColor, 'important');
-                                }}
-                                onTouchEnd={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Overall' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    requestAnimationFrame(() => {
-                                        target.style.setProperty('background-color', bgColor, 'important');
-                                    });
-                                }}
-                                onTouchCancel={(e) => {
-                                    const target = e.currentTarget;
-                                    const bgColor = habitView === 'Overall' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor();
-                                    target.style.setProperty('background-color', bgColor, 'important');
-                                }}
-                                style={{
-                                    WebkitTapHighlightColor: 'transparent',
-                                    backgroundColor: habitView === 'Overall' 
-                                        ? getActiveButtonColor()
-                                        : getInactiveButtonColor(),
-                                    transition: 'none'
-                                }}
-                                className={`px-4 py-2 rounded-full font-semibold text-sm outline-none ${habitView === 'Overall'
-                                    ? 'text-on-primary-container-light dark:text-on-primary-container-dark'
-                                    : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
-                                    }`}
-                            >
-                                overall
-                            </button>
+                            {(['Today', 'Weekly', 'Overall'] as const).map(view => (
+                                <button
+                                    key={view}
+                                    type="button"
+                                    aria-pressed={habitView === view}
+                                    onClick={() => handleViewClick(view)}
+                                    className={`px-4 py-2 rounded-full font-semibold text-sm focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark ${habitView === view
+                                        ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
+                                        : 'bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
+                                >
+                                    {view.toLowerCase()}
+                                </button>
+                            ))}
                         </div>
                         
                         {/* Weeks dropdown for Weekly view */}
@@ -1535,7 +1379,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                         onToggleHabit(habit.id, date, -1);
                                                                     } else {
                                                                         // Increment progress
-                                                                        onToggleHabit(habit.id, date, completionCount);
+                                                                        onToggleHabit(habit.id, date, 'increment');
                                                                     }
                                                                 }
                                                             }}

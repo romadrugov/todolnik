@@ -1,3 +1,4 @@
+import { mergeServerHabit, withHabitCompletion, type HabitCompletionAction, type PendingHabitCompletion } from '../utils/habitProgress';
 /**
  * AppContext.tsx - Главный контекст приложения
  * 
@@ -19,7 +20,7 @@ import React, {
 import { supabase } from '../supabaseClient';
 import { Session } from '@supabase/supabase-js';
 import { v4 as uuidv4 } from 'uuid';
-import type { Task, List, Habit, User, SubTask, ListCollaborator, UserProfile, ListRole } from '../types';
+import type { Task, List, Habit, User, SubTask, ListCollaborator, UserProfile, ListRole, SyncOperation } from '../types';
 import { addToSyncQueue } from '../db';
 import {
   buildTaskCompletionPatch,
@@ -111,7 +112,7 @@ interface StoreContextType {
     updateHabit: (habit: Habit) => Promise<void>;
     updateHabitOrder: (reorderedHabits: Habit[]) => Promise<void>;
     deleteHabit: (habitId: string) => Promise<void>;
-    toggleHabitCompletion: (habitId: string, date: string, index?: number) => Promise<void>;
+    toggleHabitCompletion: (habitId: string, date: string, index?: HabitCompletionAction) => Promise<void>;
     updateGoalProgress: (habitId: string, date: string, progress: number) => Promise<void>;
     inviteUser: (listId: string, email: string, role: ListRole) => Promise<ListCollaborator>;
     acceptInvite: (inviteId: string) => Promise<void>;
@@ -153,6 +154,25 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const tasksRef = useRef<Task[]>([]);
     const listsRef = useRef<List[]>([]);
     const habitsRef = useRef<Habit[]>([]);
+    const pendingHabitCompletions = useRef(new Map<string, PendingHabitCompletion>()).current;
+    const setHabitsFromServer: React.Dispatch<React.SetStateAction<Habit[]>> = useCallback((value) => {
+      setHabits((prev: Habit[]) => {
+        const incoming = typeof value === 'function' ? value(prev) : value;
+        const previous = new Map<string, Habit>(prev.map(h => [h.id, h]));
+        return incoming.map(h => mergeServerHabit(previous.get(h.id), h, pendingHabitCompletions));
+      });
+    }, [pendingHabitCompletions]);
+    const onHabitCompletionSynced = useCallback((operation: SyncOperation, updatedAt?: string) => {
+      const id = String(operation.data.id);
+      const pending = pendingHabitCompletions.get(id);
+      if (pending?.operationId !== operation.id) return;
+      pendingHabitCompletions.delete(id);
+      if (userRef.current?.id !== pending.habit.userId) return;
+      setHabits(prev => prev.map(h => h.id === id
+        ? { ...withHabitCompletion(h, pending.habit), updatedAt: updatedAt ?? h.updatedAt }
+        : h));
+    }, [pendingHabitCompletions]);
+
     const sessionRef = useRef<Session | null>(null);
     const dataLoadedRef = useRef(false);
     const isLoadingDataRef = useRef(false);
@@ -200,13 +220,14 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const { syncStatus, pendingChanges, failedSyncCount, lastSyncSuccessAt, syncPendingOperations, retryFailedSyncOperations, updateLastSyncSuccessAt } = useSync({
       isOnline,
       userRef,
+      onHabitCompletionSynced,
     });
 
     // Use realtime hook
     const { setupRealtimeSubscription, cleanupRealtimeSubscription } = useRealtime({
       setTasks,
       setLists,
-      setHabits,
+      setHabits: setHabitsFromServer,
       setUiState,
       setDefaultListIdState,
       tasksRef,
@@ -222,7 +243,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const { user, isFetching, isLoggingOut, signInWithGoogle, logout, setUser } = useAuth({
       setTasks,
       setLists,
-      setHabits,
+      setHabits: setHabitsFromServer,
       setUiState,
       setDefaultListIdState,
       userRef,
@@ -349,9 +370,9 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         const tasksFiltered = result.tasks.filter((t) => !t.listId || !leftIds.has(t.listId));
         setLists(listsFiltered);
         setTasks(tasksFiltered);
-        setHabits(result.habits);
+        setHabitsFromServer(result.habits);
         if (uid) saveToCache(uid, listsFiltered, tasksFiltered, uiState);
-    }, [loadUserData, uiState]);
+    }, [loadUserData, uiState, setHabitsFromServer]);
 
     // Use lists hook (with collaboration permissions)
     const { addList, updateList, deleteList, updateListOrder } = useLists({
@@ -393,6 +414,9 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     // Use habits hook
     const { addHabit, updateHabit, updateHabitOrder, deleteHabit, toggleHabitCompletion, updateGoalProgress } = useHabits({
       habits,
+      habitsRef,
+      pendingHabitCompletions,
+      syncPendingOperations,
       setHabits,
       isOnline,
       isMutating,
@@ -536,7 +560,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                     return updatedLists;
                 });
 
-                setHabits(prev => {
+                setHabitsFromServer(prev => {
                     const serverHabitsMap = new Map(serverHabits.map(h => [h.id, h]));
                     const updatedHabits = prev.map(localHabit => {
                         const serverHabit = serverHabitsMap.get(localHabit.id);
@@ -580,7 +604,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                 visibilityDebounceRef.current = null;
             }
         };
-    }, [user, isOnline, loadUserData, isMutating]);
+    }, [user, isOnline, loadUserData, isMutating, setHabitsFromServer]);
 
 
 
