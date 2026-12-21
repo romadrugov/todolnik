@@ -1,6 +1,6 @@
 # Todolnik Android Recovery → Google Play 0.6.0
 
-**Single source of truth for status.** Updated 2026-11-13. Edit checkboxes only after verifying actual outcomes.
+**Single source of truth for status.** Updated 2026-12-21. Edit checkboxes only after verifying actual outcomes.
 
 ## Product contract
 
@@ -10,7 +10,7 @@ Build a distributable Android app **without requiring Android Studio or local bu
 
 | Item | Value |
 | --- | --- |
-| Repository | `romadrugov/todolnik` (private) |
+| Repository | `romadrugov/todolnik` (public) |
 | Canonical baseline | `main` at `c45f635286269f6b0716c9bc0576b222f4d15e88` |
 | Baseline web version | `package.json` 0.5.0 |
 | Backup branch | `backup/web-0.5.0-2026-11-13` |
@@ -49,7 +49,7 @@ Build a distributable Android app **without requiring Android Studio or local bu
 
 ### M2 — CI and first real Android APK (0.6.0-alpha.1)
 
-- [ ] Add Capacitor and Android build tooling to tracked project dependencies with aligned lockfile.
+- [x] Add Capacitor and Android build tooling to tracked project dependencies with aligned lockfile (exact versions).
 - [ ] Commit complete generated `android/` project, application IDs, versioning, icons, splash assets.
 - [x] Add Android bootstrap GitHub Actions workflow and tracked dev Capacitor config; first APK built successfully.
 - [x] Verify GitHub runner can set up Android SDK API 36 (SDK steps green in [run #43490121728](https://github.com/romadrugov/todolnik/actions/runs/43490121728)).
@@ -130,13 +130,22 @@ Build a distributable Android app **without requiring Android Studio or local bu
 
 - **2026-11-13:** Owner shared screenshot of failed Actions job annotation. **Confirmed billing/spending-limit blocker** — GitHub could not start a runner because of failed payments or a spending limit. No alpha.3 artifact exists yet. Owner account action needed before further CI validation.
 
+## 2026-12-21 — branded Android release build
+
+- Owner made the repository public and resumed Android CI. Owner approved a new permanent signing key for direct APK distribution because the original key is unknown/lost. Old signed installs cannot be updated with this new key; sync data before removing an incompatible installation. Google Play signing recovery remains a separate gate.
+- Fixed sticky touch colors globally: removed inherited `!important` hover resets and touchend blur hacks; Tailwind hover variants apply only to fine hover pointers. Tasks and Habits tabs derive colors from React state rather than touch-event timers.
+- Local web build passed; 87/87 tests passed including the hover regression test. Device UI and new production OAuth callback remain unverified.
+- Pinned Capacitor dependencies and added reproducible brand generation (launcher/adaptive icons and launch splash from repository logo). Native scaffold is still generated rather than tracked.
+- New workflow builds a non-debuggable production-ID APK, signs with a permanent GitHub Secrets key and verifies its public fingerprint, APK package, label, version and alignment before publication. No fallback to debug signing. Releases remain marked prerelease until the device regression gates are met.
+- Production OAuth callback: `todolnik://auth/callback`. Add this exact URL to Supabase Authentication redirect URLs; keep the dev callback.
+- Ads, billing/premium, native notifications and native Google Sign-In have not been restored.
+
 ## Next action
 
-1. **Confirmed owner action:** GitHub Actions annotation reads `The job was not started because recent account payments have failed or your spending limit needs to be increased`. Check payment failures and Actions budgets under [Billing & Licensing](https://github.com/settings/billing), fix the account billing/spending limit, then retry the web and Android CI jobs. This is not a code/test failure.
-2. Re-run web test and Android `0.6.0-alpha.3` workflow once runner service is available. CI-success is required before providing APK.
-3. User test on phone: fresh Google sign-in loads tasks/lists/habits immediately without restart, then verify persistence after restart. [Root cause and fix](FIRST_LOGIN_DATA.md).
-4. Pin Capacitor dependencies/lockfile and native `android/` project in Git; continue APK recovery and feature parity.
-5. Update this roadmap with CI links and device test evidence; do not mark verification checkboxes prematurely.
+1. Verify the signed APK workflow and Releases asset. Install on a device only after backing up/syncing any incompatible old installation.
+2. Verify fresh Google login (including data hydration), tasks/habits tabs and completion colors in both themes, offline persistence and sync.
+3. Recover remaining native integrations and Google Play signing setup; do not publish to Play or merge into main without owner review.
+4. Securely retain an offline backup of the signing key; the repository Actions secrets are not a substitute for a separately controlled backup.
 
 ## Handoff notes
 

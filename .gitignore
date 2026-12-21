@@ -39,3 +39,9 @@ npm-cache
 *.njsproj
 *.sln
 *.sw?
+
+# Generated native bootstrap and local signing materials
+/android/
+*.jks
+*.keystore
+*.p12

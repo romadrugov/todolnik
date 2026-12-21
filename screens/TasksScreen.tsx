@@ -42,8 +42,6 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     }, [tasks, lists, user, currentDate]);
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const otherButtonRef = useRef<HTMLButtonElement>(null);
-    const todayButtonRef = useRef<HTMLButtonElement>(null);
-    const tomorrowButtonRef = useRef<HTMLButtonElement>(null);
     const calendarContainerRef = useRef<HTMLDivElement>(null);
     const previousIsPastDateRef = useRef<boolean | null>(null);
     const [taskToMove, setTaskToMove] = useState<Task | null>(null);
@@ -320,22 +318,6 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         const today = getToday();
         return currentDate < today;
     }, [currentDate]);
-
-    // Update button styles when dateFilter changes (e.g., after swipe)
-    useEffect(() => {
-        if (todayButtonRef.current) {
-            const bgColor = dateFilter === 'Today' 
-                ? getActiveButtonColor()
-                : getInactiveButtonColor();
-            todayButtonRef.current.style.setProperty('background-color', bgColor, 'important');
-        }
-        if (tomorrowButtonRef.current) {
-            const bgColor = dateFilter === 'Tomorrow' 
-                ? getActiveButtonColor()
-                : getInactiveButtonColor();
-            tomorrowButtonRef.current.style.setProperty('background-color', bgColor, 'important');
-        }
-    }, [dateFilter]);
 
     // FLIP animation for Other button movement
     useLayoutEffect(() => {
@@ -995,140 +977,30 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     {/* Other button - appears first when viewing past dates */}
                     <button
                         ref={otherButtonRef}
-                        data-no-bg-change
+                        type="button"
+                        aria-pressed={dateFilter === 'Other'}
+                        aria-expanded={isCalendarOpen}
                         onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-                        onTouchStart={(e) => {
-                          e.preventDefault();
-                          const target = e.currentTarget;
-                          const bgColor = dateFilter === 'Other' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor();
-                          target.style.setProperty('background-color', bgColor, 'important');
-                        }}
-                        onTouchEnd={(e) => {
-                          const target = e.currentTarget;
-                          const bgColor = dateFilter === 'Other' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor();
-                          setTimeout(() => {
-                            target.style.setProperty('background-color', bgColor, 'important');
-                          }, 0);
-                        }}
-                        style={{
-                          WebkitTapHighlightColor: 'transparent',
-                          backgroundColor: dateFilter === 'Other' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor(),
-                          order: isPastDate ? -1 : 1, // -1 = first, 1 = last
-                          transition: 'none' // Transition is controlled by FLIP animation
-                        }}
-                        className={`px-4 py-2 rounded-full font-semibold text-sm outline-none ${dateFilter === 'Other'
-                            ? 'text-on-primary-container-light dark:text-on-primary-container-dark'
-                            : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
-                            }`}
+                        style={{ order: isPastDate ? -1 : 1, transition: 'none' }}
+                        className={`px-4 py-2 rounded-full font-semibold text-sm focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark ${dateFilter === 'Other'
+                            ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
+                            : 'bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
                     >
                         {dateFilter === 'Other' ? getFormattedDate(currentDate) : 'other'}
                     </button>
-                    <button
-                        ref={todayButtonRef}
-                        data-no-bg-change
-                        onClick={(e) => {
-                          handleFilterClick('Today');
-                          const target = e.currentTarget;
-                          // After click, 'Today' will be active, so use active color
-                          const bgColor = getActiveButtonColor();
-                          requestAnimationFrame(() => {
-                            target.style.setProperty('background-color', bgColor, 'important');
-                          });
-                        }}
-                        onTouchStart={(e) => {
-                          // Don't use preventDefault in passive listeners
-                          const target = e.currentTarget;
-                          const bgColor = dateFilter === 'Today' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor();
-                          target.style.setProperty('background-color', bgColor, 'important');
-                        }}
-                        onTouchEnd={(e) => {
-                          const target = e.currentTarget;
-                          const bgColor = dateFilter === 'Today' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor();
-                          requestAnimationFrame(() => {
-                            target.style.setProperty('background-color', bgColor, 'important');
-                          });
-                        }}
-                        onTouchCancel={(e) => {
-                          const target = e.currentTarget;
-                          const bgColor = dateFilter === 'Today' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor();
-                          target.style.setProperty('background-color', bgColor, 'important');
-                        }}
-                        style={{
-                          WebkitTapHighlightColor: 'transparent',
-                          backgroundColor: dateFilter === 'Today' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor(),
-                          transition: 'none'
-                        }}
-                        className={`px-4 py-2 rounded-full font-semibold text-sm outline-none ${dateFilter === 'Today'
-                            ? 'text-on-primary-container-light dark:text-on-primary-container-dark'
-                            : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
-                            }`}
-                    >
-                        today
-                    </button>
-                    <button
-                        ref={tomorrowButtonRef}
-                        data-no-bg-change
-                        onClick={(e) => {
-                          handleFilterClick('Tomorrow');
-                          const target = e.currentTarget;
-                          // After click, 'Tomorrow' will be active, so use active color
-                          const bgColor = getActiveButtonColor();
-                          requestAnimationFrame(() => {
-                            target.style.setProperty('background-color', bgColor, 'important');
-                          });
-                        }}
-                        onTouchStart={(e) => {
-                          // Don't use preventDefault in passive listeners
-                          const target = e.currentTarget;
-                          const bgColor = dateFilter === 'Tomorrow' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor();
-                          target.style.setProperty('background-color', bgColor, 'important');
-                        }}
-                        onTouchEnd={(e) => {
-                          const target = e.currentTarget;
-                          const bgColor = dateFilter === 'Tomorrow' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor();
-                          requestAnimationFrame(() => {
-                            target.style.setProperty('background-color', bgColor, 'important');
-                          });
-                        }}
-                        onTouchCancel={(e) => {
-                          const target = e.currentTarget;
-                          const bgColor = dateFilter === 'Tomorrow' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor();
-                          target.style.setProperty('background-color', bgColor, 'important');
-                        }}
-                        style={{
-                          WebkitTapHighlightColor: 'transparent',
-                          backgroundColor: dateFilter === 'Tomorrow' 
-                            ? getActiveButtonColor()
-                            : getInactiveButtonColor(),
-                          transition: 'none'
-                        }}
-                        className={`px-4 py-2 rounded-full font-semibold text-sm outline-none ${dateFilter === 'Tomorrow'
-                            ? 'text-on-primary-container-light dark:text-on-primary-container-dark'
-                            : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'
-                            }`}
-                    >
-                        tomorrow
-                    </button>
+                    {(['Today', 'Tomorrow'] as const).map(filter => (
+                        <button
+                            key={filter}
+                            type="button"
+                            aria-pressed={dateFilter === filter}
+                            onClick={() => handleFilterClick(filter)}
+                            className={`px-4 py-2 rounded-full font-semibold text-sm focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark ${dateFilter === filter
+                                ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
+                                : 'bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
+                        >
+                            {filter.toLowerCase()}
+                        </button>
+                    ))}
                     {isCalendarOpen && (
                         <div className="absolute top-full left-0 right-0 z-10 mt-2">
                             <Calendar selectedDate={currentDate} onDateChange={handleDateSelect} />

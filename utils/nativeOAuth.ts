@@ -7,7 +7,7 @@
  * through the URL hash. No Google client secret is needed in the APK.
  *
  * Required Supabase redirect allowlist entry:
- *   todolnik-dev://auth/callback
+ *   todolnik-dev://auth/callback (dev) or todolnik://auth/callback (release)
  */
 import { Capacitor } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
@@ -16,7 +16,8 @@ import { supabase } from '../supabaseClient';
 import { logger } from './logger';
 
 export const isNativeTodolnik = Capacitor.isNativePlatform();
-export const ANDROID_OAUTH_REDIRECT = 'todolnik-dev://auth/callback';
+const androidOAuthScheme = import.meta.env.VITE_ANDROID_OAUTH_SCHEME || 'todolnik-dev';
+export const ANDROID_OAUTH_REDIRECT = `${androidOAuthScheme}://auth/callback`;
 
 let registered = false;
 const handledCodes = new Set<string>();
@@ -32,7 +33,7 @@ export async function processNativeOAuthCallback(incomingUrl: string): Promise<v
   }
 
   // Strictly ignore unrelated app links; do not exchange codes from other URLs.
-  if (incoming.protocol !== 'todolnik-dev:' ||
+  if (incoming.protocol !== `${androidOAuthScheme}:` ||
       incoming.hostname !== 'auth' ||
       incoming.pathname !== '/callback') return;
 

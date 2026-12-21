@@ -148,43 +148,11 @@
           padding-top: max(0px, env(safe-area-inset-top, 0px));
         }
       }
-      /* Fix for hover states on touch devices - prevent hover from "sticking" after tap */
-      /* Only apply hover styles on devices that support hover (have a pointing device) */
-      @media (hover: none) and (pointer: coarse) {
-        /* On touch devices, disable hover states to prevent them from sticking */
-        button:hover,
-        a:hover,
-        [role="button"]:hover {
-          background-color: inherit !important;
-          background: inherit !important;
-          opacity: inherit !important;
-          transform: inherit !important;
-          box-shadow: inherit !important;
-          color: inherit !important;
-        }
-        /* Keep primary background on buttons that must not lose it after tap */
-        button[data-no-bg-change]:hover {
-          background-color: var(--color-primary) !important;
-          background: var(--color-primary) !important;
-          color: var(--color-on-primary) !important;
-        }
-      }
-      /* Improve touch responsiveness */
+      /* Hover variants are generated only for devices with a fine hover pointer.
+         Keep component-owned colors and native keyboard focus intact. */
       button, a, [role="button"] {
         touch-action: manipulation;
-      }
-      /* Prevent background color change on touch devices */
-      button:active {
-        -webkit-tap-highlight-color: transparent !important;
-      }
-      /* Force background color to stay on touch devices for specific buttons */
-      button[data-no-bg-change] {
-        transition: none !important;
-        -webkit-tap-highlight-color: transparent !important;
-      }
-      button[data-no-bg-change]:active,
-      button[data-no-bg-change]:focus {
-        -webkit-tap-highlight-color: transparent !important;
+        -webkit-tap-highlight-color: transparent;
       }
       /* Ripple Effect */
       .ripple {

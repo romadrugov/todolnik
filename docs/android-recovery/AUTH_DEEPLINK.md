@@ -49,3 +49,8 @@ todolnik-dev://auth/callback
 ## Production follow-up
 
 For production `com.todolnik.app`, select a separate production deep-link scheme and validate Play App Signing, OAuth and package identity. Restore native Google Sign-In from archived v0.4.85 only after stable signing and Android OAuth client setup. Never reuse stale/minified web bundle: current web v0.5.0 is the source of truth.
+
+
+## Branded 0.6.0 direct APK
+
+Release CI uses production package `com.todolnik.app`, sets `VITE_ANDROID_OAUTH_SCHEME=todolnik` for both Vite and the Android manifest, and requires the exact Supabase redirect allowlist entry `todolnik://auth/callback`. The dev fallback still uses `todolnik-dev://auth/callback`. Device login remains to be verified.

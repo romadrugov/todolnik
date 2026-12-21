@@ -48,23 +48,6 @@ workflows:
         script: |
           npm ci
 
-      - name: Bootstrap Capacitor and native OAuth plugins
-        script: |
-          npm install --no-save --package-lock=false \
-            @capacitor/core@8.6.0 \
-            @capacitor/cli@8.6.0 \
-            @capacitor/android@8.6.0 \
-            @capacitor/app@8.0.0 \
-            @capacitor/browser@8.0.0
-
-          # Bootstrap compatibility: the repo lockfile does not yet include
-          # Capacitor dependencies; native plugins need package.json entries.
-          npm pkg set "dependencies.@capacitor/core=8.6.0" \
-            "dependencies.@capacitor/app=8.0.0" \
-            "dependencies.@capacitor/browser=8.0.0"
-          npm pkg set "devDependencies.@capacitor/cli=8.6.0" \
-            "devDependencies.@capacitor/android=8.6.0"
-
       - name: Run web tests and build canonical current UI
         script: |
           npm run test:run

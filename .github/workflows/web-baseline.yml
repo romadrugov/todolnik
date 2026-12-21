@@ -38,11 +38,6 @@ jobs:
       - name: Install exactly locked dependencies
         run: npm ci
 
-      # Temporary bootstrap until Capacitor dependencies are pinned in package-lock.
-      # This permits validating that the Android-specific imports don't break Web.
-      - name: Install shared Capacitor browser-safe packages
-        run: npm install --no-save --package-lock=false @capacitor/core@8.6.0 @capacitor/app@8.0.0 @capacitor/browser@8.0.0
-
       - name: Run existing unit tests
         run: npm run test:run
 

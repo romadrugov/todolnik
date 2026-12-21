@@ -13,6 +13,7 @@ export default {
   ],
   safelist: buildListColorSafelist(),
   darkMode: 'class',
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {
