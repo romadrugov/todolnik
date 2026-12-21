@@ -158,3 +158,11 @@ Build a distributable Android app **without requiring Android Studio or local bu
 ## Handoff notes
 
 A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detected Capacitor, native Google Sign-In, `@capacitor/local-notifications`, `@capgo/native-purchases`, Google Mobile Ads, and lifetime Premium. Treat these as **preliminary, requiring reproducible re-verification** before porting exact implementation details. Obtain archive from conversation attachment when available; if not, ask for re-upload only when needed. Do not commit third-party API secrets or the APK binary to the repository by default.
+
+### Health Connect connection preview (0.6.1)
+- [x] Settings UI and platform adapter implemented; web reports Android-only access.
+- [x] Native bridge uses official Health Connect SDK 1.1.0, a system permission contract, and daily aggregated step count. Requests only read steps; no hydration permissions or cloud health-data retention.
+- [ ] Signed build CI verified.
+- [ ] Owner device: connect, deny, grant, compare step count, revoke/disconnect, return from Android Settings.
+- [ ] Next: link automatic step habits and export hydration with explicit permissions and idempotent record IDs. Review privacy/data safety and Health Apps declaration before public Play distribution.
+- Android minSdk raised to 26 for the SDK; Health Connect functionality starts on Android 9. Native sources are tracked under native/android/health-connect and patched into the generated shell by scripts/patch-android-health-connect.mjs.

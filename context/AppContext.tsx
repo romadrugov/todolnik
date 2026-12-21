@@ -168,9 +168,11 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       if (pending?.operationId !== operation.id) return;
       pendingHabitCompletions.delete(id);
       if (userRef.current?.id !== pending.habit.userId) return;
-      setHabits(prev => prev.map(h => h.id === id
+      const apply = (h: Habit) => h.id === id
         ? { ...withHabitCompletion(h, pending.habit), updatedAt: updatedAt ?? h.updatedAt }
-        : h));
+        : h;
+      habitsRef.current = habitsRef.current.map(apply);
+      setHabits(prev => prev.map(apply));
     }, [pendingHabitCompletions]);
 
     const sessionRef = useRef<Session | null>(null);

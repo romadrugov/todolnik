@@ -5,6 +5,7 @@ import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
 import { logger } from '../utils/logger';
 import { getToday, getAvoidHabitCurrentStreak } from '../utils/dateUtils';
 import AvatarCropModal from '../components/AvatarCropModal';
+import HealthConnectSettings from '../components/HealthConnectSettings';
 import type { ListCollaborator } from '../types';
 
 const appLogoUrl = new URL('../icons/Logo.png', import.meta.url).href;
@@ -572,6 +573,7 @@ const LoggedInView: React.FC = () => {
                     <h3 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark px-2">Settings</h3>
                     
                     <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-3xl overflow-visible shadow-sm">
+                        <HealthConnectSettings />
                         {/* Theme Setting */}
                         <div className="px-4 py-3 border-b border-outline-light/10 dark:border-outline-dark/10">
                             <div className="flex items-center mb-2">
@@ -747,7 +749,7 @@ const LoggedInView: React.FC = () => {
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.6.0
+                    todolnik v0.6.1
                 </p>
             </div>
 
