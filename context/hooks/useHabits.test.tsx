@@ -9,9 +9,14 @@ import { useHabits } from './useHabits';
 const mocks = vi.hoisted(() => ({
   queueHabitCompletion: vi.fn<(op: SyncOperation) => Promise<void>>(),
   sync: vi.fn<() => Promise<void>>(),
+  direct: vi.fn(),
 }));
-vi.mock('../../db', () => ({ queueHabitCompletion: mocks.queueHabitCompletion, addToSyncQueue: vi.fn() }));
-vi.mock('../../supabaseClient', () => ({ supabase: {} }));
+vi.mock('../../db', () => ({ queueHabitCompletion: mocks.queueHabitCompletion, addToSyncQueue: vi.fn(), getSyncQueue: vi.fn().mockResolvedValue([]), removeFromSyncQueue: vi.fn() }));
+vi.mock('../../supabaseClient', () => ({ supabase: {
+  from: () => ({ update: (patch: Record<string, unknown>) => ({
+    eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: () => mocks.direct(patch) }) }) }),
+  }) }),
+} }));
 vi.mock('../../utils/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const date = '2026-12-21';
@@ -20,7 +25,7 @@ const base: Habit = {
   dailyCount: 5, color: 'bg-blue-100', textColor: 'text-blue-900',
   challengeMode: false, position: 0, userId: 'user',
 };
-const other = { ...base, id: 'other' };
+const other = { ...base, id: 'other', dailyCount: 1 };
 const count = (habit: Habit) => habit.completedOn.filter(d => d === date).length;
 
 describe('habit completion burst', () => {
@@ -35,6 +40,7 @@ describe('habit completion burst', () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     mocks.queueHabitCompletion.mockReset();
     mocks.sync.mockReset().mockResolvedValue(undefined);
+    mocks.direct.mockReset().mockResolvedValue({ data: { updated_at: '2026-12-21T00:00:00Z' }, error: null });
     host = document.createElement('div');
     document.body.append(host);
     root = createRoot(host);
@@ -74,12 +80,42 @@ describe('habit completion burst', () => {
     expect(count(visible[0])).toBe(5);
   });
 
+  it('marks and unmarks a regular habit with a broken IndexedDB queue', async () => {
+    mocks.queueHabitCompletion.mockRejectedValue(new Error('DatabaseClosedError'));
+    await act(async () => { await toggle('other', date); });
+    expect(count(visible[1])).toBe(1);
+    expect(mocks.direct).toHaveBeenLastCalledWith({ completed_on: [date] });
+    await act(async () => { await toggle('other', date); });
+    expect(count(visible[1])).toBe(0);
+    expect(mocks.direct).toHaveBeenLastCalledWith({ completed_on: [] });
+    expect(pending.size).toBe(0);
+  });
+  it('serializes the direct fallback and never loses rapid taps', async () => {
+    mocks.queueHabitCompletion.mockRejectedValue(new Error('QuotaExceededError'));
+    let finish!: (value: unknown) => void;
+    mocks.direct.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    let first!: Promise<void>;
+    await act(async () => { first = toggle('water', date, 'increment'); });
+    expect(count(visible[0])).toBe(1);
+    let rest: Promise<void>[] = [];
+    await act(async () => { rest = Array.from({ length: 4 }, () => toggle('water', date, 'increment')); });
+    expect(count(visible[0])).toBe(5);
+    expect(mocks.direct).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish({ data: { updated_at: '2026-12-21T00:00:00Z' }, error: null });
+      await Promise.all([first, ...rest]);
+    });
+    expect(mocks.direct.mock.calls.map(([patch]) => patch.completed_on.length)).toEqual([1, 5]);
+    expect(count(visible[0])).toBe(5);
+    expect(pending.size).toBe(0);
+  });
+
   it('preserves the explicit reset and subsequent increment during pending writes', async () => {
     mocks.queueHabitCompletion.mockResolvedValue(undefined);
     await act(async () => {
       await Promise.all([
         toggle('water', date, 'increment'), toggle('water', date, 'increment'),
-        toggle('water', date, -1), toggle('water', date, 'increment'), toggle('other', date, 'increment'),
+        toggle('water', date, -1), toggle('water', date, 'increment'), toggle('other', date),
       ]);
     });
     expect(count(visible[0])).toBe(1);

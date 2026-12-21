@@ -747,7 +747,7 @@ const LoggedInView: React.FC = () => {
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.5.1
+                    todolnik v0.5.2
                 </p>
             </div>
 

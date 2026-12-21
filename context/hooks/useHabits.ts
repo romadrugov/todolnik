@@ -1,18 +1,18 @@
-import { nextHabitCompletions, withHabitCompletion, type HabitCompletionAction, type PendingHabitCompletion } from '../../utils/habitProgress';
+import { isHabitCompletionOperation, nextHabitCompletions, withHabitCompletion, type HabitCompletionAction, type PendingHabitCompletion } from '../../utils/habitProgress';
 /**
  * Hook for managing habit CRUD operations
  * Handles creating, updating, deleting habits, updating habit order, and toggling habit completion
  */
 
-import { useCallback, type Dispatch, type SetStateAction, type RefObject } from 'react';
+import { useCallback, useRef, type Dispatch, type SetStateAction, type RefObject } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { supabase } from '../../supabaseClient';
-import { addToSyncQueue, queueHabitCompletion } from '../../db';
+import { addToSyncQueue, queueHabitCompletion, getSyncQueue, removeFromSyncQueue } from '../../db';
 import { mapAppHabitToSupabaseHabit } from '../services/mapperService';
 import { retryWithBackoff } from '../../utils/retry';
 import { logger } from '../../utils/logger';
 import { addPendingDeletion } from '../services/pendingDeletionsRegistry';
-import type { Habit, User } from '../../types';
+import type { Habit, User, SyncOperation } from '../../types';
 import type { SupabaseHabitRow } from '../types/supabaseTypes';
 import { getToday, getYesterday, toLocalISOString } from '../../utils/dateUtils';
 
@@ -178,6 +178,52 @@ export const useHabits = ({
   getCurrentUserId,
   userRef,
 }: UseHabitsParams): UseHabitsReturn => {
+  // Online writes must still work when IndexedDB is blocked, full, or has an
+  // incompatible schema. Serialize the fallback writes as well as the queue.
+  const directWrites = useRef(new Map<string, Promise<void>>());
+  const persistDirectly = useCallback(async (operation: SyncOperation) => {
+    const id = String(operation.data.id);
+    const userId = String(operation.data.user_id);
+    const key = userId + ':' + id;
+    const previous = directWrites.current.get(key) ?? Promise.resolve();
+    const next = previous.catch(() => {}).then(async () => {
+      if (getCurrentUserId() !== userId) throw new Error('Habit account changed');
+      const write = async () => {
+        // An older failed local write must never replace a newer optimistic value.
+        if (pendingHabitCompletions.get(id)?.operationId !== operation.id) return;
+        const older = (await getSyncQueue()).filter(op =>
+          op.table === 'habits' && op.type === 'update' &&
+          op.data.id === id && op.data.user_id === userId &&
+          isHabitCompletionOperation(op) && op.timestamp <= operation.timestamp);
+        const { id: _id, user_id: _userId, ...patch } = operation.data;
+        const data = await retryWithBackoff(async () => {
+          const { data, error } = await supabase.from('habits')
+            .update(patch).eq('id', id).eq('user_id', userId).select('updated_at').maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error('Habit completion row not found');
+          return data;
+        });
+        for (const op of older) await removeFromSyncQueue(op.id);
+        const pending = pendingHabitCompletions.get(id);
+        if (pending?.operationId === operation.id && getCurrentUserId() === userId) {
+          const apply = (h: Habit) => h.id === id
+            ? { ...withHabitCompletion(h, pending.habit), updatedAt: data.updated_at ?? h.updatedAt } : h;
+          habitsRef.current = habitsRef.current.map(apply);
+          pendingHabitCompletions.delete(id);
+          setHabits(prev => prev.map(apply));
+        }
+        updateLastSyncSuccessAt();
+      };
+      if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+        await navigator.locks.request('todolnik-sync', write);
+      } else {
+        await write();
+      }
+    });
+    directWrites.current.set(key, next);
+    try { await next; }
+    finally { if (directWrites.current.get(key) === next) directWrites.current.delete(key); }
+  }, [getCurrentUserId, habitsRef, pendingHabitCompletions, setHabits, updateLastSyncSuccessAt]);
   /**
    * Add a new habit
    * Uses optimistic updates and handles network errors gracefully
@@ -459,7 +505,7 @@ export const useHabits = ({
       const currentUserId = getCurrentUserId();
       if (!currentUserId) return;
       const pending = pendingHabitCompletions.get(habitId);
-      const local = habitsRef.current.find(h => h.id === habitId);
+      const local = habitsRef.current.find(h => h.id === habitId) ?? habits.find(h => h.id === habitId);
       if (!local || (local.userId && local.userId !== currentUserId)) return;
       const habit = pending?.habit.userId === currentUserId
         ? withHabitCompletion(local, pending.habit) : local;
@@ -474,17 +520,26 @@ export const useHabits = ({
       // This ref-backed snapshot is updated synchronously, even within one React
       // render or while a preceding network write is still in flight.
       pendingHabitCompletions.set(habitId, { operationId, habit: updatedHabit });
+      habitsRef.current = habitsRef.current.map(h => h.id === habitId ? withHabitCompletion(h, updatedHabit) : h);
       setHabits(prev => prev.map(h => h.id === habitId ? withHabitCompletion(h, updatedHabit) : h));
 
-      try {
-        await queueHabitCompletion({
+      const operation: SyncOperation = {
           id: operationId, type: 'update', table: 'habits', timestamp: Date.now(), retries: 0,
           data: {
             id: habitId, user_id: currentUserId, completed_on: completedOn,
             ...(updatedHabit.currentStreak === undefined ? {} : { current_streak: updatedHabit.currentStreak }),
             ...(updatedHabit.bestStreak === undefined ? {} : { best_streak: updatedHabit.bestStreak }),
           },
-        });
+      };
+      try {
+        try {
+          await queueHabitCompletion(operation);
+        } catch (storageError) {
+          logger.warn('Habit queue unavailable; trying direct server save', storageError, 'useHabits');
+          if (!isOnline) throw storageError;
+          await persistDirectly(operation);
+          return;
+        }
         // The durable sync queue serializes writes per habit, regardless of connectivity.
         // Never roll back an optimistic value because a network request is slow.
         if (isOnline) void syncPendingOperations().catch(error =>
@@ -494,12 +549,13 @@ export const useHabits = ({
         if (pendingHabitCompletions.get(habitId)?.operationId === operationId) {
           if (pending) pendingHabitCompletions.set(habitId, pending);
           else pendingHabitCompletions.delete(habitId);
+          habitsRef.current = habitsRef.current.map(h => h.id === habitId ? withHabitCompletion(h, habit) : h);
           setHabits(prev => prev.map(h => h.id === habitId ? withHabitCompletion(h, habit) : h));
         }
         throw error;
       }
     },
-    [habitsRef, pendingHabitCompletions, isOnline, getCurrentUserId, setHabits, syncPendingOperations]
+    [habits, habitsRef, pendingHabitCompletions, isOnline, getCurrentUserId, setHabits, syncPendingOperations, persistDirectly]
   );
 
   /**
