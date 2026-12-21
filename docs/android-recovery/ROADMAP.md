@@ -162,7 +162,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 ### Health Connect connection preview (0.6.1)
 - [x] Settings UI and platform adapter implemented; web reports Android-only access.
 - [x] Native bridge uses official Health Connect SDK 1.1.0, a system permission contract, and daily aggregated step count. Requests only read steps; no hydration permissions or cloud health-data retention.
-- [ ] Signed build CI verified.
+- [x] Signed build CI verified: [run #50929633836](https://github.com/romadrugov/todolnik/actions/runs/50929633836), all 104 tests passed, Gradle release succeeded, permanent signing certificate matched, production package versionCode 6005 verified, [0.6.1 build 28.1](https://github.com/romadrugov/todolnik/releases/tag/v0.6.1-build.28.1) published. Physical-device Health Connect permission/steps test remains pending.
 - [ ] Owner device: connect, deny, grant, compare step count, revoke/disconnect, return from Android Settings.
 - [ ] Next: link automatic step habits and export hydration with explicit permissions and idempotent record IDs. Review privacy/data safety and Health Apps declaration before public Play distribution.
 - Android minSdk raised to 26 for the SDK; Health Connect functionality starts on Android 9. Native sources are tracked under native/android/health-connect and patched into the generated shell by scripts/patch-android-health-connect.mjs.
+
+- Web 0.5.3 published and verified by [web deploy #50929629541](https://github.com/romadrugov/todolnik/actions/runs/50929629541). Next action: owner installs APK, connects and compares step total; no cloud health data sync or hydration export yet.
