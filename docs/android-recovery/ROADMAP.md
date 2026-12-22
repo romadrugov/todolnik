@@ -214,3 +214,6 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Required before cross-device verification: apply `supabase/migrations/20261222000000_home_preferences.sql` in Todolnik production Supabase (connector does not expose that project); owner to confirm. Verify web-to-Android and Android-to-web reorder, habit display, and offline reconnect. No new signed APK triggered until migration/owner confirmation.
 
 - Local verification: 199 tests in 28 files passed; Capacitor-aware Vite bundle built successfully. No physical-device or production database test yet.
+
+### Android 0.6.8 — dashboard preference sync
+- Owner confirmed applying the additive Supabase migration. Prepare signed production APK, versionName 0.6.8/code 6010. Actual cross-device synchronization remains pending testing on owner devices; no Google Play publication.
