@@ -1,3 +1,4 @@
+import InitialDataState from '../components/InitialDataState';
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { useStore } from '../context/AppContext';
 import { type Task, type List, type SubTask, type DateFilter } from '../types';
@@ -35,7 +36,7 @@ interface TasksScreenProps {
 }
 
 const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, navigateTo, onEditList }) => {
-    const { lists, tasks, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
+    const { lists, tasks, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
     // CRITICAL DEBUG: Log whenever tasks or lists change
     useEffect(() => {
@@ -453,7 +454,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         return sorted;
     }, [listsWithTasks]);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (draggedListId) return;
         
         // If we have an expected order from a recent drag, check if sortedLists matches it
@@ -1575,7 +1576,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     onTouchEndCapture={handlePinchEndCapture}
                     onTouchCancelCapture={handlePinchEndCapture}
                 >
-                    {lists.length === 0 ? (
+                    {localSortedLists.length === 0 && initialDataStatus !== 'ready' ? (
+                        <InitialDataState status={initialDataStatus} />
+                    ) : lists.length === 0 ? (
                         // Empty state: No lists at all
                         <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
                             <div className="relative mb-6">

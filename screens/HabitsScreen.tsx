@@ -1,6 +1,8 @@
+import InitialDataState from '../components/InitialDataState';
+import { useStore } from '../context/AppContext';
 import { isAutomaticHealthHabit } from '../utils/healthHabits';
 import type { HabitCompletionAction } from '../utils/habitProgress';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { View, Habit, HabitView } from '../types';
 import HabitItem from '../components/HabitItem';
@@ -35,6 +37,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     currentDate: propCurrentDate,
     setCurrentDate: propSetCurrentDate,
 }) => {
+    const { initialDataStatus } = useStore();
     // Habit view tabs: Today, Weekly, Overall (must be declared before currentDate calculation)
     const [habitView, setHabitView] = useState<HabitView>(() => {
         const saved = localStorage.getItem('habitsView');
@@ -499,7 +502,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     }, [habits]);
     
     // Update localSortedHabits when habits change (but not during drag)
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!draggedHabitId) {
             setLocalSortedHabits(sortedHabits);
         }
@@ -877,7 +880,9 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 onTouchStartCapture={handlePinchStartCapture}
                 onTouchMoveCapture={handlePinchMoveCapture}
             >
-                {sortedHabits.length === 0 ? (
+                {sortedHabits.length === 0 && initialDataStatus !== 'ready' ? (
+                    <InitialDataState status={initialDataStatus} />
+                ) : sortedHabits.length === 0 ? (
                     // Empty state
                     <div className="flex flex-col items-center justify-center h-full px-6">
                         <div className="text-center space-y-4">

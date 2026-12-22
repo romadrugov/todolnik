@@ -1,3 +1,4 @@
+import InitialDataState from '../components/InitialDataState';
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../context/AppContext';
@@ -430,6 +431,7 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
     const {
         lists,
         tasks,
+        initialDataStatus,
         addList,
         updateList,
         deleteList,
@@ -605,7 +607,9 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
             </header>
             <div className="px-4 pt-4">
                 <div className="space-y-3 pb-24">
-                    {sortedLists.length === 0 ? (
+                    {sortedLists.length === 0 && initialDataStatus !== 'ready' ? (
+                        <InitialDataState status={initialDataStatus} />
+                    ) : sortedLists.length === 0 ? (
                         // Empty state: No lists at all
                         <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
                             <div className="relative mb-6">

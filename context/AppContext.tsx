@@ -72,6 +72,7 @@ interface StoreContextType {
     habits: Habit[];
     defaultListId: string | null;
     isFetching: boolean;
+    initialDataStatus: import('./hooks/useAuth').InitialDataStatus;
     isMutating: boolean;
     isLoggingOut: boolean;
     syncStatus: 'synced' | 'syncing' | 'offline' | 'error';
@@ -243,7 +244,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     });
 
     // Use auth hook
-    const { user, isFetching, isLoggingOut, signInWithGoogle, logout, setUser } = useAuth({
+    const { user, isFetching, initialDataStatus, hasDataSnapshot, isLoggingOut, signInWithGoogle, logout, setUser } = useAuth({
       setTasks,
       setLists,
       setHabits: setHabitsFromServer,
@@ -374,7 +375,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         setLists(listsFiltered);
         setTasks(tasksFiltered);
         setHabitsFromServer(result.habits);
-        if (uid) saveToCache(uid, listsFiltered, tasksFiltered, uiState);
+        if (uid) saveToCache(uid, listsFiltered, tasksFiltered, uiState, result.habits);
     }, [loadUserData, uiState, setHabitsFromServer]);
 
     // Use lists hook (with collaboration permissions)
@@ -435,10 +436,10 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
 
     // Сохраняем кэш при каждом изменении данных (только для авторизованного пользователя)
     useEffect(() => {
-        if (user && (lists.length > 0 || tasks.length > 0) && hasSession()) {
-            saveToCache(user.id, lists, tasks, uiState);
+        if (user && hasDataSnapshot && hasSession() && sessionRef.current?.user?.id === user.id) {
+            saveToCache(user.id, lists, tasks, uiState, habits);
         }
-    }, [user, lists, tasks, uiState, hasSession]);
+    }, [user, lists, tasks, habits, uiState, hasDataSnapshot]);
 
 
 
@@ -1258,6 +1259,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         habits,
         defaultListId,
         isFetching,
+        initialDataStatus,
         isMutating,
         isLoggingOut,
         syncStatus,

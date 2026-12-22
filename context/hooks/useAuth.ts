@@ -83,17 +83,21 @@ interface UseAuthParams {
   /** Whether the device is currently online */
   isOnline: boolean;
   /** Function to save data to cache */
-  saveToCache: (userId: string, lists: List[], tasks: Task[], uiState: UiState) => void;
+  saveToCache: (userId: string, lists: List[], tasks: Task[], uiState: UiState, habits?: Habit[]) => void;
 }
 
 /**
  * Return type for useAuth hook
  */
+export type InitialDataStatus = 'loading' | 'ready' | 'error';
+
 interface UseAuthReturn {
   /** Current user */
   user: User | null;
   /** Whether data is being fetched */
   isFetching: boolean;
+  initialDataStatus: InitialDataStatus;
+  hasDataSnapshot: boolean;
   /** Whether logout is in progress */
   isLoggingOut: boolean;
   /** Sign in with Google */
@@ -135,6 +139,7 @@ export const useAuth = ({
 }: UseAuthParams): UseAuthReturn => {
   const [user, setUser] = useState<User | null>(null);
   const [isFetching, setIsFetching] = useState(true);
+  const [dataState, setDataState] = useState<{ userId: string; status: InitialDataStatus; hasSnapshot: boolean } | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const isLoggingOutRef = useRef(false);
 
@@ -152,6 +157,8 @@ export const useAuth = ({
     sessionRef.current = null;
     setTasks([]);
     setLists([]);
+    setHabits([]);
+    setDataState(null);
     setUiState(defaultUiState);
     setDefaultListIdState(null);
     clearCache();
@@ -162,6 +169,7 @@ export const useAuth = ({
     cleanupRealtimeSubscription,
     setTasks,
     setLists,
+    setHabits,
     setUiState,
     setDefaultListIdState,
     userRef,
@@ -178,12 +186,18 @@ export const useAuth = ({
   useEffect(() => {
     let mounted = true;
 
-    const loadData = async (userId: string) => {
-      // Prevent multiple simultaneous calls
-      if (isLoadingDataRef.current) {
-        return { lists: [], tasks: [], habits: [], uiState: defaultUiState, defaultListId: null };
-      }
+    type LoadedData = { lists: List[]; tasks: Task[]; habits: Habit[]; uiState: UiState; defaultListId: string | null };
+    let activeLoad: { userId: string; promise: Promise<LoadedData> } | null = null;
 
+    const restoreCachedHabits = (cached: NonNullable<ReturnType<typeof loadFromCache>>) => {
+      if (mounted && cached.userId === userRef.current?.id && cached.habits !== undefined) {
+        setHabits(cached.habits);
+        setDataState(previous => previous?.userId === cached.userId && previous.status === 'ready'
+          ? previous : { userId: cached.userId, status: 'loading', hasSnapshot: true });
+      }
+    };
+
+    const performLoad = async (userId: string): Promise<LoadedData> => {
       isLoadingDataRef.current = true;
 
       try {
@@ -204,10 +218,13 @@ export const useAuth = ({
         }
 
         // Load data immediately without waiting for carryOverTasks
-        const [userData, loadedUiStateData] = await Promise.all([
-          loadUserData(userId),
-          loadUiStateForUser(userId)
-        ]) as [{ lists: List[]; tasks: Task[]; habits: Habit[] }, { uiState: UiState; defaultListId: string | null }];
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        const [userData, loadedUiStateData] = await Promise.race([
+          Promise.all([loadUserData(userId), loadUiStateForUser(userId)]),
+          new Promise<never>((_, reject) => {
+            timeout = setTimeout(() => reject(new Error('Initial data loading timed out')), 45000);
+          }),
+        ]).finally(() => clearTimeout(timeout)) as [{ lists: List[]; tasks: Task[]; habits: Habit[] }, { uiState: UiState; defaultListId: string | null }];
         const { lists: loadedLists, tasks: loadedTasks, habits: loadedHabits } = userData;
         const { uiState: loadedUiState, defaultListId: loadedDefaultListId } = loadedUiStateData;
 
@@ -215,18 +232,33 @@ export const useAuth = ({
         const lists = loadedLists.filter((l) => !leftIds.has(l.id));
         const tasks = loadedTasks.filter((t) => !t.listId || !leftIds.has(t.listId));
 
-        setTasks(tasks);
-        setLists(lists);
-        setHabits(loadedHabits);
-
-        if (lists.length > 0 || tasks.length > 0 || loadedHabits.length > 0) {
-          saveToCache(userId, lists, tasks, loadedUiState);
+        if (mounted && userRef.current?.id === userId) {
+          setTasks(tasks);
+          setLists(lists);
+          setHabits(loadedHabits);
+          saveToCache(userId, lists, tasks, loadedUiState, loadedHabits);
+          setDataState({ userId, status: 'ready', hasSnapshot: true });
         }
 
         return { lists, tasks, habits: loadedHabits, uiState: loadedUiState, defaultListId: loadedDefaultListId };
+      } catch (error) {
+        if (mounted && userRef.current?.id === userId) {
+          setDataState(previous => previous?.userId === userId && previous.hasSnapshot
+            ? { ...previous, status: 'ready' } : { userId, status: 'error', hasSnapshot: false });
+        }
+        throw error;
       } finally {
         isLoadingDataRef.current = false;
       }
+    };
+
+    const loadData = (userId: string): Promise<LoadedData> => {
+      if (activeLoad?.userId === userId) return activeLoad.promise;
+      const promise = performLoad(userId).finally(() => {
+        if (activeLoad?.promise === promise) activeLoad = null;
+      });
+      activeLoad = { userId, promise };
+      return promise;
     };
 
     const initialize = async () => {
@@ -493,6 +525,7 @@ export const useAuth = ({
         if (freshCached && mounted) {
           setLists(freshCached.lists);
           setTasks(freshCached.tasks);
+          restoreCachedHabits(freshCached);
           setUiState(freshCached.uiState || defaultUiState);
           updateAllTaskReminders(freshCached.tasks, freshCached.lists).catch(err => {
             logger.error('Error updating task reminders', err, 'useAuth');
@@ -502,12 +535,13 @@ export const useAuth = ({
         } else if (cached && !cached.isFresh) {
           setLists(cached.lists);
           setTasks(cached.tasks);
+          restoreCachedHabits(cached);
           setUiState(cached.uiState || defaultUiState);
           updateAllTaskReminders(cached.tasks, cached.lists).catch(err => {
             logger.error('Error updating task reminders', err, 'useAuth');
           });
           dataLoadedRef.current = true;
-          setIsFetching(true);
+          setIsFetching(false);
         } else {
           setIsFetching(true);
         }
@@ -532,9 +566,6 @@ export const useAuth = ({
         } catch (error) {
           logger.error('OAuth callback: loadData failed', error, 'useAuth');
           if (mounted && cached) {
-            setLists(cached.lists);
-            setTasks(cached.tasks);
-            setUiState(cached.uiState || defaultUiState);
             dataLoadedRef.current = true;
             setIsFetching(false);
             setupRealtimeSubscription(foundSession.user.id);
@@ -673,6 +704,7 @@ export const useAuth = ({
       if (freshCached && mounted) {
         setLists(freshCached.lists);
         setTasks(freshCached.tasks);
+        restoreCachedHabits(freshCached);
         setUiState(freshCached.uiState || defaultUiState);
         // Update notification reminders after loading from cache
         updateAllTaskReminders(freshCached.tasks).catch(err => {
@@ -684,13 +716,14 @@ export const useAuth = ({
         // Кэш устарел - показываем его как fallback, но обновим свежими данными
         setLists(cached.lists);
         setTasks(cached.tasks);
+        restoreCachedHabits(cached);
         setUiState(cached.uiState || defaultUiState);
         // Update notification reminders after loading from cache
         updateAllTaskReminders(cached.tasks).catch(err => {
           logger.error('Error updating task reminders', err, 'useAuth');
         });
         dataLoadedRef.current = true;
-        setIsFetching(true); // Показываем индикатор загрузки, но данные уже видны
+        setIsFetching(false); // Cached tasks can be shown while server data refreshes
       } else {
         // Нет кэша - показываем индикатор загрузки
         setIsFetching(true);
@@ -729,9 +762,7 @@ export const useAuth = ({
         if (mounted) {
           // Если загрузка не удалась, используем кэш как fallback (даже устаревший)
           if (cached) {
-            setLists(cached.lists);
-            setTasks(cached.tasks);
-            setUiState(cached.uiState || defaultUiState);
+            // The snapshot is already displayed; do not roll back local edits.
             // Update notification reminders after loading from cache
             updateAllTaskReminders(cached.tasks).catch(err => {
               logger.error('Error updating task reminders', err, 'useAuth');
@@ -943,6 +974,7 @@ export const useAuth = ({
                 if (freshCached && mounted) {
                   setLists(freshCached.lists);
                   setTasks(freshCached.tasks);
+                  restoreCachedHabits(freshCached);
                   setUiState(freshCached.uiState || defaultUiState);
                   updateAllTaskReminders(freshCached.tasks).catch(err => {
                     logger.error('Error updating task reminders', err, 'useAuth');
@@ -952,12 +984,13 @@ export const useAuth = ({
                 } else if (cached && !cached.isFresh) {
                   setLists(cached.lists);
                   setTasks(cached.tasks);
+                  restoreCachedHabits(cached);
                   setUiState(cached.uiState || defaultUiState);
                   updateAllTaskReminders(cached.tasks).catch(err => {
                     logger.error('Error updating task reminders', err, 'useAuth');
                   });
                   dataLoadedRef.current = true;
-                  setIsFetching(true);
+                  setIsFetching(false);
                 } else if (!dataLoadedRef.current) {
                   setIsFetching(true);
                 }
@@ -984,9 +1017,6 @@ export const useAuth = ({
                 } catch (error) {
                   logger.error('INITIAL_SESSION: loadData failed', error, 'useAuth');
                   if (mounted && cached) {
-                    setLists(cached.lists);
-                    setTasks(cached.tasks);
-                    setUiState(cached.uiState || defaultUiState);
                     dataLoadedRef.current = true;
                     setIsFetching(false);
                     setupRealtimeSubscription(newSession.user.id);
@@ -1034,6 +1064,7 @@ export const useAuth = ({
             }
             setLists(cached.lists);
             setTasks(cached.tasks);
+            restoreCachedHabits(cached);
             setUiState(cached.uiState || defaultUiState);
             updateAllTaskReminders(cached.tasks, cached.lists).catch(err => {
               logger.error('Error updating task reminders', err, 'useAuth');
@@ -1043,6 +1074,11 @@ export const useAuth = ({
           } else if (!dataLoadedRef.current) {
             setIsFetching(true);
           }
+
+          // On normal launch initialize() loads once getSession has resolved.
+          // Return from the auth event first: awaiting database calls here can hold
+          // the auth lock that those same requests need.
+          if (!isOAuthCallback) return;
 
           // Only load data if not already loading
           if (!isLoadingDataRef.current) {
@@ -1069,9 +1105,6 @@ export const useAuth = ({
             } catch (error) {
               logger.error('INITIAL_SESSION: loadData failed', error, 'useAuth');
               if (mounted && cached) {
-                setLists(cached.lists);
-                setTasks(cached.tasks);
-                setUiState(cached.uiState || defaultUiState);
                 dataLoadedRef.current = true;
                 setIsFetching(false);
                 setupRealtimeSubscription(session.user.id);
@@ -1158,6 +1191,7 @@ export const useAuth = ({
           }
           setLists(cached.lists);
           setTasks(cached.tasks);
+          restoreCachedHabits(cached);
           // Update notification reminders after loading from cache
           updateAllTaskReminders(cached.tasks, cached.lists).catch(err => {
             logger.error('Error updating task reminders', err, 'useAuth');
@@ -1221,6 +1255,7 @@ export const useAuth = ({
   }, [
     setTasks,
     setLists,
+    setHabits,
     setUiState,
     setDefaultListIdState,
     userRef,
@@ -1315,6 +1350,8 @@ export const useAuth = ({
   return {
     user,
     isFetching,
+    initialDataStatus: dataState?.userId === user?.id ? dataState?.status ?? 'loading' : 'loading',
+    hasDataSnapshot: !!user && dataState?.userId === user.id && dataState.hasSnapshot,
     isLoggingOut,
     signInWithGoogle,
     logout,

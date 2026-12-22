@@ -1076,9 +1076,9 @@ function App() {
         }
     }, [authGateState, navigateTo]);
 
-    // Show splash screen while fetching initial data (regardless of user state)
-    // This ensures the loading screen disappears only after setupData completes
-    if (isFetching) {
+    // Keep the splash for authentication, but let main tabs show cached content
+    // or their own loading state immediately after the session is known.
+    if (isFetching && (!user || !['tasks', 'habits', 'lists'].includes(view))) {
         logger.debug('Showing SplashScreen', { isFetching, hasUser: !!user }, 'App');
         return (
             <div className="app-height w-screen overflow-hidden font-sans antialiased relative">
