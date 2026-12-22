@@ -1,5 +1,5 @@
 import { isAutomaticHealthHabit } from '../utils/healthHabits';
-import { Activity } from 'lucide-react';
+import { Activity, Check } from 'lucide-react';
 import type { HabitCompletionAction } from '../utils/habitProgress';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,6 +10,8 @@ import TimeGoalModal from './TimeGoalModal';
 import RepeatChallengeModal from './RepeatChallengeModal';
 import ExtendChallengeModal from './ExtendChallengeModal';
 import ConfettiRain from './ConfettiRain';
+import { HabitDisplayMenuItem } from './HabitDisplayMenu';
+import { isHabitCompletedForDate } from '../utils/dailyHabitProgress';
 
 interface HabitItemProps {
   habit: Habit;
@@ -23,6 +25,8 @@ interface HabitItemProps {
   isExpanded?: boolean;
   onToggleExpanded?: () => void;
   habitView?: HabitView;
+  onDisplay?: () => void;
+  showCompletionMark?: boolean;
 }
 
 const HabitItem: React.FC<HabitItemProps> = ({
@@ -37,6 +41,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
   isExpanded = true,
   onToggleExpanded,
   habitView,
+  onDisplay,
+  showCompletionMark = false,
 }) => {
   const [isButtonPressed, setIsButtonPressed] = useState(false);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
@@ -153,7 +159,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
       const todayDate = new Date(`${today}T12:00:00.000Z`);
       
       let consecutiveCompleted = 0;
-      let lastFailureDate: Date | null = null;
       
       // Go through all days from startDate to yesterday to find last failure
       const checkDate = new Date(startDate);
@@ -174,7 +179,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
         }
         
         if (wasFailure) {
-          lastFailureDate = new Date(checkDate);
           consecutiveCompleted = 0;
         } else if (checkDateStr >= habit.startDate) {
           // Count completed days after last failure
@@ -195,7 +199,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
       } else if (habit.type === 'avoid') {
         // Avoid: slipped today = real failure, reset and show "No worries!"
         consecutiveCompleted = 0;
-        lastFailureDate = todayDate;
       }
       // Do: today not completed is NOT a failure (day not over) — keep streak, show 6/7
       
@@ -206,7 +209,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
           (consecutiveCompleted / habit.challengeDays) * 100,
           100
         ),
-        hasResetMessage: lastFailureDate !== null && consecutiveCompleted === 0,
+        hasResetMessage: habit.type === 'avoid' && completedOn.includes(today) && consecutiveCompleted === 0,
       };
     } else {
       // No reset: count completed days within challenge period (>= startDate, <= today)
@@ -511,8 +514,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
         if (menuButtonRef.current) {
           const rect = menuButtonRef.current.getBoundingClientRect();
           setMenuPosition({
-            top: rect.bottom + 4,
-            left: rect.right - 160
+            top: onDisplay ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
+            left: Math.max(8, rect.right - 160)
           });
         }
       };
@@ -565,7 +568,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
             >
               {habit.type === 'do' ? 'Do' : 'Avoid'}
             </span>
-            {habit.healthConnect && <Activity className={`w-4 h-4 ${habit.textColor}`} aria-label="Health Connect" />}
+            {showCompletionMark && isHabitCompletedForDate(habit, currentDate, today) && <Check size={20} className="shrink-0 text-green-600 dark:text-green-400" aria-label="habit completed"/>}
             {streak > 0 ? (
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
@@ -593,8 +596,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
                   if (menuButtonRef.current) {
                     const rect = menuButtonRef.current.getBoundingClientRect();
                     setMenuPosition({
-                      top: rect.bottom + 4,
-                      left: rect.right - 160
+                      top: onDisplay ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
+                      left: Math.max(8, rect.right - 160)
                     });
                   }
                   setIsMenuOpen(prev => !prev);
@@ -615,7 +618,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     backdropFilter: 'blur(8px)',
                     zIndex: 9999,
                     top: `${menuPosition.top}px`,
-                    left: `${menuPosition.left}px`
+                    left: `${menuPosition.left}px`,
+                    maxHeight: onDisplay ? "calc(100dvh - 16px)" : undefined, overflowY: onDisplay ? "auto" : undefined
                   }}
                   ref={menuRef}
                 >
@@ -647,6 +651,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         <span>edit</span>
                       </button>
                     )}
+                    {onDisplay && <HabitDisplayMenuItem onOpen={() => { setIsMenuOpen(false); setMenuPosition(null); onDisplay(); }}/> }
                     {onDelete && (
                       <button
                         onClick={handleDeleteClick}
@@ -721,7 +726,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                 <span className="text-body-small">
                   {challengeCompletedStats.successfulDays} successful · {challengeCompletedStats.unsuccessfulDays} missed
                 </span>
-                {!isAutomaticHealthHabit(habit) && habit.type === 'do' && habitView === 'Today' && (onToggle || (habit.approach === 'goal' && onUpdateGoalProgress)) && (
+                {!isAutomaticHealthHabit(habit) && habit.type === 'do' && habitView === 'Today' && currentDate === today && (onToggle || (habit.approach === 'goal' && onUpdateGoalProgress)) && (
                   <button
                     type="button"
                     onClick={handleUndoTodayCompletion}
@@ -798,7 +803,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
           /* In-progress challenge */
           <div className="mb-3">
             <div className={`flex items-center ${habitView === 'Today' ? 'justify-start' : 'justify-between'} mb-1`}>
-              {challengeProgress.hasResetMessage && habitView === 'Today' ? (
+              {challengeProgress.hasResetMessage && habitView === 'Today' && currentDate === today ? (
                 <span className={`text-body-small font-medium ${habit.textColor} opacity-80`}>
                   no worries! try again tomorrow 🤘
                 </span>
@@ -828,7 +833,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         ) : null}
 
         {/* Actions (hide when challenge completed) */}
-        {!isChallengeCompleted && (
+        {!isChallengeCompleted && currentDate <= today && (
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-black/10 dark:border-white/10">
           {/* Goal-based habits (for both 'do' and 'avoid' types) */}
           {isAutomaticHealthHabit(habit) ? (

@@ -361,7 +361,11 @@ export const useRealtime = ({
             if (row?.user_id === currentUserId) {
               if (row.status === 'accepted') {
                 if (row.list_id) removeLeftListId(currentUserId, row.list_id);
-                const fresh = await loadUserData(currentUserId);
+                const fresh = await loadUserData(currentUserId).catch(error => {
+                  logger.error('Realtime list refresh failed', error, 'useRealtime');
+                  return null;
+                });
+                if (!fresh) return;
                 const leftIds = new Set(getLeftListIds(currentUserId));
                 setLists(fresh.lists.filter((l) => !leftIds.has(l.id)));
                 setTasks(fresh.tasks.filter((t) => !t.listId || !leftIds.has(t.listId)));

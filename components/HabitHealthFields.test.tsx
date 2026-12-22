@@ -8,10 +8,10 @@ let host: HTMLDivElement;
 let root: Root;
 const query = (selector: string) => host.querySelector<HTMLButtonElement>(selector)!;
 async function click(button: HTMLButtonElement) { await act(async () => { button.click(); }); }
-function Harness({ initial = '' }: { initial?: HealthHabitMetric | '' }) {
+function Harness({ initial = '', allowedMetrics = ['water', 'steps', 'distance'] }: { initial?: HealthHabitMetric | ''; allowedMetrics?: HealthHabitMetric[] }) {
   const [metric, setMetric] = useState<HealthHabitMetric | ''>(initial);
   const [volume, setVolume] = useState('250');
-  return <HabitHealthFields metric={metric} onMetricChange={setMetric} volumeMl={volume} onVolumeChange={setVolume}/>;
+  return <HabitHealthFields metric={metric} allowedMetrics={allowedMetrics} onMetricChange={setMetric} volumeMl={volume} onVolumeChange={setVolume}/>;
 }
 describe('habit health picker', () => {
   beforeEach(() => {
@@ -29,10 +29,16 @@ describe('habit health picker', () => {
     await click(query('[role="group"] button'));
     expect(query('[role="switch"]').getAttribute('aria-checked')).toBe('true');
     expect(host.querySelector<HTMLInputElement>('#water-volume')?.value).toBe('250');
+    expect(host.querySelector('#water-volume')?.classList.contains('text-center')).toBe(true);
     expect(host.querySelector('[role="group"]')).toBeNull();
     await click(query('[role="switch"]'));
     expect(host.querySelector('#water-volume')).toBeNull();
     expect(query('[role="switch"]').getAttribute('aria-checked')).toBe('false');
+  });
+  it('offers only hydration to a check habit', async () => {
+    await act(async () => root.render(<Harness allowedMetrics={['water']}/>));
+    await click(query('[role="switch"]'));
+    expect(host.querySelector('[role="group"]')?.textContent).toBe('hydration');
   });
   it('retains the existing selected metric and dismisses options on Escape', async () => {
     await act(async () => root.render(<Harness initial="steps"/>));

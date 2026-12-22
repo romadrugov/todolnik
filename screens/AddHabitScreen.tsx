@@ -3,6 +3,8 @@ import Calendar from '../components/Calendar';
 import { healthConnect, metricAllowed } from '../utils/healthConnect';
 import { getToday } from '../utils/dateUtils';
 import HabitHealthFields from '../components/HabitHealthFields';
+import QuantityTargetInput from '../components/QuantityTargetInput';
+import { healthMetricsForHabit } from '../utils/healthHabits';
 import FormSwitch from '../components/FormSwitch';
 import type { HabitType, HabitApproach, HabitGoalType, HealthHabitMetric } from '../types';
 import { listColorOptions } from '../utils/listColors';
@@ -26,19 +28,20 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
   const [goalType, setGoalType] = useState<HabitGoalType>('quantity');
   const [goalTarget, setGoalTarget] = useState(1);
   const [goalUnit, setGoalUnit] = useState('');
-  const [healthMetric, setHealthMetric] = useState<HealthHabitMetric | ''>('');
+  const [selectedHealthMetric, setHealthMetric] = useState<HealthHabitMetric | ''>('');
+  const allowedMetrics = healthMetricsForHabit(habitType, approach, goalType);
+  const healthMetric = selectedHealthMetric && allowedMetrics.includes(selectedHealthMetric) ? selectedHealthMetric : '';
+  const quantityMax = 999999;
   const [volumeMl, setVolumeMl] = useState('250');
   const [saveError, setSaveError] = useState('');
   const automatic = healthMetric === 'steps' || healthMetric === 'distance';
   const selectMetric = (metric: HealthHabitMetric | '') => {
+    if (metric && !allowedMetrics.includes(metric)) return;
     setHealthMetric(metric);
     if (metric === 'steps' || metric === 'distance') {
       setHabitType('do'); setApproach('goal'); setGoalType('quantity');
       setGoalUnit(metric === 'steps' ? 'steps' : 'km');
       if (healthMetric !== metric) setGoalTarget(metric === 'steps' ? 10000 : 5);
-    } else if (metric === 'water') {
-      setHabitType('do');
-      if (approach === 'goal' && goalType === 'time') { setApproach('yes_no'); setDailyCount(1); }
     }
   };
 
@@ -84,7 +87,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
       setGoalType(habitToEdit.goalType || 'quantity');
       setGoalTarget(habitToEdit.goalTarget || 1);
       setGoalUnit(habitToEdit.goalUnit || '');
-      setHealthMetric(habitToEdit.healthConnect?.metric || '');
+      const existingMetric = habitToEdit.healthConnect?.metric;
+      setHealthMetric(existingMetric && healthMetricsForHabit(habitToEdit.type || 'do', habitToEdit.approach || 'yes_no', habitToEdit.goalType || 'quantity').includes(existingMetric) ? existingMetric : '');
       setVolumeMl(String(habitToEdit.healthConnect?.volumeMl ?? 250));
       setChallengeMode(habitToEdit.challengeMode || false);
       setChallengeDays(habitToEdit.challengeDays || 30);
@@ -274,19 +278,6 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
     }
   };
 
-  const handleDecreaseGoalTarget = () => {
-    if (goalTarget > 1) {
-      setGoalTarget(goalTarget - 1);
-    }
-  };
-
-  const handleIncreaseGoalTarget = () => {
-    if (goalTarget < (healthMetric === 'steps' ? 100000 : 10000)) {
-      setGoalTarget(goalTarget + 1);
-    }
-  };
-
-
   const handleSave = async () => {
     if (!title.trim()) {
       // Highlight title field or show error
@@ -297,7 +288,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
     if (healthMetric === 'water' && (!Number.isFinite(Number(volumeMl)) || Number(volumeMl) < 1 || Number(volumeMl) > 5000)) {
       setSaveError('Enter a valid volume per unit (1–5000 ml).'); return;
     }
-    if (automatic && (!Number.isFinite(goalTarget) || goalTarget <= 0)) { setSaveError('Enter a valid daily goal.'); return; }
+    if (approach === 'goal' && goalType === 'quantity' && (!Number.isSafeInteger(goalTarget) || goalTarget < 1 || goalTarget > quantityMax)) {
+      setSaveError(`Enter a quantity from 1 to ${quantityMax.toLocaleString()}.`); return;
+    }
     setIsSaving(true);
 
     try {
@@ -550,7 +543,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                 type="button"
                 onClick={() => {
                   setApproach('yes_no');
-                  if (automatic) setHealthMetric('');
+                  if (selectedHealthMetric === 'steps' || selectedHealthMetric === 'distance') setHealthMetric('');
                 }}
                 className={`flex-1 min-w-0 px-2 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   approach === 'yes_no'
@@ -592,8 +585,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
             </div>
           </div>
 
-          {habitType === 'do' && (
-            <HabitHealthFields metric={healthMetric} onMetricChange={selectMetric}
+          {allowedMetrics.length > 0 && (
+            <HabitHealthFields metric={healthMetric} allowedMetrics={allowedMetrics} onMetricChange={selectMetric}
               volumeMl={volumeMl} onVolumeChange={setVolumeMl} />
           )}
           {saveError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveError}</p>}
@@ -675,54 +668,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
               >
                 <path d="M440-120v-240h80v80h320v80H520v80h-80Zm-320-80v-80h240v80H120Zm160-160v-80H120v-80h160v-80h80v240h-80Zm160-80v-80h400v80H440Zm160-160v-240h80v80h160v80H680v80h-80Zm-480-80v-80h400v80H120Z"/>
               </svg>
-              <div className="flex-1 flex items-center space-x-3">
-                <button
-                  type="button"
-                  onClick={handleDecreaseGoalTarget}
-                  disabled={goalTarget <= 1}
-                  className="w-10 h-10 rounded-full bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark transition-colors"
-                  style={{ WebkitTapHighlightColor: 'transparent' }}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
-                  </svg>
-                </button>
-                <input
-                  type="number"
-                  min="1"
-                  max={healthMetric === 'steps' ? 100000 : 10000}
-                  value={goalTarget}
-                  onChange={(e) => {
-                    const value = parseInt(e.target.value, 10);
-                    if (!isNaN(value) && value >= 1 && value <= (healthMetric === 'steps' ? 100000 : 10000)) {
-                      setGoalTarget(value);
-                    } else if (e.target.value === '') {
-                      // Allow empty input temporarily
-                      setGoalTarget(1);
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const value = parseInt(e.target.value, 10);
-                    if (isNaN(value) || value < 1) {
-                      setGoalTarget(1);
-                    } else if (value > (healthMetric === 'steps' ? 100000 : 10000)) {
-                      setGoalTarget(healthMetric === 'steps' ? 100000 : 10000);
-                    }
-                  }}
-                  className="text-headline-small font-medium text-on-surface-light dark:text-on-surface-dark text-center bg-transparent focus:outline-none focus:ring-2 focus:ring-primary-light dark:focus:ring-primary-dark rounded-lg px-1 py-1 w-28 min-w-0 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleIncreaseGoalTarget}
-                  disabled={goalTarget >= (healthMetric === 'steps' ? 100000 : 10000)}
-                  className="w-10 h-10 rounded-full bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark transition-colors"
-                  style={{ WebkitTapHighlightColor: 'transparent' }}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
-                  </svg>
-                </button>
-              </div>
+              <QuantityTargetInput value={goalTarget} max={quantityMax} onChange={setGoalTarget} />
             </div>
           )}
 

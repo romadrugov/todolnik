@@ -1,0 +1,136 @@
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import HabitsScreen from './HabitsScreen';
+import CreateItemMenu from '../components/CreateItemMenu';
+import MixedHomeList from '../components/MixedHomeList';
+import { getToday, getYesterday } from '../utils/dateUtils';
+import { readHabitDisplays, saveHabitDisplays, setUnifiedHomeEnabled, unifiedHomeEnabled } from '../utils/unifiedHome';
+import type { Habit } from '../types';
+vi.mock('../context/AppContext', () => ({ useStore: () => ({ user: { id: 'test' }, initialDataStatus: 'ready' }) }));
+const habits: Habit[] = ['daily','weekly','overall'].map((id, position) => ({
+  id, title: id + ' habit', type: 'do', startDate: '2025-01-01', completedOn: [],
+  approach: 'yes_no', dailyCount: 1, color: 'bg-purple-100', textColor: 'text-purple-800', challengeMode: false, position
+}));
+let host: HTMLDivElement, root: Root;
+const card = (id: string) => host.querySelector<HTMLElement>('[data-habit-id="' + id + '"]')!;
+describe('unified home', () => {
+  beforeEach(() => {
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.clear();
+    host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+    saveHabitDisplays('test', { weekly: { view: 'Weekly', weeks: 2 }, overall: { view: 'Overall', weeks: 1 } });
+  });
+  afterEach(() => { act(() => root.unmount()); host.remove(); localStorage.clear(); });
+  it('renders mixed habit views and edits a past day without changing the legacy preference', async () => {
+    localStorage.setItem('habitsView','Overall');
+    const toggle = vi.fn();
+    await act(async () => root.render(<HabitsScreen embedded habits={habits} currentDate="2026-01-02" onToggleHabit={toggle}/>));
+    expect(card('daily').textContent).toContain('daily habit');
+    expect(card('weekly').textContent).toContain('weekly habit');
+    expect(card('overall').querySelectorAll('[title]').length).toBeGreaterThan(50);
+    expect(card('weekly').querySelectorAll('button').length).toBeGreaterThan(8);
+    await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="mark as completed"]')!.click());
+    expect(toggle.mock.calls[0].slice(0,2)).toEqual(['daily','2026-01-02']);
+    await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="more actions"]')!.click());
+    const entry = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === 'display')!;
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => entry.click());
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const choice = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === 'weekly')!;
+    await act(async () => choice.click());
+    expect(readHabitDisplays('test').daily).toBeUndefined();
+    await act(async () => Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === 'save')!.click());
+    expect(readHabitDisplays('test').daily.view).toBe('Weekly');
+    expect(card('daily').querySelectorAll('button').length).toBeGreaterThan(7);
+    expect(localStorage.getItem('habitsView')).toBe('Overall');
+  });
+  it('interleaves list cards with habits, persists the order and keeps the edit action', async () => {
+    const ids = ['habit:daily','habit:weekly','habit:overall','list:work'];
+    const render = () => <HabitsScreen embedded habits={habits} currentDate="2026-01-02" renderMixedItems={items =>
+      <MixedHomeList items={[...items,{id:'list:work',node:<div>work tasks</div>}]} allIds={ids} userId="test"/>}/>;
+    await act(async () => root.render(render()));
+    const order = () => [...host.querySelectorAll<HTMLElement>('[data-home-id]')].map(el => el.dataset.homeId);
+    expect(order()).toEqual(ids);
+    const work = host.querySelector('[data-home-id="list:work"]')!;
+    await act(async () => work.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true})));
+    expect(order()).toEqual(['habit:daily','habit:weekly','list:work','habit:overall']);
+    await act(async () => root.render(null)); await act(async () => root.render(render()));
+    expect(order()).toEqual(['habit:daily','habit:weekly','list:work','habit:overall']);
+  });
+  it('collapses completed habits in every display mode, moves them below open lists, and restores order when undone', async () => {
+    const day = getToday();
+    const ids = ['habit:daily','habit:weekly','list:work','habit:overall'];
+    const render = (sample: Habit[], date = day, listCompleted = false) => <HabitsScreen embedded habits={sample} currentDate={date} onDeleteHabit={vi.fn()} onToggleHabit={vi.fn()} renderMixedItems={items =>
+      <MixedHomeList items={[...items,{id:'list:work',node:<div>work tasks</div>,completed:listCompleted}]} allIds={ids} userId="test"/>}/>;
+    const order = () => [...host.querySelectorAll<HTMLElement>('[data-home-id]')].map(el => el.dataset.homeId);
+    await act(async () => root.render(render(habits)));
+    expect(order()).toEqual(ids);
+    const finished = habits.map(h => h.id === 'daily' ? {...h,completedOn:[day]} : h);
+    await act(async () => root.render(render(finished)));
+    expect(order()).toEqual(['habit:weekly','list:work','habit:overall','habit:daily']);
+    expect(card('daily').querySelector('[aria-label="habit completed"]')).not.toBeNull();
+    const expand = card('daily').querySelector<HTMLButtonElement>('[aria-label="expand habit details"]')!;
+    expect(expand).not.toBeNull();
+    await act(async () => expand.click());
+    expect(card('daily').querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
+    await act(async () => root.render(render(habits)));
+    expect(order()).toEqual(ids);
+    expect(card('daily').querySelector('[aria-label="habit completed"]')).toBeNull();
+    const allDone = habits.map(h => ({...h,completedOn:[day]}));
+    await act(async () => root.render(render(allDone)));
+    expect(order()).toEqual(['list:work','habit:daily','habit:weekly','habit:overall']);
+    expect(card('weekly').querySelector('[aria-label="Expand"]')).not.toBeNull();
+    expect(card('overall').querySelector('[aria-label="Expand"]')).not.toBeNull();
+    await act(async () => root.render(render(allDone, getYesterday())));
+    expect(order()).toEqual(ids);
+    expect(card('daily').querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
+  });
+  it('puts display before delete in all three card menus', async () => {
+    await act(async () => root.render(<HabitsScreen embedded habits={habits} currentDate={getToday()} onDeleteHabit={vi.fn()}/>));
+    for(const id of ['daily','weekly','overall']){
+      const trigger = card(id).querySelector<HTMLButtonElement>('[aria-label="more actions" i]')!;
+      await act(async () => trigger.click());
+      const buttons = [...document.querySelectorAll('button')].map(b=>b.textContent?.trim().toLowerCase());
+      expect(buttons.indexOf('display')).toBeGreaterThanOrEqual(0);
+      expect(buttons.indexOf('delete')).toBeGreaterThan(buttons.indexOf('display'));
+      await act(async () => trigger.click());
+    }
+  });
+  it('shows the reset message only for an avoid habit with a slip today', async () => {
+    const challenge = {challengeMode:true, challengeDays:30, resetChallengeOnFailure:true, startDate:getYesterday()};
+    const sample: Habit[] = [
+      {...habits[0], ...challenge, approach:'goal', goalType:'time', goalTarget:30},
+      {...habits[0], ...challenge, id:'avoid', type:'avoid', completedOn:[getToday()]},
+      {...habits[0], ...challenge, id:'avoid-yesterday', type:'avoid', completedOn:[getYesterday()]}
+    ];
+    await act(async () => root.render(<HabitsScreen embedded habits={sample} currentDate={getToday()}/>));
+    expect(card('daily').textContent).not.toContain('no worries');
+    expect(card('daily').textContent).toContain('challenge:');
+    expect(card('avoid').textContent).toContain('no worries');
+    expect(card('avoid-yesterday').textContent).not.toContain('no worries');
+  });
+  it('keeps legacy global view and the saved layout independent', async () => {
+    setUnifiedHomeEnabled(false);
+    expect(unifiedHomeEnabled()).toBe(false);
+    expect(readHabitDisplays('other')).toEqual({});
+    localStorage.setItem('habitsView','Overall');
+    await act(async () => root.render(<HabitsScreen habits={habits}/>));
+    expect(card('daily').querySelectorAll('[title]').length).toBeGreaterThan(50);
+    setUnifiedHomeEnabled(true);
+    expect(unifiedHomeEnabled()).toBe(true);
+    expect(readHabitDisplays('test').weekly.weeks).toBe(2);
+  });
+  it('offers both creation choices and closes after selecting', async () => {
+    const task = vi.fn(), habit = vi.fn();
+    await act(async () => root.render(<CreateItemMenu onAddTask={task} onAddHabit={habit}/>));
+    const open = () => host.querySelector<HTMLButtonElement>('[aria-label="create task or habit"]')!.click();
+    await act(async () => open());
+    await act(async () => Array.from(host.querySelectorAll('button')).find(b => b.textContent?.trim() === 'habit')!.click());
+    expect(habit).toHaveBeenCalledOnce(); expect(task).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="group"]')).toBeNull();
+    await act(async () => open());
+    await act(async () => Array.from(host.querySelectorAll('button')).find(b => b.textContent?.trim() === 'task')!.click());
+    expect(task).toHaveBeenCalledOnce();
+  });
+});

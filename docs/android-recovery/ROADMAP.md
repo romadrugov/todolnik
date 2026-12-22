@@ -189,3 +189,11 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Next: verify release signing/package and device cold-launch with previous stale editor, normal create/edit/save/cancel, system back, background/resume, Health Connect and dark theme.
 
 - Verified signed production APK: [Android CI #51071881646](https://github.com/romadrugov/todolnik/actions/runs/51071881646), 123 tests passed, Gradle success, permanent certificate/package/name/versionCode 6007 checks passed, [release 0.6.3 build 31.1](https://github.com/romadrugov/todolnik/releases/tag/v0.6.3-build.31.1) published. [Web 0.5.7 deployment](https://github.com/romadrugov/todolnik/actions/runs/51071728820) passed live production verification. Device regression remains pending.
+
+
+### Android 0.6.4 — web 0.6.3 parity
+- Port the canonical web 0.6.3 source (`d5d4454c5a826dc5906500b51a1970e4949dc425`): cached startup, six-digit goals, mixed Today screen with reversible legacy layout, card ordering/display and completion, fractional daily progress and current-day avoidance.
+- Keep native Capacitor OAuth (PKCE callback and deferred post-login hydration), native Health Connect adapter/permissions, production package and established signing certificate. Browser-only Health Connect status is hidden; Android still shows native status. Web-only ChGK/AdSense metadata is not included.
+- Android versionName 0.6.4/versionCode 6008. Signed APK workflow requested by owner; device checks pending (install/update, cold and fresh login, mixed cards, rapid habit taps, step/distance/water synchronization).
+
+- Local validation: all 165 shared regression tests passed; Android-specific fresh native OAuth hydration added and all 5 cold-start/auth tests passed. Local Capacitor-aware Vite production bundle built successfully (native Gradle, signature and device checks remain CI/owner tasks).

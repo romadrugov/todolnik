@@ -29,9 +29,10 @@ describe('Health Connect settings', () => {
     root = createRoot(host);
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); });
-  it('does not pretend to connect a web browser', async () => {
+  it('hides the setting entirely in a web browser', async () => {
     await act(async () => { root.render(<HealthConnectSettings adapter={healthConnect} />); });
-    expect(host.textContent).toContain('available in the Android app');
+    expect(host.textContent).toBe('');
+    expect(host.childElementCount).toBe(0);
     expect(host.querySelectorAll('button')).toHaveLength(0);
   });
   it('requires explicit consent and reflects permission status and steps, then disconnects', async () => {

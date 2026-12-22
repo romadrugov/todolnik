@@ -49,11 +49,8 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
     // Check if Supabase client is available
     if (!supabase) {
       logger.error('loadUserData: Supabase client is not available!', undefined, 'useDataLoading');
-      return { lists: [], tasks: [], habits: [] };
+      throw new Error('Supabase client unavailable');
     }
-
-    // Small delay to allow Supabase to process session
-    await new Promise((resolve) => setTimeout(resolve, 500));
 
     /**
      * Execute query with retry and timeout
@@ -291,17 +288,10 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       }
     }
 
-    // Check if there's data, even if there were errors
-    const hasListsData = listsResult && listsResult.data && listsResult.data.length > 0;
-    const hasTasksData = tasksResult && tasksResult.data && tasksResult.data.length > 0;
-    const hasHabitsData = habitsResult && habitsResult.data && habitsResult.data.length > 0;
-
-    // If all requests failed with errors and no data, return empty data
-    if (listsResult && tasksResult && habitsResult && 
-        listsResult.error && tasksResult.error && habitsResult.error && 
-        !hasListsData && !hasTasksData && !hasHabitsData) {
-      logger.error('loadUserData: All requests failed with no data, returning empty', undefined, 'useDataLoading');
-      return { lists: [], tasks: [], habits: [] };
+    // A failed request is not an authoritative empty collection. Keep the last
+    // complete snapshot rather than deleting locally displayed data on a network error.
+    if (!listsResult || listsResult.error || !tasksResult || tasksResult.error || !habitsResult || habitsResult.error) {
+      throw new Error('Unable to load a complete user data snapshot');
     }
 
     const loadedLists = (listsResult?.data || []).map(mapSupabaseListToAppList);
@@ -431,12 +421,7 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
     return { lists: listsWithShared, tasks: loadedTasks, habits: habitsWithPending };
   } catch (error) {
     logger.error('loadUserData EXCEPTION', error, 'useDataLoading');
-    // If timeout or network error, return empty arrays
-    // Application will use cache if available
-    if (error instanceof Error && error.message.includes('timeout')) {
-      // Timeout error - will use cache
-    }
-    return { lists: [], tasks: [], habits: [] };
+    throw error;
   }
 };
 

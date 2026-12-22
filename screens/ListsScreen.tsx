@@ -1,3 +1,4 @@
+import InitialDataState from '../components/InitialDataState';
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../context/AppContext';
@@ -424,12 +425,14 @@ interface ListsScreenProps {
     onBack: () => void;
     /** Only render edit/collab dialogs over current view (e.g. over Tasks), no list content */
     dialogOnly?: boolean;
+    unified?: boolean;
 }
 
-const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEditListId, onConsumedEditListId, dialogOnly }) => {
+const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEditListId, onConsumedEditListId, dialogOnly, unified = false }) => {
     const {
         lists,
         tasks,
+        initialDataStatus,
         addList,
         updateList,
         deleteList,
@@ -605,7 +608,9 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
             </header>
             <div className="px-4 pt-4">
                 <div className="space-y-3 pb-24">
-                    {sortedLists.length === 0 ? (
+                    {sortedLists.length === 0 && initialDataStatus !== 'ready' ? (
+                        <InitialDataState status={initialDataStatus} />
+                    ) : sortedLists.length === 0 ? (
                         // Empty state: No lists at all
                         <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
                             <div className="relative mb-6">
@@ -763,7 +768,7 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
             {sortedLists.length > 0 && (
              <button
                 onClick={() => setIsAddDialogOpen(true)}
-                className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-10 ripple text-label-large"
+                className={`fixed ${unified ? "bottom-[max(1.5rem,env(safe-area-inset-bottom))]" : "bottom-24"} right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-10 ripple text-label-large`}
                 aria-label="create new list"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

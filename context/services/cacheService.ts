@@ -3,7 +3,7 @@
  * Provides caching functionality with version control and freshness checks
  */
 
-import type { List, Task } from '../../types';
+import type { List, Task, Habit } from '../../types';
 import { logger } from '../../utils/logger';
 
 /**
@@ -17,21 +17,15 @@ const CACHE_KEY = 'todolnik_cache';
 const LEFT_LISTS_KEY = 'todolnik_left_list_ids';
 
 /**
- * Current cache version - increment when cache structure changes
+ * Keep v2 for the additive optional habits field so older task snapshots remain usable
  */
 const CACHE_VERSION = 2;
 
 /**
  * Maximum age for cache to be considered "fresh" (30 seconds)
- * Fresh cache can be displayed immediately without server update
+ * Freshness is diagnostic; both fresh and stale snapshots are revalidated in the background
  */
 const CACHE_FRESH_THRESHOLD = 30 * 1000; // 30 seconds
-
-/**
- * Maximum age for cache to be stored (24 hours)
- * Cache older than this will be deleted
- */
-const CACHE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 hours
 
 /**
  * UI State interface (local to this file)
@@ -59,6 +53,8 @@ export interface CacheData {
   userId: string;
   lists: List[];
   tasks: Task[];
+  /** Absent in legacy snapshots; an empty array is a known empty habit list. */
+  habits?: Habit[];
   uiState: UiState;
   timestamp: number;
 }
@@ -69,14 +65,17 @@ export interface CacheData {
  * @param lists - Array of lists
  * @param tasks - Array of tasks
  * @param uiState - UI state object
+ * @param habits - Complete habit snapshot; omitting preserves any existing snapshot
  */
-export const saveToCache = (userId: string, lists: List[], tasks: Task[], uiState: UiState): void => {
+export const saveToCache = (userId: string, lists: List[], tasks: Task[], uiState: UiState, habits?: Habit[]): void => {
   try {
+    const previous = habits === undefined ? loadFromCache(userId) : null;
     const data: CacheData = {
       version: CACHE_VERSION,
       userId,
       lists,
       tasks,
+      habits: habits ?? previous?.habits,
       uiState,
       timestamp: Date.now()
     };
@@ -95,7 +94,7 @@ export const saveToCache = (userId: string, lists: List[], tasks: Task[], uiStat
 export const loadFromCache = (
   userId: string,
   requireFresh: boolean = false
-): { lists: List[]; tasks: Task[]; uiState: UiState; isFresh: boolean } | null => {
+): { userId: string; lists: List[]; tasks: Task[]; habits?: Habit[]; uiState: UiState; isFresh: boolean } | null => {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) {
@@ -112,12 +111,7 @@ export const loadFromCache = (
 
     const age = Date.now() - data.timestamp;
 
-    // Delete cache older than 24 hours
-    if (age > CACHE_MAX_AGE) {
-      localStorage.removeItem(CACHE_KEY);
-      return null;
-    }
-
+    // A stale snapshot remains useful for immediate/offline display; always revalidate.
     const isFresh = age < CACHE_FRESH_THRESHOLD;
 
     // If fresh cache is required but cache is stale, return null
@@ -130,8 +124,10 @@ export const loadFromCache = (
     const tasks = (data.tasks ?? []).filter((t) => !t.listId || !leftIds.has(t.listId));
 
     return {
+      userId,
       lists,
       tasks,
+      habits: Array.isArray(data.habits) ? data.habits : undefined,
       uiState: data.uiState || defaultUiState,
       isFresh
     };
