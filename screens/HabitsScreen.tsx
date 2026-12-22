@@ -856,6 +856,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 habitView="Today"
                 onDisplay={embedded ? () => openDisplay(habit.id) : undefined}
                 showCompletionMark={embedded}
+                inMixedHome={!!renderMixedItems}
             />
         </div>
     );
@@ -1055,7 +1056,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                     {...getDragAndDropProps(habit)}
                                 >
                                 <div
-                                    className={`relative rounded-2xl ${habit.color} p-4 mb-3`}
+                                    className={`relative rounded-2xl ${habit.color} p-4 ${renderMixedItems ? "" : "mb-3"}`}
                                 >
                                     {/* Header with title and type badge - same as Today view */}
                                     <div 
@@ -1771,7 +1772,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                     {...getDragAndDropProps(habit)}
                                 >
                                 <div
-                                    className={`relative rounded-2xl ${habit.color} p-4 mb-3`}
+                                    className={`relative rounded-2xl ${habit.color} p-4 ${renderMixedItems ? "" : "mb-3"}`}
                                 >
                                     {/* Header with title and type badge - same as Today view */}
                                     <div 

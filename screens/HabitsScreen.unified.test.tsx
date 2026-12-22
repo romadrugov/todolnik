@@ -52,6 +52,10 @@ describe('unified home', () => {
     await act(async () => root.render(render()));
     const order = () => [...host.querySelectorAll<HTMLElement>('[data-home-id]')].map(el => el.dataset.homeId);
     expect(order()).toEqual(ids);
+    // The outer mixed list/grid owns the gap, not the full-width habit cards.
+    for (const id of ['daily','weekly','overall']) {
+      expect(card(id).querySelector(':scope > .rounded-2xl')?.classList.contains('mb-3')).toBe(false);
+    }
     const work = host.querySelector('[data-home-id="list:work"]')!;
     await act(async () => work.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true})));
     expect(order()).toEqual(['habit:daily','habit:weekly','list:work','habit:overall']);
@@ -160,6 +164,10 @@ describe('avoid streak widget',()=>{
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
             const widget=()=>container.querySelector<HTMLButtonElement>('[data-avoid-streak-widget]')!;
             expect(widget().querySelector('[data-streak-count]')?.textContent).toBe('1');
+            expect(widget().classList.contains('text-center')).toBe(true);
+            expect(widget().classList.contains('p-4')).toBe(true);
+            expect(widget().querySelector('svg')).toBeNull();
+            expect(widget().textContent).toBe('avoid habit1day');
             expect(container.querySelector('[data-home-id="habit:avoid"]')?.getAttribute('data-home-size')).toBe('square');
             expect(container.querySelector('[data-home-id="habit:do"]')?.classList.contains('col-span-2')).toBe(true);
             await act(async()=>widget().click());
@@ -168,6 +176,7 @@ describe('avoid streak widget',()=>{
             expect(toggle).toHaveBeenCalledWith('avoid',date);
             await act(async()=>app.render(render({...avoid,completedOn:[date]})));
             expect(widget().querySelector('[data-streak-count]')?.textContent).toBe('0');
+            expect(widget().textContent).toBe('avoid habit0days');
             await act(async()=>widget().click());
             await act(async()=>button('unmark slip').click());
             expect(toggle).toHaveBeenCalledTimes(2);

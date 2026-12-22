@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, MoreVertical, Pencil, PanelTop, Trash2, X, Undo2, CircleAlert } from 'lucide-react';
+import { MoreVertical, Pencil, PanelTop, Trash2, X, Undo2, CircleAlert } from 'lucide-react';
 import type { Habit } from '../types';
 import { getAvoidStreak } from '../utils/avoidStreak';
 import { migrateOldColorFormat } from '../utils/listColors';
@@ -54,7 +54,7 @@ export default function AvoidStreakWidget({habit,date,onToggle,onProgress,onEdit
                 </div>}
                 <div className="mt-4 rounded-2xl bg-surface-container-light dark:bg-surface-container-dark p-4">
                     <div className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">{formattedDate}</div>
-                    <div className="flex gap-2 items-baseline mt-1"><span className="text-4xl font-medium tabular-nums">{streak.count}</span><span className="text-body-medium">{streak.count===1?'day':'days'} without slips</span></div>
+                    <div className="flex gap-2 items-baseline mt-1"><span className="text-4xl font-medium tabular-nums">{streak.count}</span><span className="text-body-medium">{streak.count===1?'day':'days'}</span></div>
                     {streak.slipped && <p className="text-body-medium mt-2 text-error-light dark:text-error-dark">slip recorded</p>}
                 </div>
                 {streak.editable && (isGoal && onProgress ? <button type="button" onClick={()=>{close();setGoalOpen(true);}} className="w-full rounded-full mt-4 py-3 bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark text-label-large">edit progress</button> : !isGoal && onToggle ? <button type="button" onClick={()=>{onToggle();close();}} className="w-full rounded-full mt-4 py-3 flex items-center justify-center gap-2 bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark text-label-large">
@@ -64,16 +64,13 @@ export default function AvoidStreakWidget({habit,date,onToggle,onProgress,onEdit
         </div>,document.body);
     return <>
         <button ref={trigger} type="button" data-home-drag-surface="true" data-avoid-streak-widget="true" onClick={()=>setOpen(true)} aria-label={`${habit.title}: ${streak.count} ${streak.count===1?'day':'days'} without slips`}
-            className={`aspect-square w-full min-w-0 rounded-3xl p-3 sm:p-4 flex flex-col text-left overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] transition-transform ${colors.color} ${colors.textColor}`}>
-            <div className="flex items-start justify-between gap-1 w-full">
-                <h3 className="text-title-medium font-medium line-clamp-2 leading-tight break-words user-text">{habit.title}</h3>
-                <ChevronRight size={20} className="shrink-0 opacity-65" aria-hidden="true"/>
-            </div>
-            <div className="flex-1 min-h-0 flex flex-col justify-center">
+            className={`aspect-square w-full min-w-0 rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] transition-transform ${colors.color} ${colors.textColor}`}>
+            <h3 className="w-full text-title-medium font-medium line-clamp-2 leading-tight break-words text-center user-text">{habit.title}</h3>
+            <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-center text-center">
                 <span data-streak-count className="font-medium leading-none tracking-tight tabular-nums text-[clamp(2rem,10vw,4.25rem)]">{streak.count}</span>
-                <span className="text-body-small mt-1 leading-tight">{streak.slipped?'slip recorded':streak.count===1?'day without slips':'days without slips'}</span>
+                <span className="text-body-small mt-1 leading-tight">{streak.count===1?'day':'days'}</span>
             </div>
-            <div className="grid grid-cols-7 gap-1 w-full" aria-label="last 7 days">
+            <div className="grid grid-cols-7 gap-1 w-full shrink-0" aria-label="last 7 days">
                 {streak.recent.map(d=><span key={d.date} title={d.date+': '+d.status} data-streak-day={d.status} className={`rounded-full h-2 ${d.status==='clean'?'bg-current':d.status==='slip'?'bg-error-light dark:bg-error-dark':d.status==='today'?'border border-current opacity-75':'bg-current opacity-15'}`}/>)}
             </div>
         </button>
