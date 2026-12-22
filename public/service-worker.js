@@ -1,4 +1,4 @@
-const CACHE_NAME = 'todolnik-cache-v0-5-8'; // Версия обновляется автоматически из package.json при сборке
+const CACHE_NAME = 'todolnik-cache-v0-5-9'; // Версия обновляется автоматически из package.json при сборке
 
 const URLS_TO_CACHE = [
   '/',

@@ -13,17 +13,19 @@ const textClass = 'text-body-large text-on-surface-light dark:text-on-surface-da
 
 interface Props {
   metric: HealthHabitMetric | '';
+  allowedMetrics: readonly HealthHabitMetric[];
   onMetricChange: (metric: HealthHabitMetric | '') => void;
   volumeMl: string;
   onVolumeChange: (volume: string) => void;
 }
 
-export default function HabitHealthFields({ metric, onMetricChange, volumeMl, onVolumeChange }: Props) {
+export default function HabitHealthFields({ metric, allowedMetrics, onMetricChange, volumeMl, onVolumeChange }: Props) {
   const [open, setOpen] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const selected = options.find(option => option.value === metric);
+  const availableOptions = options.filter(option => allowedMetrics.includes(option.value));
+  const selected = availableOptions.find(option => option.value === metric);
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +77,7 @@ export default function HabitHealthFields({ metric, onMetricChange, volumeMl, on
             </button>
             {open && (
               <div ref={menuRef} role="group" aria-label="health connect metrics" className="absolute top-full left-0 right-0 mt-2 bg-surface-light dark:bg-surface-dark rounded-2xl shadow-lg ring-1 ring-black/5 dark:ring-white/5 z-30 p-4 space-y-2 animate-scale-in">
-                {options.map(option => (
+                {availableOptions.map(option => (
                   <button key={option.value} type="button" aria-pressed={metric === option.value}
                     onClick={() => { onMetricChange(option.value); setOpen(false); triggerRef.current?.focus({ preventScroll: true }); }}
                     className={`w-full text-left flex items-center justify-between px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${metric === option.value
@@ -97,7 +99,7 @@ export default function HabitHealthFields({ metric, onMetricChange, volumeMl, on
           <div className="flex shrink-0 items-center gap-2">
             <input id="water-volume" type="number" inputMode="decimal" min="1" max="5000" value={volumeMl}
               onChange={event => onVolumeChange(event.target.value)}
-              className={`w-20 px-2 py-2 rounded-xl bg-surface-container-light dark:bg-surface-container-dark text-right tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${textClass}`} />
+              className={`w-20 px-2 py-2 rounded-xl bg-surface-container-light dark:bg-surface-container-dark text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${textClass}`} />
             <span className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark">ml</span>
           </div>
         </div>

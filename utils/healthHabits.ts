@@ -1,6 +1,13 @@
 import { v4 as uuid } from 'uuid';
-import type { Habit, HealthHabitMetric, HealthWaterEvent } from '../types';
+import type { Habit, HabitType, HabitApproach, HabitGoalType, HealthHabitMetric, HealthWaterEvent } from '../types';
 import { toLocalISOString } from './dateUtils';
+
+/** Only check (hydration) and quantity (hydration, steps, distance) do-habits support Health Connect. */
+export function healthMetricsForHabit(type: HabitType, approach: HabitApproach, goalType: HabitGoalType): HealthHabitMetric[] {
+  if (type !== 'do') return [];
+  if (approach === 'yes_no') return ['water'];
+  return goalType === 'quantity' ? ['water', 'steps', 'distance'] : [];
+}
 
 export const isAutomaticHealthHabit = (habit: Pick<Habit, 'healthConnect'>) =>
   habit.healthConnect?.metric === 'steps' || habit.healthConnect?.metric === 'distance';

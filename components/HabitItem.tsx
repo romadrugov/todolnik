@@ -565,7 +565,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
             >
               {habit.type === 'do' ? 'Do' : 'Avoid'}
             </span>
-            {habit.healthConnect && <Activity className={`w-4 h-4 ${habit.textColor}`} aria-label="Health Connect" />}
             {streak > 0 ? (
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}

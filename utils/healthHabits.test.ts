@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Habit } from '../types';
-import { isAutomaticHealthHabit, waterEventsForChange, withGoalProgress } from './healthHabits';
+import { healthMetricsForHabit, isAutomaticHealthHabit, waterEventsForChange, withGoalProgress } from './healthHabits';
 import { toLocalISOString } from './dateUtils';
 import { isHabitCompletionOperation, withHabitCompletion } from './habitProgress';
 
@@ -14,6 +14,15 @@ const base: Habit = {
 };
 
 describe('Health Connect habits', () => {
+  it('limits available metrics to compatible habit types', () => {
+    expect(healthMetricsForHabit('do', 'yes_no', 'quantity')).toEqual(['water']);
+    expect(healthMetricsForHabit('do', 'yes_no', 'time')).toEqual(['water']);
+    expect(healthMetricsForHabit('do', 'goal', 'quantity')).toEqual(['water', 'steps', 'distance']);
+    expect(healthMetricsForHabit('do', 'goal', 'time')).toEqual([]);
+    expect(healthMetricsForHabit('avoid', 'yes_no', 'quantity')).toEqual([]);
+    expect(healthMetricsForHabit('avoid', 'goal', 'quantity')).toEqual([]);
+    expect(healthMetricsForHabit('avoid', 'goal', 'time')).toEqual([]);
+  });
   it('does not export old marks or an unchanged count when linking', () => {
     expect(waterEventsForChange(base, previous, 1, 2, now)).toBeUndefined();
     expect(waterEventsForChange(base, date, 1, 1, now)).toBeUndefined();
