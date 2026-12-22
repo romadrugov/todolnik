@@ -21,7 +21,7 @@ class HealthConnectRationaleActivity : Activity() {
                 textSize = 24f
             })
             addView(TextView(this@HealthConnectRationaleActivity).apply {
-                text = "\nTodolnik requests read access to steps to display your daily count in settings and prepare step goals. This preview does not write health data, upload it to Todolnik servers, or share it with other services. You may refuse access and keep using Todolnik.\n\nTo stop access, choose Disconnect in Todolnik or remove its permissions in Health Connect. No health measurements are retained by Todolnik in this preview."
+                text = "\nTodolnik reads steps and distance only for the automatic habits you choose. Daily totals for linked habits are saved in your Todolnik account so your progress is available on your other devices. When you link hydration, Todolnik exports only new water entries that you manually record, and can remove its own entries if you undo them. No unrelated health records are read or uploaded.\n\nYou can decline permissions or disconnect in Todolnik or Android Health Connect. Disconnecting stops new synchronization; existing habit history remains in your Todolnik account until you remove it."
                 textSize = 16f
             })
             addView(Button(this@HealthConnectRationaleActivity).apply {

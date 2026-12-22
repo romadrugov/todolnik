@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Calendar from '../components/Calendar';
-import type { HabitType, HabitApproach, HabitGoalType } from '../types';
+import { healthConnect, metricAllowed } from '../utils/healthConnect';
+import { getToday } from '../utils/dateUtils';
+import { Activity } from 'lucide-react';
+import type { HabitType, HabitApproach, HabitGoalType, HealthHabitMetric } from '../types';
 import { listColorOptions } from '../utils/listColors';
 import { useStore } from '../context/AppContext';
 import { logger } from '../utils/logger';
@@ -11,7 +14,7 @@ interface AddHabitScreenProps {
 }
 
 const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) => {
-  const { addHabit, updateHabit } = useStore();
+  const { addHabit, updateHabit, habits } = useStore();
   const [isSaving, setIsSaving] = useState(false);
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
@@ -22,6 +25,22 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
   const [goalType, setGoalType] = useState<HabitGoalType>('quantity');
   const [goalTarget, setGoalTarget] = useState(1);
   const [goalUnit, setGoalUnit] = useState('');
+  const [healthMetric, setHealthMetric] = useState<HealthHabitMetric | ''>('');
+  const [volumeMl, setVolumeMl] = useState('250');
+  const [saveError, setSaveError] = useState('');
+  const automatic = healthMetric === 'steps' || healthMetric === 'distance';
+  const selectMetric = (metric: HealthHabitMetric | '') => {
+    setHealthMetric(metric);
+    if (metric === 'steps' || metric === 'distance') {
+      setHabitType('do'); setApproach('goal'); setGoalType('quantity');
+      setGoalUnit(metric === 'steps' ? 'steps' : 'km');
+      if (healthMetric !== metric) setGoalTarget(metric === 'steps' ? 10000 : 5);
+    } else if (metric === 'water') {
+      setHabitType('do');
+      if (approach === 'goal' && goalType === 'time') { setApproach('yes_no'); setDailyCount(1); }
+    }
+  };
+
   const [selectedColor, setSelectedColor] = useState(listColorOptions[0]);
   const [challengeMode, setChallengeMode] = useState(false);
   const [challengeDays, setChallengeDays] = useState(30);
@@ -64,6 +83,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
       setGoalType(habitToEdit.goalType || 'quantity');
       setGoalTarget(habitToEdit.goalTarget || 1);
       setGoalUnit(habitToEdit.goalUnit || '');
+      setHealthMetric(habitToEdit.healthConnect?.metric || '');
+      setVolumeMl(String(habitToEdit.healthConnect?.volumeMl ?? 250));
       setChallengeMode(habitToEdit.challengeMode || false);
       setChallengeDays(habitToEdit.challengeDays || 30);
       setResetChallengeOnFailure(habitToEdit.resetChallengeOnFailure || false);
@@ -100,6 +121,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
         setGoalType('quantity');
         setGoalTarget(1);
         setGoalUnit('');
+        setHealthMetric('');
+        setVolumeMl('250');
         setSelectedColor(listColorOptions[0]);
         setChallengeMode(false);
         setChallengeDays(30);
@@ -257,7 +280,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
   };
 
   const handleIncreaseGoalTarget = () => {
-    if (goalTarget < 10000) {
+    if (goalTarget < (healthMetric === 'steps' ? 100000 : 10000)) {
       setGoalTarget(goalTarget + 1);
     }
   };
@@ -269,11 +292,32 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
       return;
     }
 
+    setSaveError('');
+    if (healthMetric === 'water' && (!Number.isFinite(Number(volumeMl)) || Number(volumeMl) < 1 || Number(volumeMl) > 5000)) {
+      setSaveError('Enter a valid volume per unit (1–5000 ml).'); return;
+    }
+    if (automatic && (!Number.isFinite(goalTarget) || goalTarget <= 0)) { setSaveError('Enter a valid daily goal.'); return; }
     setIsSaving(true);
 
     try {
+      if (healthMetric) {
+        const status = await healthConnect.getStatus();
+        if (status.availability === 'available' && !metricAllowed(status, healthMetric)) {
+          const permission = await healthConnect.requestAccess({ metric: healthMetric });
+          if (!metricAllowed(permission, healthMetric)) {
+            setSaveError('Health Connect access was not granted. Allow access or turn off the integration.');
+            setIsSaving(false); return;
+          }
+        }
+      }
+      const healthConfig = healthMetric ? {
+        metric: healthMetric,
+        sinceDate: habitToEdit?.healthConnect?.metric === healthMetric ? habitToEdit.healthConnect.sinceDate : getToday(),
+        ...(healthMetric === 'water' ? { volumeMl: Number(volumeMl) } : {}),
+      } : habitToEdit?.healthConnect ? null : undefined;
       const habitData = {
         title: title.trim(),
+        healthConnect: healthConfig,
         details: details.trim() || undefined,
         type: habitType,
         approach: approach, // Now supports both 'do' and 'avoid' with all approaches
@@ -296,9 +340,10 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
         // Update existing habit
         await updateHabit({
           ...habitToEdit,
+          ...habits.find(h => h.id === habitToEdit.id),
           ...habitData,
           id: habitToEdit.id,
-          completedOn: habitToEdit.completedOn || [],
+          completedOn: habits.find(h => h.id === habitToEdit.id)?.completedOn || habitToEdit.completedOn || [],
           position: habitToEdit.position ?? 0,
         } as import('../types').Habit);
         logger.debug('Habit updated successfully', undefined, 'AddHabitScreen');
@@ -312,7 +357,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
     } catch (error) {
       logger.error('Failed to save habit', error, 'AddHabitScreen');
       setIsSaving(false);
-      // TODO: Show error message to user
+      setSaveError('Could not save habit. Try again.');
     }
   };
 
@@ -477,7 +522,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
               </button>
               <button
                 type="button"
-                onClick={() => setHabitType('avoid')}
+                onClick={() => { setHabitType('avoid'); setHealthMetric(''); }}
                 className={`flex-1 px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   habitType === 'avoid'
                     ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
@@ -504,6 +549,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                 type="button"
                 onClick={() => {
                   setApproach('yes_no');
+                  if (automatic) setHealthMetric('');
                 }}
                 className={`flex-1 px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   approach === 'yes_no'
@@ -532,6 +578,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                 onClick={() => {
                   setApproach('goal');
                   setGoalType('time');
+                  setHealthMetric('');
                 }}
                 className={`flex-1 px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   approach === 'goal' && goalType === 'time'
@@ -543,6 +590,31 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
               </button>
             </div>
           </div>
+
+          {habitType === 'do' && (
+            <div className="space-y-2 pl-8">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="habit-health" className="flex items-center gap-2 text-body-large text-on-surface-light dark:text-on-surface-dark">
+                  <Activity className="w-5 h-5" aria-hidden="true"/> Health Connect
+                </label>
+                <select id="habit-health" value={healthMetric} onChange={e => selectMetric(e.target.value as HealthHabitMetric | '')}
+                  className="rounded-xl px-3 py-2 bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark">
+                  <option value="">Off</option><option value="water">Hydration</option><option value="steps">Steps</option><option value="distance">Distance</option>
+                </select>
+              </div>
+              {healthMetric === 'water' && (
+                <div className="flex items-center justify-between gap-2 text-body-medium text-on-surface-light dark:text-on-surface-dark">
+                  <label htmlFor="water-volume">Volume per unit</label>
+                  <input id="water-volume" type="number" min="1" max="5000" value={volumeMl} onChange={e => setVolumeMl(e.target.value)} className="w-24 p-2 rounded-xl bg-surface-container-light dark:bg-surface-container-dark text-right" />
+                  <span>ml</span>
+                </div>
+              )}
+              {healthMetric && <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
+                {healthMetric === 'water' ? 'New marks for today are sent to Health Connect from Android; undo removes Todolnik entries. Old marks are not exported.' : 'Automatically read daily totals from Android and sync them to your Todolnik account.'}
+              </p>}
+            </div>
+          )}
+          {saveError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveError}</p>}
 
           {/* Daily Count (only for 'do' type with 'yes_no' approach) - not for 'avoid' */}
           {habitType === 'do' && approach === 'yes_no' && (
@@ -636,11 +708,11 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                 <input
                   type="number"
                   min="1"
-                  max="10000"
+                  max={healthMetric === 'steps' ? 100000 : 10000}
                   value={goalTarget}
                   onChange={(e) => {
                     const value = parseInt(e.target.value, 10);
-                    if (!isNaN(value) && value >= 1 && value <= 10000) {
+                    if (!isNaN(value) && value >= 1 && value <= (healthMetric === 'steps' ? 100000 : 10000)) {
                       setGoalTarget(value);
                     } else if (e.target.value === '') {
                       // Allow empty input temporarily
@@ -651,8 +723,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                     const value = parseInt(e.target.value, 10);
                     if (isNaN(value) || value < 1) {
                       setGoalTarget(1);
-                    } else if (value > 10000) {
-                      setGoalTarget(10000);
+                    } else if (value > (healthMetric === 'steps' ? 100000 : 10000)) {
+                      setGoalTarget(healthMetric === 'steps' ? 100000 : 10000);
                     }
                   }}
                   className="text-headline-small font-medium text-on-surface-light dark:text-on-surface-dark text-center bg-transparent focus:outline-none focus:ring-2 focus:ring-primary-light dark:focus:ring-primary-dark rounded-lg px-2 py-1 w-20"
@@ -660,7 +732,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                 <button
                   type="button"
                   onClick={handleIncreaseGoalTarget}
-                  disabled={goalTarget >= 10000}
+                  disabled={goalTarget >= (healthMetric === 'steps' ? 100000 : 10000)}
                   className="w-10 h-10 rounded-full bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark transition-colors"
                   style={{ WebkitTapHighlightColor: 'transparent' }}
                 >
@@ -686,6 +758,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
               <textarea
                 ref={goalUnitTextareaRef}
                 placeholder="Unit name (e.g., pages, glasses, cups)..."
+                readOnly={automatic}
                 value={goalUnit}
                 onChange={(e) => setGoalUnit(e.target.value)}
                 className="w-full text-body-large text-on-surface-light dark:text-on-surface-dark placeholder-on-surface-variant-light dark:placeholder-on-surface-variant-dark bg-transparent focus:outline-none resize-none overflow-y-hidden"

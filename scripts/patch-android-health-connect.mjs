@@ -31,6 +31,10 @@ patch(path.join(java, 'MainActivity.java'), 'registerPlugin(TodolnikHealthConnec
 const manifest = path.join(app, 'src/main/AndroidManifest.xml');
 patch(manifest, 'android.permission.health.READ_STEPS', /<application\b/,
   '<uses-permission android:name="android.permission.health.READ_STEPS" />\n    <queries>\n        <package android:name="com.google.android.apps.healthdata" />\n    </queries>\n    <application');
+patch(manifest, 'android.permission.health.READ_DISTANCE', /<uses-permission android:name="android.permission.health.READ_STEPS" \/>/,
+  '$&\n    <uses-permission android:name="android.permission.health.READ_DISTANCE" />');
+patch(manifest, 'android.permission.health.WRITE_HYDRATION', /<uses-permission android:name="android.permission.health.READ_STEPS" \/>/,
+  '$&\n    <uses-permission android:name="android.permission.health.WRITE_HYDRATION" />');
 patch(manifest, 'HealthConnectRationaleActivity', /<\/application>/, `    <activity android:name=".HealthConnectPermissionActivity" android:exported="false" />
         <activity android:name=".HealthConnectRationaleActivity" android:exported="true">
             <intent-filter>
@@ -46,4 +50,4 @@ patch(manifest, 'HealthConnectRationaleActivity', /<\/application>/, `    <activ
             </intent-filter>
         </activity-alias>
     </application>`);
-console.log('Health Connect preview bridge registered (read steps only)');
+console.log('Health Connect bridge registered (steps, distance, hydration)');

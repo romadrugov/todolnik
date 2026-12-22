@@ -1,3 +1,4 @@
+import { isAutomaticHealthHabit } from '../utils/healthHabits';
 import type { HabitCompletionAction } from '../utils/habitProgress';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -1491,7 +1492,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                         <button
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                if (!isDisabled) {
+                                                                if (!isDisabled && !isAutomaticHealthHabit(habit)) {
                                                                     if (habit.goalType === 'quantity') {
                                                                         setQuantityModalOpen({ habitId: habit.id, date });
                                                                     } else if (habit.goalType === 'time') {
@@ -1511,7 +1512,8 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                             : `border-outline-light/20 dark:border-white/20 ${habit.textColor}`
                                                                     }`
                                                             }`}
-                                                            aria-label={`Update goal progress for ${dayAbbr}`}
+                                                            aria-disabled={isAutomaticHealthHabit(habit)}
+                                                            aria-label={isAutomaticHealthHabit(habit) ? `Automatic progress for ${dayAbbr}` : `Update goal progress for ${dayAbbr}`}
                                                         >
                                                             {/* Challenge day number or checkmark or slip indicator */}
                                                             {challengeDay ? (
