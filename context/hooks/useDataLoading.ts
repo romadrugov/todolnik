@@ -422,6 +422,8 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       return patch ? {
         ...habit,
         completedOn: patch.completed_on as string[],
+        currentProgress: (patch.current_progress as Habit['currentProgress']) ?? habit.currentProgress,
+        healthWaterEvents: (patch.health_water_events as Habit['healthWaterEvents']) ?? habit.healthWaterEvents,
         currentStreak: (patch.current_streak as number | undefined) ?? habit.currentStreak,
         bestStreak: (patch.best_streak as number | undefined) ?? habit.bestStreak,
       } : habit;

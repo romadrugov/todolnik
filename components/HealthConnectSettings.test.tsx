@@ -40,7 +40,7 @@ describe('Health Connect settings', () => {
     expect(host.textContent).toContain('not connected');
     await click('Connect');
     expect(adapter.requestAccess).not.toHaveBeenCalled();
-    expect(host.textContent).toContain('stays on your device');
+    expect(host.textContent).toContain('sync daily totals');
     await click('Allow access');
     expect(adapter.requestAccess).toHaveBeenCalledTimes(1);
     expect(host.textContent).toContain('connected on this device');

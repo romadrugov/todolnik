@@ -125,6 +125,21 @@ export type HabitType = 'do' | 'avoid'; // 'do' = делаю, 'avoid' = избе
 export type HabitApproach = 'yes_no' | 'goal'; // 'yes_no' = да/нет, 'goal' = цель
 export type HabitGoalType = 'quantity' | 'time'; // 'quantity' = количество, 'time' = время
 
+export type HealthHabitMetric = 'water' | 'steps' | 'distance';
+export interface HealthHabitConfig {
+  metric: HealthHabitMetric;
+  sinceDate: string;
+  volumeMl?: number;
+}
+export interface HealthWaterEvent {
+  id: string;
+  date: string;
+  at: string;
+  ml: number;
+  units: number;
+  revision: number;
+  deleted?: boolean;
+}
 export interface Habit {
   id: string;
   title: string;
@@ -140,6 +155,8 @@ export interface Habit {
   goalType?: HabitGoalType; // Тип цели: 'quantity' или 'time'
   goalTarget?: number; // Целевое значение: количество единиц (для quantity) или минут (для time)
   goalUnit?: string; // Название единицы для quantity (например, "pages", "glasses"), всегда 'min' для time
+  healthConnect?: HealthHabitConfig | null;
+  healthWaterEvents?: HealthWaterEvent[];
   currentProgress?: Record<string, number>; // Текущий прогресс по датам: {"YYYY-MM-DD": number}
   color: string; // Tailwind color class e.g., 'bg-purple-100'
   textColor: string; // e.g. 'text-purple-800'

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity } from 'lucide-react';
 import { healthConnect, type HealthConnectAdapter, type HealthConnectStatus } from '../utils/healthConnect';
 
-export default function HealthConnectSettings({ adapter = healthConnect }: { adapter?: HealthConnectAdapter }) {
+export default function HealthConnectSettings({ adapter = healthConnect, linkedMetrics = [] }: { adapter?: HealthConnectAdapter; linkedMetrics?: import('../types').HealthHabitMetric[] }) {
   const [status, setStatus] = useState<HealthConnectStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -63,7 +63,7 @@ export default function HealthConnectSettings({ adapter = healthConnect }: { ada
   };
 
   const available = status?.availability === 'available';
-  const connected = available && status.stepsAllowed;
+  const connected = available && (status.stepsAllowed || status.distanceAllowed || status.waterAllowed);
   const secondary = 'text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark';
   const actionClass = 'px-3 py-2 rounded-xl text-body-medium font-medium bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark disabled:opacity-50';
   const statusLabel = busy ? 'updating…' : failed ? 'could not check connection' : !status ? 'checking…' :
@@ -83,12 +83,12 @@ export default function HealthConnectSettings({ adapter = healthConnect }: { ada
           <div className={secondary} role="status">{statusLabel}</div>
         </div>
       </div>
-      {connected && (
+      {connected && status.stepsAllowed && (
         <div className={secondary}>Steps today: {status.todaySteps == null ? 'no data yet' : status.todaySteps.toLocaleString()}</div>
       )}
       {confirmAccess && available && !connected && (
         <div className="space-y-2" role="group" aria-label="Health Connect permission">
-          <p className={secondary}>Todolnik will read your daily step count to show it in settings and prepare automatic step goals. For now, this data stays on your device.</p>
+          <p className={secondary}>Todolnik will read your daily step count to show it in settings and prepare automatic step goals. Linked step and distance habits sync daily totals to your Todolnik account.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={actionClass} disabled={busy} onClick={() => void run(() => adapter.requestAccess())}>Allow access</button>
             <button type="button" className={secondary} disabled={busy} onClick={() => setConfirmAccess(false)}>Cancel</button>
@@ -105,6 +105,13 @@ export default function HealthConnectSettings({ adapter = healthConnect }: { ada
         <div className="flex flex-wrap gap-3 items-center">
           <button type="button" className={actionClass} disabled={busy} onClick={() => void run(() => adapter.openSettings())}>Manage permissions</button>
           <button type="button" className={secondary} disabled={busy} onClick={() => void run(() => adapter.disconnect())}>Disconnect</button>
+        </div>
+      )}
+      {available && (
+        <div className="flex flex-wrap gap-2">
+          {!status.stepsAllowed && connected && <button type="button" className={secondary} disabled={busy} onClick={() => void run(() => adapter.requestAccess({metric: 'steps'}))}>Allow steps</button>}
+          {linkedMetrics.includes('distance') && !status.distanceAllowed && <button type="button" className={secondary} disabled={busy} onClick={() => void run(() => adapter.requestAccess({metric: 'distance'}))}>Allow distance (sync daily km)</button>}
+          {linkedMetrics.includes('water') && !status.waterAllowed && <button type="button" className={secondary} disabled={busy} onClick={() => void run(() => adapter.requestAccess({metric: 'water'}))}>Allow hydration (export water)</button>}
         </div>
       )}
       {status?.availability === 'update_required' && (

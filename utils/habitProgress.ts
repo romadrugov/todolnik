@@ -27,6 +27,8 @@ export function withHabitCompletion(habit: Habit, progress: Habit): Habit {
   return {
     ...habit,
     completedOn: progress.completedOn,
+    currentProgress: progress.currentProgress,
+    healthWaterEvents: progress.healthWaterEvents,
     currentStreak: progress.currentStreak,
     bestStreak: progress.bestStreak,
   };
@@ -46,5 +48,5 @@ export function mergeServerHabit(
 export function isHabitCompletionOperation(operation: SyncOperation): boolean {
   return operation.table === 'habits' && operation.type === 'update' &&
     Array.isArray(operation.data.completed_on) &&
-    Object.keys(operation.data).every(key => ['id', 'user_id', 'completed_on', 'current_streak', 'best_streak'].includes(key));
+    Object.keys(operation.data).every(key => ['id', 'user_id', 'completed_on', 'current_streak', 'best_streak', 'current_progress', 'health_water_events'].includes(key));
 }

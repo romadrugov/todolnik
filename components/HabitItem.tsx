@@ -1,3 +1,5 @@
+import { isAutomaticHealthHabit } from '../utils/healthHabits';
+import { Activity } from 'lucide-react';
 import type { HabitCompletionAction } from '../utils/habitProgress';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -563,6 +565,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
             >
               {habit.type === 'do' ? 'Do' : 'Avoid'}
             </span>
+            {habit.healthConnect && <Activity className={`w-4 h-4 ${habit.textColor}`} aria-label="Health Connect" />}
             {streak > 0 ? (
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
@@ -718,7 +721,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                 <span className="text-body-small">
                   {challengeCompletedStats.successfulDays} successful · {challengeCompletedStats.unsuccessfulDays} missed
                 </span>
-                {habit.type === 'do' && habitView === 'Today' && (onToggle || (habit.approach === 'goal' && onUpdateGoalProgress)) && (
+                {!isAutomaticHealthHabit(habit) && habit.type === 'do' && habitView === 'Today' && (onToggle || (habit.approach === 'goal' && onUpdateGoalProgress)) && (
                   <button
                     type="button"
                     onClick={handleUndoTodayCompletion}
@@ -828,7 +831,17 @@ const HabitItem: React.FC<HabitItemProps> = ({
         {!isChallengeCompleted && (
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-black/10 dark:border-white/10">
           {/* Goal-based habits (for both 'do' and 'avoid' types) */}
-          {habit.approach === 'goal' && habit.goalType && habit.goalTarget ? (
+          {isAutomaticHealthHabit(habit) ? (
+            <div className="flex-1">
+              <div className={`flex justify-between items-center gap-2 ${habit.textColor}`}>
+                <span className="text-body-medium font-medium flex items-center gap-1"><Activity className="w-4 h-4"/> {habit.currentProgress?.[currentDate] == null ? 'Waiting for data' : `${currentProgress.toLocaleString()} / ${habit.goalTarget?.toLocaleString()} ${habit.goalUnit}`}</span>
+                {isGoalCompleted && <span>✓</span>}
+              </div>
+              <div className="h-2 rounded-full mt-2 bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div className="h-full rounded-full bg-primary-light dark:bg-primary-dark" style={{width: `${Math.min(100, 100 * currentProgress / (habit.goalTarget || 1))}%`}}/>
+              </div>
+            </div>
+          ) : habit.approach === 'goal' && habit.goalType && habit.goalTarget ? (
             habit.goalType === 'quantity' ? (
               // Quantity goal button
               <button

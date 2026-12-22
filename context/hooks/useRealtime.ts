@@ -421,6 +421,13 @@ export const useRealtime = ({
                   existing.type !== updatedHabit.type ||
                   existing.startDate !== updatedHabit.startDate ||
                   existing.dailyCount !== updatedHabit.dailyCount ||
+                  existing.approach !== updatedHabit.approach ||
+                  existing.goalType !== updatedHabit.goalType ||
+                  existing.goalTarget !== updatedHabit.goalTarget ||
+                  existing.goalUnit !== updatedHabit.goalUnit ||
+                  JSON.stringify(existing.currentProgress) !== JSON.stringify(updatedHabit.currentProgress) ||
+                  JSON.stringify(existing.healthConnect) !== JSON.stringify(updatedHabit.healthConnect) ||
+                  JSON.stringify(existing.healthWaterEvents) !== JSON.stringify(updatedHabit.healthWaterEvents) ||
                   existing.color !== updatedHabit.color ||
                   existing.textColor !== updatedHabit.textColor ||
                   existing.challengeMode !== updatedHabit.challengeMode ||

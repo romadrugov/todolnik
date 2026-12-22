@@ -1,3 +1,4 @@
+import { isAutomaticHealthHabit, waterEventsForChange, withGoalProgress } from '../../utils/healthHabits';
 import { isHabitCompletionOperation, nextHabitCompletions, withHabitCompletion, type HabitCompletionAction, type PendingHabitCompletion } from '../../utils/habitProgress';
 /**
  * Hook for managing habit CRUD operations
@@ -57,6 +58,7 @@ interface UseHabitsReturn {
   toggleHabitCompletion: (habitId: string, date: string, index?: HabitCompletionAction) => Promise<void>;
   /** Update goal progress for a specific date */
   updateGoalProgress: (habitId: string, date: string, progress: number) => Promise<void>;
+  updateHealthProgress: (habitId: string, metric: 'steps' | 'distance', totals: Record<string, number>) => Promise<void>;
 }
 
 /**
@@ -500,180 +502,91 @@ export const useHabits = ({
    * @param date - Date string (YYYY-MM-DD)
    * @param index - Optional index for habits with multiple daily completions (0-based)
    */
-  const toggleHabitCompletion = useCallback(
-    async (habitId: string, date: string, index?: HabitCompletionAction) => {
-      const currentUserId = getCurrentUserId();
-      if (!currentUserId) return;
-      const pending = pendingHabitCompletions.get(habitId);
-      const local = habitsRef.current.find(h => h.id === habitId) ?? habits.find(h => h.id === habitId);
-      if (!local || (local.userId && local.userId !== currentUserId)) return;
-      const habit = pending?.habit.userId === currentUserId
-        ? withHabitCompletion(local, pending.habit) : local;
-      const completedOn = nextHabitCompletions(habit, date, index);
-      if (completedOn === habit.completedOn) return;
-
-      let updatedHabit: Habit = { ...habit, completedOn, userId: currentUserId };
-      if (habit.type === 'avoid' && !habit.challengeMode) {
-        updatedHabit = { ...updatedHabit, ...calculateAvoidStreak(updatedHabit) };
-      }
-      const operationId = uuidv4();
-      // This ref-backed snapshot is updated synchronously, even within one React
-      // render or while a preceding network write is still in flight.
-      pendingHabitCompletions.set(habitId, { operationId, habit: updatedHabit });
-      habitsRef.current = habitsRef.current.map(h => h.id === habitId ? withHabitCompletion(h, updatedHabit) : h);
-      setHabits(prev => prev.map(h => h.id === habitId ? withHabitCompletion(h, updatedHabit) : h));
-
-      const operation: SyncOperation = {
-          id: operationId, type: 'update', table: 'habits', timestamp: Date.now(), retries: 0,
-          data: {
-            id: habitId, user_id: currentUserId, completed_on: completedOn,
-            ...(updatedHabit.currentStreak === undefined ? {} : { current_streak: updatedHabit.currentStreak }),
-            ...(updatedHabit.bestStreak === undefined ? {} : { best_streak: updatedHabit.bestStreak }),
-          },
-      };
-      try {
-        try {
-          await queueHabitCompletion(operation);
-        } catch (storageError) {
-          logger.warn('Habit queue unavailable; trying direct server save', storageError, 'useHabits');
-          if (!isOnline) throw storageError;
-          await persistDirectly(operation);
-          return;
-        }
-        // The durable sync queue serializes writes per habit, regardless of connectivity.
-        // Never roll back an optimistic value because a network request is slow.
-        if (isOnline) void syncPendingOperations().catch(error =>
-          logger.error('Habit completion sync failed; queued for retry', error, 'useHabits'));
-      } catch (error) {
-        logger.error('Could not persist habit completion', error, 'useHabits');
-        if (pendingHabitCompletions.get(habitId)?.operationId === operationId) {
-          if (pending) pendingHabitCompletions.set(habitId, pending);
-          else pendingHabitCompletions.delete(habitId);
-          habitsRef.current = habitsRef.current.map(h => h.id === habitId ? withHabitCompletion(h, habit) : h);
-          setHabits(prev => prev.map(h => h.id === habitId ? withHabitCompletion(h, habit) : h));
-        }
-        throw error;
-      }
-    },
-    [habits, habitsRef, pendingHabitCompletions, isOnline, getCurrentUserId, setHabits, syncPendingOperations, persistDirectly]
-  );
-
-  /**
-   * Update goal progress for a specific date
-   * Updates currentProgress and marks as completed if progress >= goalTarget
-   */
-  const updateGoalProgress = useCallback(
-    async (habitId: string, date: string, progress: number) => {
-      const currentUserId = getCurrentUserId();
-      if (!currentUserId) {
-        logger.error('updateGoalProgress: No authenticated user - aborting', undefined, 'useHabits');
-        throw new Error('No authenticated user. Please sign in again.');
-      }
-
-      if (isMutating) {
-        logger.warn('updateGoalProgress: Already mutating, skipping', undefined, 'useHabits');
+  const persistProgress = useCallback(async (habit: Habit, updatedHabit: Habit, currentUserId: string) => {
+    const habitId = habit.id;
+    const pending = pendingHabitCompletions.get(habitId);
+    const operationId = uuidv4();
+    pendingHabitCompletions.set(habitId, { operationId, habit: updatedHabit });
+    const apply = (h: Habit) => h.id === habitId ? withHabitCompletion(h, updatedHabit) : h;
+    habitsRef.current = habitsRef.current.map(apply);
+    setHabits(prev => prev.map(apply));
+    const operation: SyncOperation = {
+      id: operationId, type: 'update', table: 'habits', timestamp: Date.now(), retries: 0,
+      data: {
+        id: habitId, user_id: currentUserId, completed_on: updatedHabit.completedOn,
+        ...(updatedHabit.currentProgress === undefined ? {} : { current_progress: updatedHabit.currentProgress }),
+        ...(updatedHabit.healthWaterEvents === undefined ? {} : { health_water_events: updatedHabit.healthWaterEvents }),
+        ...(updatedHabit.currentStreak === undefined ? {} : { current_streak: updatedHabit.currentStreak }),
+        ...(updatedHabit.bestStreak === undefined ? {} : { best_streak: updatedHabit.bestStreak }),
+      },
+    };
+    try {
+      try { await queueHabitCompletion(operation); }
+      catch (storageError) {
+        logger.warn('Habit queue unavailable; trying direct server save', storageError, 'useHabits');
+        if (!isOnline) throw storageError;
+        await persistDirectly(operation);
         return;
       }
-
-      setIsMutating(true);
-
-      // Store previous state for rollback
-      const previousHabits = habits;
-      const habit = previousHabits.find((h) => h.id === habitId);
-
-      if (!habit) {
-        logger.error('updateGoalProgress: Habit not found', { habitId }, 'useHabits');
-        setIsMutating(false);
-        return;
+      if (isOnline) void syncPendingOperations().catch(error =>
+        logger.error('Habit progress sync failed; queued for retry', error, 'useHabits'));
+    } catch (error) {
+      if (pendingHabitCompletions.get(habitId)?.operationId === operationId) {
+        if (pending) pendingHabitCompletions.set(habitId, pending);
+        else pendingHabitCompletions.delete(habitId);
+        const rollback = (h: Habit) => h.id === habitId ? withHabitCompletion(h, habit) : h;
+        habitsRef.current = habitsRef.current.map(rollback);
+        setHabits(prev => prev.map(rollback));
       }
+      throw error;
+    }
+  }, [habitsRef, pendingHabitCompletions, isOnline, setHabits, syncPendingOperations, persistDirectly]);
 
-      if (habit.approach !== 'goal' || !habit.goalTarget) {
-        logger.error('updateGoalProgress: Habit is not goal-based', { habitId }, 'useHabits');
-        setIsMutating(false);
-        return;
-      }
+  const latestHabit = useCallback((habitId: string, currentUserId: string) => {
+    const local = habitsRef.current.find(h => h.id === habitId) ?? habits.find(h => h.id === habitId);
+    if (!local || (local.userId && local.userId !== currentUserId)) return undefined;
+    const pending = pendingHabitCompletions.get(habitId);
+    return pending?.habit.userId === currentUserId ? withHabitCompletion(local, pending.habit) : local;
+  }, [habits, habitsRef, pendingHabitCompletions]);
 
-      // Update currentProgress
-      const updatedProgress = habit.currentProgress || {};
-      updatedProgress[date] = progress;
+  const toggleHabitCompletion = useCallback(async (habitId: string, date: string, index?: HabitCompletionAction) => {
+    const currentUserId = getCurrentUserId();
+    if (!currentUserId) return;
+    const habit = latestHabit(habitId, currentUserId);
+    if (!habit || isAutomaticHealthHabit(habit)) return;
+    const completedOn = nextHabitCompletions(habit, date, index);
+    if (completedOn === habit.completedOn) return;
+    const count = (dates: string[]) => dates.filter(d => d === date).length;
+    let updatedHabit: Habit = { ...habit, completedOn, userId: currentUserId,
+      healthWaterEvents: waterEventsForChange(habit, date, count(habit.completedOn), count(completedOn)) };
+    if (habit.type === 'avoid' && !habit.challengeMode) {
+      updatedHabit = { ...updatedHabit, ...calculateAvoidStreak(updatedHabit) };
+    }
+    await persistProgress(habit, updatedHabit, currentUserId);
+  }, [getCurrentUserId, latestHabit, persistProgress]);
 
-      // Check if goal is completed
-      // For Do habits: completed when progress >= goalTarget
-      // For Avoid habits: completed (success) when progress <= goalTarget (reached or under limit)
-      // For Avoid habits: failed (slip) when progress > goalTarget (exceeded limit)
-      const isCompleted = habit.type === 'do'
-        ? progress >= habit.goalTarget
-        : progress <= habit.goalTarget; // For Avoid: success if at or under limit
-      const wasCompleted = habit.completedOn.includes(date);
+  const updateGoalProgress = useCallback(async (habitId: string, date: string, progress: number) => {
+    const currentUserId = getCurrentUserId();
+    if (!currentUserId || !Number.isFinite(progress) || progress < 0) return;
+    const habit = latestHabit(habitId, currentUserId);
+    if (!habit || habit.approach !== 'goal' || !habit.goalTarget || isAutomaticHealthHabit(habit)) return;
+    await persistProgress(habit, { ...withGoalProgress(habit, date, progress), userId: currentUserId }, currentUserId);
+  }, [getCurrentUserId, latestHabit, persistProgress]);
 
-      // Update completedOn
-      let updatedCompletedOn: string[];
-      if (habit.type === 'do') {
-        // For Do habits: add to completedOn when goal is met
-        if (isCompleted && !wasCompleted) {
-          updatedCompletedOn = [...habit.completedOn, date];
-        } else if (!isCompleted && wasCompleted) {
-          updatedCompletedOn = habit.completedOn.filter((d) => d !== date);
-        } else {
-          updatedCompletedOn = habit.completedOn;
-        }
-      } else {
-        // For Avoid habits: add to completedOn only when limit is EXCEEDED (slip)
-        // progress === goalTarget is success (reached limit), not a slip
-        // progress > goalTarget is a slip (exceeded limit)
-        const isSlip = progress > habit.goalTarget;
-        if (isSlip && !wasCompleted) {
-          updatedCompletedOn = [...habit.completedOn, date];
-        } else if (!isSlip && wasCompleted) {
-          updatedCompletedOn = habit.completedOn.filter((d) => d !== date);
-        } else {
-          updatedCompletedOn = habit.completedOn;
-        }
-      }
-
-      const updatedHabit: Habit = {
-        ...habit,
-        currentProgress: updatedProgress,
-        completedOn: updatedCompletedOn,
-      };
-
-      // Optimistic update
-      setHabits((prev) => prev.map((h) => (h.id === habitId ? updatedHabit : h)));
-
-      try {
-        if (isOnline) {
-          const supabaseHabit = mapAppHabitToSupabaseHabit(updatedHabit);
-          const { error } = await retryWithBackoff(async () => {
-            return await supabase.from('habits').upsert([supabaseHabit]);
-          });
-
-          if (error) {
-            // Rollback optimistic update
-            setHabits(previousHabits);
-            await handleApiError(error, 'Failed to update goal progress');
-            throw error;
-          }
-
-          updateLastSyncSuccessAt();
-        } else {
-          // Offline - add to sync queue
-          await addToSyncQueue({
-            type: 'update',
-            table: 'habits',
-            data: mapAppHabitToSupabaseHabit(updatedHabit) as unknown as Record<string, unknown>,
-          });
-        }
-      } catch (error) {
-        // Rollback optimistic update
-        setHabits(previousHabits);
-        await handleApiError(error, 'Failed to update goal progress');
-        throw error;
-      } finally {
-        setIsMutating(false);
-      }
-    },
-    [habits, isOnline, isMutating, setIsMutating, getCurrentUserId, setHabits, updateLastSyncSuccessAt]
-  );
+  const updateHealthProgress = useCallback(async (habitId: string, metric: 'steps' | 'distance', totals: Record<string, number>) => {
+    const currentUserId = getCurrentUserId();
+    if (!currentUserId) return;
+    const habit = latestHabit(habitId, currentUserId);
+    if (!habit || habit.healthConnect?.metric !== metric || habit.type !== 'do' || !habit.goalTarget) return;
+    let next = habit;
+    for (const [date, total] of Object.entries(totals)) {
+      if (date < habit.startDate || date < habit.healthConnect.sinceDate || !Number.isFinite(total) || total < 0) continue;
+      const expectedCompleted = total >= habit.goalTarget;
+      if (next.currentProgress?.[date] === total && next.completedOn.includes(date) === expectedCompleted) continue;
+      next = withGoalProgress(next, date, total);
+    }
+    if (next !== habit) await persistProgress(habit, { ...next, userId: currentUserId }, currentUserId);
+  }, [getCurrentUserId, latestHabit, persistProgress]);
 
   return {
     addHabit,
@@ -682,5 +595,6 @@ export const useHabits = ({
     deleteHabit,
     toggleHabitCompletion,
     updateGoalProgress,
+    updateHealthProgress,
   };
 };

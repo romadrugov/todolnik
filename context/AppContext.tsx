@@ -1,3 +1,4 @@
+import { useHealthHabitSync } from './hooks/useHealthHabitSync';
 import { mergeServerHabit, withHabitCompletion, type HabitCompletionAction, type PendingHabitCompletion } from '../utils/habitProgress';
 /**
  * AppContext.tsx - Главный контекст приложения
@@ -414,7 +415,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     });
 
     // Use habits hook
-    const { addHabit, updateHabit, updateHabitOrder, deleteHabit, toggleHabitCompletion, updateGoalProgress } = useHabits({
+    const { addHabit, updateHabit, updateHabitOrder, deleteHabit, toggleHabitCompletion, updateGoalProgress, updateHealthProgress } = useHabits({
       habits,
       habitsRef,
       pendingHabitCompletions,
@@ -427,6 +428,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       getCurrentUserId,
       userRef,
     });
+
+    useHealthHabitSync(user?.id, habits, pendingHabitCompletions, updateHealthProgress);
 
     const hasSession = () => !!getCurrentUserId();
 

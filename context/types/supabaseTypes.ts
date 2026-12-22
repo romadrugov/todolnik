@@ -100,6 +100,8 @@ export interface SupabaseHabitRow {
   goal_target?: number | null;
   goal_unit?: string | null;
   current_progress?: Record<string, number> | null;
+  health_connect?: import('../../types').HealthHabitConfig | null;
+  health_water_events?: import('../../types').HealthWaterEvent[] | null;
   color: string;
   text_color: string;
   challenge_mode: boolean;

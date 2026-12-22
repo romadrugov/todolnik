@@ -573,7 +573,7 @@ const LoggedInView: React.FC = () => {
                     <h3 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark px-2">Settings</h3>
                     
                     <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-3xl overflow-visible shadow-sm">
-                        <HealthConnectSettings />
+                        <HealthConnectSettings linkedMetrics={habits.flatMap(h => h.healthConnect ? [h.healthConnect.metric] : [])} />
                         {/* Theme Setting */}
                         <div className="px-4 py-3 border-b border-outline-light/10 dark:border-outline-dark/10">
                             <div className="flex items-center mb-2">
@@ -749,7 +749,7 @@ const LoggedInView: React.FC = () => {
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.5.3
+                    todolnik v0.5.4
                 </p>
             </div>
 
