@@ -174,6 +174,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 ### Health Connect habits (0.6.2)
 - Added optional habit links for hydration (manual marks, configurable ml per unit, capped at goal), daily steps and distance (automatic, read-only progress). Existing habits may be linked without exporting old marks. No exercise duration or excess hydration.
 - Android requests separate permissions per metric. Daily aggregate sync is foreground-only; web prepares habit links and displays synced progress. Hydration uses stable client record IDs and revisioned undo; no backfill of historic marks. Initial support targets one primary Android device.
-- Owner applied additive nullable JSONB habit columns in Supabase. Local web and Android Vite builds and 109 tests passed per branch. Native signed build and physical-device end-to-end verification pending.
+- Owner applied additive nullable JSONB habit columns in Supabase. Local web and Android Vite builds and 109 tests passed per branch. Native signed build verified; physical-device end-to-end verification pending.
 - Before public Play distribution, review privacy disclosures, Health Apps declaration and data safety for the new stored progress and hydration intents.
 
+
+- Signed Android 0.6.2 build #30.1 succeeded after correcting the SDK metadata factory to `Metadata.manualEntry`. [CI run](https://github.com/romadrugov/todolnik/actions/runs/50967452000) passed 109 tests, Gradle release, permanent-key verification, package/label/versionCode 6006 checks and published the [release](https://github.com/romadrugov/todolnik/releases/tag/v0.6.2-build.30.1).
+- Web 0.5.4 deployed and live-site verification passed in [run #50967011796](https://github.com/romadrugov/todolnik/actions/runs/50967011796).
