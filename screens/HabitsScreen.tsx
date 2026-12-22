@@ -1,3 +1,4 @@
+import { useHomePreferences } from '../context/HomePreferencesContext';
 import { Check } from 'lucide-react';
 import { isHabitCompletedForDate } from '../utils/dailyHabitProgress';
 import InitialDataState from '../components/InitialDataState';
@@ -48,12 +49,14 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
 }) => {
     const { initialDataStatus, user } = useStore();
     const userId = user?.id ?? '';
-    const [displays, setDisplays] = useState(() => readHabitDisplays(userId));
+    const preferences = useHomePreferences();
+    const [localDisplays, setDisplays] = useState(() => readHabitDisplays(userId));
+    const displays = preferences?.displays ?? localDisplays;
     const getDisplay = (habitId: string) => displays[habitId] ?? DEFAULT_HABIT_DISPLAY;
     const changeDisplay = (habitId: string, display: HabitDisplay) => {
         const next = { ...displays, [habitId]: display };
-        setDisplays(next);
-        saveHabitDisplays(userId, next);
+        if (preferences) preferences.setDisplay(habitId, display);
+        else { setDisplays(next); saveHabitDisplays(userId, next); }
         if (getDisplay(habitId).view !== display.view) setMenuOpenForHabit(null);
     };
     const [displayDialogId, setDisplayDialogId] = useState<string | null>(null);

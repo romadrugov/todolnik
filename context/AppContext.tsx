@@ -1,3 +1,4 @@
+import { HomePreferencesProvider } from './HomePreferencesContext';
 import { useHealthHabitSync } from './hooks/useHealthHabitSync';
 import { mergeServerHabit, withHabitCompletion, type HabitCompletionAction, type PendingHabitCompletion } from '../utils/habitProgress';
 /**
@@ -1319,7 +1320,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
 
     return (
         <AppContext.Provider value={value}>
-            {children}
+            <HomePreferencesProvider userId={user?.id ?? ""}>{children}</HomePreferencesProvider>
         </AppContext.Provider>
     );
     };

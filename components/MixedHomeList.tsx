@@ -1,3 +1,4 @@
+import { useHomePreferences } from '../context/HomePreferencesContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { homeGridPositions } from '../utils/homeGrid';
 import { mergeHomeOrder, moveHomeItem, orderVisibleHomeItems, readHomeOrder, saveHomeOrder, type HomeItem } from '../utils/unifiedHome';
@@ -9,7 +10,9 @@ const interactive = (target: EventTarget | null) => {
 };
 
 export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
-    const [saved, setSaved] = useState(() => readHomeOrder(userId));
+    const preferences = useHomePreferences();
+    const [localSaved, setSaved] = useState(() => readHomeOrder(userId));
+    const saved = preferences?.order ?? localSaved;
     const fullOrder = mergeHomeOrder(saved, allIds);
     const itemMap = new Map(items.map(item => [item.id, item]));
     const grid = items.some(item => item.size === 'square');
@@ -32,7 +35,9 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
         if (completed.has(from) !== completed.has(to)) return;
         const group = visible.filter(id => completed.has(id) === completed.has(from));
         const next = moveHomeItem(fullOrder, group, from, to);
-        setSaved(next); saveHomeOrder(userId, next);
+        if (next === fullOrder) return;
+        if (preferences) preferences.setOrder(next);
+        else { setSaved(next); saveHomeOrder(userId, next); }
     };
     const begin = (id: string) => { active.current = id; target.current = id; setDragged(id); setOver(id); if(host.current) host.current.dataset.reordering = 'true'; };
     const hover = (id: string) => {
