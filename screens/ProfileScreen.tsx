@@ -15,13 +15,11 @@ interface ProfileScreenProps {
   onBack: () => void;
   unified?: boolean;
   onUnifiedChange?: (value: boolean) => void;
-  habitsFirst?: boolean;
-  onHabitsFirstChange?: (value: boolean) => void;
 }
 
 // Logged-in view is a top-level component so it is not
 // remounted on every context change (avoids scroll/visual flicker).
-const LoggedInView: React.FC<Omit<ProfileScreenProps, 'onBack'>> = ({ unified, onUnifiedChange, habitsFirst, onHabitsFirstChange }) => {
+const LoggedInView: React.FC<Omit<ProfileScreenProps, 'onBack'>> = ({ unified, onUnifiedChange }) => {
   const {
     user,
     logout,
@@ -583,10 +581,6 @@ const LoggedInView: React.FC<Omit<ProfileScreenProps, 'onBack'>> = ({ unified, o
                             <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">unified home</span>
                             <FormSwitch label="unified home" checked={!!unified} onChange={onUnifiedChange}/>
                         </div>}
-                        {unified && onHabitsFirstChange && <div className="px-4 py-3 border-b border-outline-light/10 dark:border-outline-dark/10 flex items-center justify-between gap-3">
-                            <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">habits first</span>
-                            <FormSwitch label="habits first" checked={habitsFirst !== false} onChange={onHabitsFirstChange}/>
-                        </div>}
                         {/* Theme Setting */}
                         <div className="px-4 py-3 border-b border-outline-light/10 dark:border-outline-dark/10">
                             <div className="flex items-center mb-2">
@@ -762,7 +756,7 @@ const LoggedInView: React.FC<Omit<ProfileScreenProps, 'onBack'>> = ({ unified, o
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.6.0
+                    todolnik v0.6.1
                 </p>
             </div>
 

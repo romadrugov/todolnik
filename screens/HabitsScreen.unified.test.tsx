@@ -3,6 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HabitsScreen from './HabitsScreen';
 import CreateItemMenu from '../components/CreateItemMenu';
+import MixedHomeList from '../components/MixedHomeList';
+import { getToday, getYesterday } from '../utils/dateUtils';
 import { readHabitDisplays, saveHabitDisplays, setUnifiedHomeEnabled, unifiedHomeEnabled } from '../utils/unifiedHome';
 import type { Habit } from '../types';
 vi.mock('../context/AppContext', () => ({ useStore: () => ({ user: { id: 'test' }, initialDataStatus: 'ready' }) }));
@@ -31,11 +33,43 @@ describe('unified home', () => {
     await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="mark as completed"]')!.click());
     expect(toggle.mock.calls[0].slice(0,2)).toEqual(['daily','2026-01-02']);
     await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="more actions"]')!.click());
-    const choice = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === 'weekly')!;
+    const entry = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === 'display')!;
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => entry.click());
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const choice = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === 'weekly')!;
     await act(async () => choice.click());
+    expect(readHabitDisplays('test').daily).toBeUndefined();
+    await act(async () => Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === 'save')!.click());
     expect(readHabitDisplays('test').daily.view).toBe('Weekly');
     expect(card('daily').querySelectorAll('button').length).toBeGreaterThan(7);
     expect(localStorage.getItem('habitsView')).toBe('Overall');
+  });
+  it('interleaves list cards with habits, persists the order and keeps the edit action', async () => {
+    const ids = ['habit:daily','habit:weekly','habit:overall','list:work'];
+    const render = () => <HabitsScreen embedded habits={habits} currentDate="2026-01-02" renderMixedItems={items =>
+      <MixedHomeList items={[...items,{id:'list:work',node:<div>work tasks</div>}]} allIds={ids} userId="test"/>}/>;
+    await act(async () => root.render(render()));
+    const order = () => [...host.querySelectorAll<HTMLElement>('[data-home-id]')].map(el => el.dataset.homeId);
+    expect(order()).toEqual(ids);
+    const work = host.querySelector('[data-home-id="list:work"]')!;
+    await act(async () => work.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true})));
+    expect(order()).toEqual(['habit:daily','habit:weekly','list:work','habit:overall']);
+    await act(async () => root.render(null)); await act(async () => root.render(render()));
+    expect(order()).toEqual(['habit:daily','habit:weekly','list:work','habit:overall']);
+  });
+  it('shows the reset message only for an avoid habit with a slip today', async () => {
+    const challenge = {challengeMode:true, challengeDays:30, resetChallengeOnFailure:true, startDate:getYesterday()};
+    const sample: Habit[] = [
+      {...habits[0], ...challenge, approach:'goal', goalType:'time', goalTarget:30},
+      {...habits[0], ...challenge, id:'avoid', type:'avoid', completedOn:[getToday()]},
+      {...habits[0], ...challenge, id:'avoid-yesterday', type:'avoid', completedOn:[getYesterday()]}
+    ];
+    await act(async () => root.render(<HabitsScreen embedded habits={sample} currentDate={getToday()}/>));
+    expect(card('daily').textContent).not.toContain('no worries');
+    expect(card('daily').textContent).toContain('challenge:');
+    expect(card('avoid').textContent).toContain('no worries');
+    expect(card('avoid-yesterday').textContent).not.toContain('no worries');
   });
   it('keeps legacy global view and the saved layout independent', async () => {
     setUnifiedHomeEnabled(false);

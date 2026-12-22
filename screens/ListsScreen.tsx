@@ -425,9 +425,10 @@ interface ListsScreenProps {
     onBack: () => void;
     /** Only render edit/collab dialogs over current view (e.g. over Tasks), no list content */
     dialogOnly?: boolean;
+    unified?: boolean;
 }
 
-const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEditListId, onConsumedEditListId, dialogOnly }) => {
+const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEditListId, onConsumedEditListId, dialogOnly, unified = false }) => {
     const {
         lists,
         tasks,
@@ -767,7 +768,7 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
             {sortedLists.length > 0 && (
              <button
                 onClick={() => setIsAddDialogOpen(true)}
-                className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-10 ripple text-label-large"
+                className={`fixed ${unified ? "bottom-[max(1.5rem,env(safe-area-inset-bottom))]" : "bottom-24"} right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-10 ripple text-label-large`}
                 aria-label="create new list"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

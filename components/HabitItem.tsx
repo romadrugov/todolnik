@@ -10,6 +10,7 @@ import TimeGoalModal from './TimeGoalModal';
 import RepeatChallengeModal from './RepeatChallengeModal';
 import ExtendChallengeModal from './ExtendChallengeModal';
 import ConfettiRain from './ConfettiRain';
+import { HabitDisplayMenuItem } from './HabitDisplayMenu';
 
 interface HabitItemProps {
   habit: Habit;
@@ -23,7 +24,7 @@ interface HabitItemProps {
   isExpanded?: boolean;
   onToggleExpanded?: () => void;
   habitView?: HabitView;
-  displayMenu?: React.ReactNode;
+  onDisplay?: () => void;
 }
 
 const HabitItem: React.FC<HabitItemProps> = ({
@@ -38,7 +39,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
   isExpanded = true,
   onToggleExpanded,
   habitView,
-  displayMenu,
+  onDisplay,
 }) => {
   const [isButtonPressed, setIsButtonPressed] = useState(false);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
@@ -155,7 +156,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
       const todayDate = new Date(`${today}T12:00:00.000Z`);
       
       let consecutiveCompleted = 0;
-      let lastFailureDate: Date | null = null;
       
       // Go through all days from startDate to yesterday to find last failure
       const checkDate = new Date(startDate);
@@ -176,7 +176,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
         }
         
         if (wasFailure) {
-          lastFailureDate = new Date(checkDate);
           consecutiveCompleted = 0;
         } else if (checkDateStr >= habit.startDate) {
           // Count completed days after last failure
@@ -197,7 +196,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
       } else if (habit.type === 'avoid') {
         // Avoid: slipped today = real failure, reset and show "No worries!"
         consecutiveCompleted = 0;
-        lastFailureDate = todayDate;
       }
       // Do: today not completed is NOT a failure (day not over) — keep streak, show 6/7
       
@@ -208,7 +206,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
           (consecutiveCompleted / habit.challengeDays) * 100,
           100
         ),
-        hasResetMessage: lastFailureDate !== null && consecutiveCompleted === 0,
+        hasResetMessage: habit.type === 'avoid' && completedOn.includes(today) && consecutiveCompleted === 0,
       };
     } else {
       // No reset: count completed days within challenge period (>= startDate, <= today)
@@ -513,7 +511,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         if (menuButtonRef.current) {
           const rect = menuButtonRef.current.getBoundingClientRect();
           setMenuPosition({
-            top: displayMenu ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 350)) : rect.bottom + 4,
+            top: onDisplay ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
             left: Math.max(8, rect.right - 160)
           });
         }
@@ -594,7 +592,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                   if (menuButtonRef.current) {
                     const rect = menuButtonRef.current.getBoundingClientRect();
                     setMenuPosition({
-                      top: displayMenu ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 350)) : rect.bottom + 4,
+                      top: onDisplay ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
                       left: Math.max(8, rect.right - 160)
                     });
                   }
@@ -617,7 +615,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     zIndex: 9999,
                     top: `${menuPosition.top}px`,
                     left: `${menuPosition.left}px`,
-                    maxHeight: displayMenu ? "calc(100dvh - 16px)" : undefined, overflowY: displayMenu ? "auto" : undefined
+                    maxHeight: onDisplay ? "calc(100dvh - 16px)" : undefined, overflowY: onDisplay ? "auto" : undefined
                   }}
                   ref={menuRef}
                 >
@@ -660,7 +658,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         <span>delete</span>
                       </button>
                     )}
-                    {displayMenu}
+                    {onDisplay && <HabitDisplayMenuItem onOpen={() => { setIsMenuOpen(false); setMenuPosition(null); onDisplay(); }}/> }
                   </div>
                 </div>,
                 document.body
@@ -801,7 +799,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
           /* In-progress challenge */
           <div className="mb-3">
             <div className={`flex items-center ${habitView === 'Today' ? 'justify-start' : 'justify-between'} mb-1`}>
-              {challengeProgress.hasResetMessage && habitView === 'Today' ? (
+              {challengeProgress.hasResetMessage && habitView === 'Today' && currentDate === today ? (
                 <span className={`text-body-small font-medium ${habit.textColor} opacity-80`}>
                   no worries! try again tomorrow 🤘
                 </span>

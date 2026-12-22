@@ -1,3 +1,4 @@
+import type { HomeItem } from './utils/unifiedHome';
 import { unifiedHomeEnabled, setUnifiedHomeEnabled } from './utils/unifiedHome';
 import { persistentView, readRestorableView, resolveStartupView } from './utils/navigation';
 import type { HabitCompletionAction } from './utils/habitProgress';
@@ -210,16 +211,11 @@ const isAuthProtectedView = (currentView: View, detailListId: string | null): bo
 type AuthGateState = 'ok' | 'wait' | View;
 
 function App() {
-    const { user, isFetching, initialDataStatus, tasks, habits, toggleHabitCompletion, updateGoalProgress, deleteHabit, updateHabitOrder, updateHabit } = useStore();
+    const { user, isFetching, tasks, habits, toggleHabitCompletion, updateGoalProgress, deleteHabit, updateHabitOrder, updateHabit } = useStore();
     const [unified, setUnified] = useState(() => unifiedHomeEnabled());
-    const [habitsFirst, setHabitsFirst] = useState(() => localStorage.getItem('todolnik.habitsFirst') !== 'false');
     const changeUnified = (value: boolean) => {
         setUnifiedHomeEnabled(value);
         setUnified(value);
-    };
-    const changeHabitsFirst = (value: boolean) => {
-        localStorage.setItem('todolnik.habitsFirst', String(value));
-        setHabitsFirst(value);
     };
     const [view, setView] = useState<View>(() =>
         resolveStartupView(window.location.hash, localStorage.getItem('lastView'))
@@ -1100,8 +1096,8 @@ function App() {
         );
     }
 
-    const renderHabitSection = () => (
-        <HabitsScreen key={user?.id} embedded={unified}
+    const renderHabitSection = (renderMixedItems?: (items: HomeItem[]) => React.ReactNode) => (
+        <HabitsScreen key={user?.id} embedded={unified} renderMixedItems={renderMixedItems}
                             navigateTo={navigateTo}
                             onAddHabit={() => handleAddHabit(getToday())}
                             habits={habits}
@@ -1155,7 +1151,7 @@ function App() {
             return <AddHabitScreen onDone={handleDoneAddHabit} habitToEdit={habitToEdit} />;
         }
         if (view === 'profile') {
-            return <ProfileScreen onBack={handleBackFromProfile} unified={unified} onUnifiedChange={changeUnified} habitsFirst={habitsFirst} onHabitsFirstChange={changeHabitsFirst} />;
+            return <ProfileScreen onBack={handleBackFromProfile} unified={unified} onUnifiedChange={changeUnified} />;
         }
         if (view === 'listDetail' && listDetailId) {
             return <ListDetailScreen listId={listDetailId} onBack={handleBackFromListDetail} onEditTask={handleEditTask} onEditSubtask={handleEditSubtask} />;
@@ -1184,7 +1180,7 @@ function App() {
                             }
                         }
                     }}
-                    className="flex-grow overflow-y-auto pb-20"
+                    className={`flex-grow overflow-y-auto ${unified ? "" : "pb-20"}`}
                 >
                     {/* FIX: Removed unused `onAddTask` prop from `TasksScreen` to resolve TypeScript error. */}
                     {(view === 'tasks' || (unified && view === 'habits')) && (
@@ -1195,8 +1191,7 @@ function App() {
                         localStorage.setItem('tasksCurrentDate', date);
                     }} onAddTask={() => handleAddTask(currentDate)}
                         onAddHabit={unified ? () => handleAddHabit(currentDate) : undefined}
-                        habitsFirst={habitsFirst}
-                        habitsSection={unified && (habits.length > 0 || (tasks.length > 0 && initialDataStatus !== 'ready')) ? <section className="mb-4" aria-label="habits"><h2 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">habits</h2>{renderHabitSection()}</section> : undefined}
+                        renderHabits={unified ? renderHabitSection : undefined}
                         navigateTo={navigateTo} onEditList={(listId) => setListIdToEditOnLists(listId)} />
                         {listIdToEditOnLists && (
                             <ListsScreen
@@ -1209,11 +1204,11 @@ function App() {
                         )}
                         </>
                     )}
-                    {view === 'lists' && <ListsScreen onSelectList={handleSelectList} onBack={() => navigateTo('tasks')} openEditListId={listIdToEditOnLists} onConsumedEditListId={handleConsumedEditListId} />}
+                    {view === 'lists' && <ListsScreen unified={unified} onSelectList={handleSelectList} onBack={() => navigateTo('tasks')} openEditListId={listIdToEditOnLists} onConsumedEditListId={handleConsumedEditListId} />}
                     {!unified && view === 'habits' && renderHabitSection()}
 
                 </main>
-                {view !== 'login' && <BottomNav activeView={view} navigateTo={navigateTo} unified={unified} />}
+                {!unified && view !== 'login' && <BottomNav activeView={view} navigateTo={navigateTo} unified={unified} />}
             </div>
         );
     };

@@ -13,7 +13,7 @@ export default function CreateItemMenu({ onAddTask, onAddHabit }: { onAddTask: (
         return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', keyboard); };
     }, [open]);
     const choose = (action: () => void) => { setOpen(false); action(); };
-    return <div ref={ref} className="fixed bottom-24 right-6 z-30">
+    return <div ref={ref} className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 z-30">
         {open && <div role="group" aria-label="create item" className="absolute bottom-full right-0 mb-3 w-44 rounded-2xl bg-surface-light dark:bg-surface-dark shadow-xl ring-1 ring-black/5 dark:ring-white/10 p-2 space-y-1">
             <button type="button" onClick={() => choose(onAddTask)} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark">
                 <ListTodo size={20} aria-hidden="true"/> task

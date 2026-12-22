@@ -6,14 +6,15 @@ import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 're
 import { createPortal } from 'react-dom';
 import type { View, Habit, HabitView } from '../types';
 import HabitItem from '../components/HabitItem';
-import HabitDisplayMenu from '../components/HabitDisplayMenu';
-import { DEFAULT_HABIT_DISPLAY, readHabitDisplays, saveHabitDisplays, type HabitDisplay } from '../utils/unifiedHome';
+import HabitDisplayDialog, { HabitDisplayMenuItem } from '../components/HabitDisplayMenu';
+import { DEFAULT_HABIT_DISPLAY, readHabitDisplays, saveHabitDisplays, type HabitDisplay, type HomeItem } from '../utils/unifiedHome';
 import QuantityGoalModal from '../components/QuantityGoalModal';
 import TimeGoalModal from '../components/TimeGoalModal';
 import { getToday, getLast7Days, getCurrentWeekDays, getMultipleWeeks, getDayOfWeekAbbr, toLocalISOString } from '../utils/dateUtils';
 
 interface HabitsScreenProps {
     embedded?: boolean;
+    renderMixedItems?: (items: HomeItem[]) => React.ReactNode;
     onAddHabit?: () => void;
     navigateTo?: (view: View) => void;
     habits?: Habit[]; // Will come from context later
@@ -29,6 +30,7 @@ interface HabitsScreenProps {
 
 const HabitsScreen: React.FC<HabitsScreenProps> = ({
     embedded = false,
+    renderMixedItems,
     onAddHabit,
     navigateTo,
     habits = [], // Default to empty array until context is ready
@@ -51,7 +53,9 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
         saveHabitDisplays(userId, next);
         if (getDisplay(habitId).view !== display.view) setMenuOpenForHabit(null);
     };
-    const renderDisplayMenu = (habitId: string) => <HabitDisplayMenu display={getDisplay(habitId)} onChange={display => changeDisplay(habitId, display)} />;
+    const [displayDialogId, setDisplayDialogId] = useState<string | null>(null);
+    const openDisplay = (habitId: string) => { setMenuOpenForHabit(null); setDisplayDialogId(habitId); };
+    const renderDisplayMenu = (habitId: string) => <HabitDisplayMenuItem onOpen={() => openDisplay(habitId)}/>;
     // Habit view tabs: Today, Weekly, Overall (must be declared before currentDate calculation)
     const [habitView, setHabitView] = useState<HabitView>(() => {
         const saved = localStorage.getItem('habitsView');
@@ -311,7 +315,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 setMenuPositions(prev => ({
                     ...prev,
                     [menuOpenForHabit]: {
-                        top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 350)) : rect.bottom + 4,
+                        top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
                         left: Math.max(8, rect.right - 160)
                     }
                 }));
@@ -524,6 +528,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     
     // Ensure draggable state is maintained after re-renders (e.g., after expand/collapse)
     useEffect(() => {
+        if (renderMixedItems) return;
         // Use requestAnimationFrame to ensure DOM is ready
         requestAnimationFrame(() => {
             habitDraggableState.current.forEach((isDraggable, habitId) => {
@@ -546,7 +551,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     }, [expandedHabits, localSortedHabits]);
 
     // Helper function to create drag-and-drop wrapper props for a habit
-    const getDragAndDropProps = (habit: Habit) => ({
+    const getDragAndDropProps = (habit: Habit) => renderMixedItems ? { "data-habit-id": habit.id } : ({
         'data-habit-id': habit.id,
         className: `transition-all duration-300 ${draggedHabitId === habit.id ? 'opacity-40' : 'cursor-grab'}`,
         style: {
@@ -820,7 +825,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 isExpanded={expandedHabits[habit.id] !== false}
                 onToggleExpanded={() => toggleHabitExpanded(habit.id)}
                 habitView="Today"
-                displayMenu={embedded ? renderDisplayMenu(habit.id) : undefined}
+                onDisplay={embedded ? () => openDisplay(habit.id) : undefined}
             />
         </div>
     );
@@ -1080,7 +1085,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                             setMenuPositions(prev => ({
                                                                 ...prev,
                                                                 [habit.id]: {
-                                                                    top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 350)) : rect.bottom + 4,
+                                                                    top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
                                                                     left: Math.max(8, rect.right - 160)
                                                                 }
                                                             }));
@@ -1795,7 +1800,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                             setMenuPositions(prev => ({
                                                                 ...prev,
                                                                 [habit.id]: {
-                                                                    top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 350)) : rect.bottom + 4,
+                                                                    top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
                                                                     left: Math.max(8, rect.right - 160)
                                                                 }
                                                             }));
@@ -1965,6 +1970,20 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
 
     };
 
+    const renderedHabits = localSortedHabits.map(habit => {
+                            const display = embedded ? getDisplay(habit.id) : { view: habitView, weeks: weeklyWeeksCount };
+                            if (display.view === 'Today') {
+                                if (currentDate < habit.startDate) return null;
+                                return { id: "habit:" + habit.id, node: renderDailyHabit(habit) };
+                            }
+                            if (display.view === 'Weekly') {
+                                if (!getMultipleWeeks(display.weeks, embedded ? currentDate : undefined).flat().some(date => date >= habit.startDate)) return null;
+                                return { id: "habit:" + habit.id, node: renderWeeklyHabit(habit, display.weeks) };
+                            }
+                            if (embedded && habit.startDate > currentDate) return null;
+                            return { id: "habit:" + habit.id, node: renderOverallHabit(habit) };
+                        }).filter(item => item !== null);
+
     return (
         <div className={embedded ? "flex flex-col" : "flex flex-col h-full"} ref={screenContainerRef}>
             {/* View tabs */}
@@ -2052,9 +2071,9 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 onTouchStartCapture={handlePinchStartCapture}
                 onTouchMoveCapture={handlePinchMoveCapture}
             >
-                {sortedHabits.length === 0 && initialDataStatus !== 'ready' ? (
+                {!renderMixedItems && sortedHabits.length === 0 && initialDataStatus !== 'ready' ? (
                     <InitialDataState status={initialDataStatus} />
-                ) : sortedHabits.length === 0 ? (
+                ) : !renderMixedItems && sortedHabits.length === 0 ? (
                     embedded ? null : (
                     // Empty state
                     <div className="flex flex-col items-center justify-center h-full px-6">
@@ -2086,19 +2105,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                     )
                 ) : (
                     <div className={embedded ? 'space-y-3' : 'space-y-3 pb-24'}>
-                        {localSortedHabits.map(habit => {
-                            const display = embedded ? getDisplay(habit.id) : { view: habitView, weeks: weeklyWeeksCount };
-                            if (display.view === 'Today') {
-                                if (currentDate < habit.startDate) return null;
-                                return renderDailyHabit(habit);
-                            }
-                            if (display.view === 'Weekly') {
-                                if (!getMultipleWeeks(display.weeks, embedded ? currentDate : undefined).flat().some(date => date >= habit.startDate)) return null;
-                                return renderWeeklyHabit(habit, display.weeks);
-                            }
-                            if (embedded && habit.startDate > currentDate) return null;
-                            return renderOverallHabit(habit);
-                        })}
+                        {renderMixedItems ? renderMixedItems(renderedHabits) : renderedHabits.map(item => item.node)}
                         {/* Goal modals for Weekly view */}
                         {quantityModalOpen && (() => {
                             const habit = localSortedHabits.find(h => h.id === quantityModalOpen.habitId);
@@ -2149,6 +2156,8 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 )}
             </div>
 
+            {displayDialogId && <HabitDisplayDialog key={displayDialogId} display={getDisplay(displayDialogId)}
+                onClose={() => setDisplayDialogId(null)} onSave={display => { changeDisplay(displayDialogId, display); setDisplayDialogId(null); }}/>}
             {/* Floating Add Habit Button */}
             {!embedded && <button
                 onClick={handleAddHabit}

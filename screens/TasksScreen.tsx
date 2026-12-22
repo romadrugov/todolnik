@@ -1,3 +1,5 @@
+import MixedHomeList from '../components/MixedHomeList';
+import type { HomeItem } from '../utils/unifiedHome';
 import CreateItemMenu from '../components/CreateItemMenu';
 import InitialDataState from '../components/InitialDataState';
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
@@ -33,15 +35,14 @@ interface TasksScreenProps {
     setCurrentDate: (date: string) => void;
     onAddTask: () => void;
     onAddHabit?: () => void;
-    habitsSection?: React.ReactNode;
-    habitsFirst?: boolean;
+    renderHabits?: (renderMixedItems: (items: HomeItem[]) => React.ReactNode) => React.ReactNode;
     navigateTo: (view: import('../types').View) => void;
     onEditList?: (listId: string) => void;
 }
 
-const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, onAddHabit, habitsSection, habitsFirst = true, navigateTo, onEditList }) => {
+const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, onAddHabit, renderHabits, navigateTo, onEditList }) => {
     const unified = !!onAddHabit;
-    const { lists, tasks, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
+    const { lists, tasks, habits, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
     // CRITICAL DEBUG: Log whenever tasks or lists change
     useEffect(() => {
@@ -162,6 +163,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         };
         
         const handleSwipeMove = (e: TouchEvent) => {
+            if (container.querySelector('[data-reordering=true]')) { resetSwipe(); return; }
             if (!swipeStartPos.current) return;
             
             // Don't handle if touch is inside image gallery
@@ -487,6 +489,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
 
     // Ensure draggable state is maintained after re-renders (e.g., after expand/collapse)
     useEffect(() => {
+        if (unified) return;
         // Use requestAnimationFrame to ensure DOM is ready
         requestAnimationFrame(() => {
             listDraggableState.current.forEach((isDraggable, listId) => {
@@ -971,6 +974,37 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     }
 
 
+    const renderTaskList = (item: ListWithTasks) => (
+        <TaskList
+                                    list={item.list}
+                                    tasks={item.tasks}
+                                    onEditTask={onEditTask}
+                                    onEditSubtask={onEditSubtask}
+                                    onToggleCompletion={handleToggle}
+                                    onDeleteTask={deleteTask}
+                                    onSkipTask={(taskId, date) => skipTask(taskId, date)}
+                                    onMoveDate={handleMoveDateClick}
+                                    onMoveSubtaskDate={handleMoveSubtaskDateClick}
+                                    currentDate={currentDate}
+                                    isExpanded={expandedLists[item.list.id] ?? true}
+                                    onToggleExpanded={toggleExpanded}
+                                    showCompleted={hiddenCompletedLists[item.list.id] === false}
+                                    onToggleShowCompleted={toggleShowCompleted}
+                                    onEditList={onEditList ? (list) => onEditList(list.id) : undefined}
+                                    isSwipeAnimating={isAnimating || swipeOffset !== 0}
+                                />
+    );
+    const renderMixedItems = (habitItems: HomeItem[]) => {
+        const listItems = localSortedLists.map(item => ({ id: "list:" + item.list.id, node: renderTaskList(item) }));
+        const habitIds = [...habits].sort((a,b) => a.position-b.position).map(h => "habit:" + h.id);
+        const listIds = [...lists].sort((a,b) => a.position-b.position).map(l => "list:" + l.id);
+        const allIds = localStorage.getItem('todolnik.habitsFirst') === 'false' ? [...listIds, ...habitIds] : [...habitIds, ...listIds];
+        const empty = initialDataStatus !== 'ready' ? <InitialDataState status={initialDataStatus}/> :
+            lists.length === 0 ? <button onClick={() => navigateTo("lists")} className="rounded-xl px-4 py-3 text-primary-light dark:text-primary-dark bg-surface-container-light dark:bg-surface-container-dark w-full text-left">create a list</button> :
+            <p className="px-2 py-3 text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">nothing planned for this day</p>;
+        return <MixedHomeList key={user?.id ?? ""} items={[...habitItems, ...listItems]} allIds={allIds} userId={user?.id ?? ""} empty={empty}/>;
+    };
+
     return (
         <div 
             className="flex flex-col h-full relative overflow-hidden"
@@ -1013,7 +1047,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </div>
                     )}
                     </div>
-                    {!unified && <button
+                    {<button
+                        aria-label="lists"
                         onClick={() => navigateTo('lists')}
                         style={{
                             WebkitTapHighlightColor: 'transparent',
@@ -1559,6 +1594,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
 
             <div 
                 ref={scrollContainerRef}
+                data-home-scroll={unified ? "true" : undefined}
                 className="px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
                 style={{
                     transform: unified && !swipeOffset ? undefined : `translateX(${swipeOffset}px)`,
@@ -1573,7 +1609,6 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     });
                 }}
             >
-                {unified && habitsFirst && habitsSection}
                 <div
                     ref={listsContainerRef}
                     className={unified ? 'space-y-3' : 'space-y-3 pb-48'}
@@ -1582,8 +1617,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     onTouchEndCapture={handlePinchEndCapture}
                     onTouchCancelCapture={handlePinchEndCapture}
                 >
-                    {unified && <h2 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">tasks</h2>}
-                    {localSortedLists.length === 0 && initialDataStatus !== 'ready' ? (
+                    {unified && renderHabits ? renderHabits(renderMixedItems) : localSortedLists.length === 0 && initialDataStatus !== 'ready' ? (
                         <InitialDataState status={initialDataStatus} />
                     ) : lists.length === 0 && unified ? (
                         <button onClick={() => navigateTo?.("lists")} className="rounded-xl px-4 py-3 text-primary-light dark:text-primary-dark bg-surface-container-light dark:bg-surface-container-dark w-full text-left">create a list</button>
@@ -1770,24 +1804,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                   isScrollingRef.current = false;
                                 }}
                             >
-                                <TaskList
-                                    list={item.list}
-                                    tasks={item.tasks}
-                                    onEditTask={onEditTask}
-                                    onEditSubtask={onEditSubtask}
-                                    onToggleCompletion={handleToggle}
-                                    onDeleteTask={deleteTask}
-                                    onSkipTask={(taskId, date) => skipTask(taskId, date)}
-                                    onMoveDate={handleMoveDateClick}
-                                    onMoveSubtaskDate={handleMoveSubtaskDateClick}
-                                    currentDate={currentDate}
-                                    isExpanded={expandedLists[item.list.id] ?? true}
-                                    onToggleExpanded={toggleExpanded}
-                                    showCompleted={hiddenCompletedLists[item.list.id] === false}
-                                    onToggleShowCompleted={toggleShowCompleted}
-                                    onEditList={onEditList ? (list) => onEditList(list.id) : undefined}
-                                    isSwipeAnimating={isAnimating || swipeOffset !== 0}
-                                />
+                                {renderTaskList(item)}
                             </div>
                         ))
                     ) : unified ? (
@@ -1846,8 +1863,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </div>
                     )}
                 </div>
-                {unified && !habitsFirst && habitsSection}
-                {unified && <div className="h-32" aria-hidden="true" />}
+                {unified && <div className="h-24" aria-hidden="true" />}
             </div>
             {unified && onAddHabit ? <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/> : lists.length > 0 && (
             <button
