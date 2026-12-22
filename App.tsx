@@ -1,3 +1,4 @@
+import { persistentView, readRestorableView, resolveStartupView } from './utils/navigation';
 import type { HabitCompletionAction } from './utils/habitProgress';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useStore } from './context/AppContext';
@@ -209,24 +210,9 @@ type AuthGateState = 'ok' | 'wait' | View;
 
 function App() {
     const { user, isFetching, tasks, habits, toggleHabitCompletion, updateGoalProgress, deleteHabit, updateHabitOrder, updateHabit } = useStore();
-    const [view, setView] = useState<View>(() => {
-        // Initialize from URL hash or saved view from localStorage or default to 'tasks'
-        const hash = window.location.hash.replace('#', '').split('?')[0].split('&')[0]; // Get hash without query params
-        // If we have a saved task to edit and hash is 'addTask', restore editing state
-        const savedTaskId = localStorage.getItem('editingTaskId');
-        if (savedTaskId && hash === 'addTask') {
-            return 'addTask' as View;
-        }
-        if (hash === 'tasks' || hash === 'lists' || hash === 'habits' || hash === 'addTask' || hash === 'addHabit' || hash === 'profile' || hash === 'listDetail' || hash === 'login' || hash === 'landing') {
-            return hash as View;
-        }
-        // If hash is empty or not recognized, try to restore from localStorage
-        const savedView = localStorage.getItem('lastView') as View | null;
-        if (savedView && (savedView === 'tasks' || savedView === 'lists' || savedView === 'habits' || savedView === 'addTask' || savedView === 'addHabit' || savedView === 'profile' || savedView === 'listDetail' || savedView === 'login' || savedView === 'landing')) {
-            return savedView;
-        }
-        return 'tasks';
-    });
+    const [view, setView] = useState<View>(() =>
+        resolveStartupView(window.location.hash, localStorage.getItem('lastView'))
+    );
     const [taskToEdit, setTaskToEdit] = useState<Partial<Task> | null>(() => {
         // Try to restore taskToEdit from localStorage on initial load
         const savedTaskId = localStorage.getItem('editingTaskId');
@@ -440,41 +426,16 @@ function App() {
             // This is an OAuth callback - AppContext will handle it and clean up the URL
             // Wait for URL to be cleaned, then initialize view
             // First, try to preserve current view from hash if it exists (before OAuth params)
-            const hashParts = hash.split('&');
-            const hashView = hashParts.find(part =>
-                part.includes('#tasks') || part.includes('#lists') || part.includes('#habits') ||
-                part.includes('#addTask') || part.includes('#addHabit') ||
-                part.includes('#profile') || part.includes('#listDetail') || part.includes('#login') || part.includes('#landing')
-            );
-            const preservedView = hashView ? hashView.replace('#', '').split('&')[0] as View : null;
-
+            const preservedView = readRestorableView(hash);
             let attempts = 0;
             const maxAttempts = 20;
 
             const checkUrlCleaned = () => {
                 const currentHash = window.location.hash.replace('#', '').split('?')[0].split('&')[0]; // Get hash without query params
-                if (!currentHash.includes('access_token') && !currentHash.includes('type=recovery')) {
-                    // URL cleaned, restore view from hash or preserved view or saved view from localStorage or default to tasks
-                    let hashView: View = 'tasks';
-                    if (currentHash && (currentHash === 'tasks' || currentHash === 'lists' || currentHash === 'habits' || currentHash === 'addTask' || currentHash === 'addHabit' || currentHash === 'profile' || currentHash === 'listDetail' || currentHash === 'login' || currentHash === 'landing')) {
-                        hashView = currentHash as View;
-                    } else if (preservedView) {
-                        // Use preserved view from original hash
-                        hashView = preservedView;
-                    } else {
-                        // Try to restore from localStorage (for habits view with Weekly/Overall tabs)
-                        const savedView = localStorage.getItem('lastView') as View | null;
-                        if (savedView && (savedView === 'tasks' || savedView === 'lists' || savedView === 'habits' || savedView === 'addTask' || savedView === 'addHabit' || savedView === 'profile' || savedView === 'listDetail' || savedView === 'login' || savedView === 'landing')) {
-                            hashView = savedView;
-                        }
-                    }
-
-                    // CRITICAL: Never redirect away from habits view - preserve it at all costs
-                    const isHabitsView = hashView === 'habits' || preservedView === 'habits' || localStorage.getItem('lastView') === 'habits';
-                    if (isHabitsView) {
-                        hashView = 'habits';
-                    }
-
+                if (!isOAuthCallbackActive()) {
+                    const hashView = readRestorableView(currentHash) ?? preservedView ??
+                        resolveStartupView('', localStorage.getItem('lastView'));
+                    localStorage.setItem('lastView', hashView);
                     const initialState: { view: View; listDetailId: string | null; taskToEdit: Partial<Task> | null } = {
                         view: hashView,
                         listDetailId: null,
@@ -488,10 +449,8 @@ function App() {
                     setTimeout(checkUrlCleaned, 200);
                 } else {
                     // Fallback: try to restore from localStorage or default to tasks
-                    const savedView = localStorage.getItem('lastView') as View | null;
-                    const fallbackView = (savedView && (savedView === 'tasks' || savedView === 'lists' || savedView === 'habits' || savedView === 'addTask' || savedView === 'addHabit' || savedView === 'profile' || savedView === 'listDetail' || savedView === 'login' || savedView === 'landing'))
-                        ? savedView
-                        : 'tasks';
+                    const fallbackView = preservedView ?? resolveStartupView('', localStorage.getItem('lastView'));
+                    localStorage.setItem('lastView', fallbackView);
                     logger.warn('URL not cleaned after max attempts, using fallback view', { view: fallbackView }, 'App');
                     const initialState: { view: View; listDetailId: string | null; taskToEdit: Partial<Task> | null } = {
                         view: fallbackView,
@@ -510,24 +469,10 @@ function App() {
 
         // Normal initialization
         const currentHash = window.location.hash.replace('#', '').split('?')[0].split('&')[0]; // Get hash without query params
-        let initialView: View = (currentHash === 'tasks' || currentHash === 'lists' || currentHash === 'habits' || currentHash === 'addTask' || currentHash === 'addHabit' || currentHash === 'profile' || currentHash === 'listDetail' || currentHash === 'login' || currentHash === 'landing')
-            ? currentHash as View
-            : (() => {
-                // Try to restore from localStorage (for habits view with Weekly/Overall tabs)
-                const savedView = localStorage.getItem('lastView') as View | null;
-                if (savedView && (savedView === 'tasks' || savedView === 'lists' || savedView === 'habits' || savedView === 'addTask' || savedView === 'addHabit' || savedView === 'profile' || savedView === 'listDetail' || savedView === 'login' || savedView === 'landing')) {
-                    return savedView;
-                }
-                return 'tasks';
-            })();
-        // Legacy: redirect old habitStats URL to habits
-        if (currentHash === 'habitStats') {
-            initialView = 'habits';
-        }
-
-        // CRITICAL: Never redirect away from habits view on page refresh - preserve it at all costs
-        // If hash is 'habits' or saved view is 'habits', keep it as habits even if user is not authenticated
-        const isHabitsView = initialView === 'habits' || currentHash === 'habits' || localStorage.getItem('lastView') === 'habits';
+        let initialView = resolveStartupView(currentHash, localStorage.getItem('lastView'));
+        const isHabitsView = initialView === 'habits';
+        // Migrate old installations and remember the stable screen, never the editor.
+        localStorage.setItem('lastView', initialView);
 
         // CRITICAL FIX: Check for OAuth callback before redirecting to login
         // On mobile/PWA, OAuth callback processing can take time, so we need to wait
@@ -550,29 +495,11 @@ function App() {
             }
         }
 
-        // Only initialize history state if it's not already set
-        // This prevents unnecessary updates in React.StrictMode
-        if (!window.history.state || !window.history.state.view) {
-            // CRITICAL: For habits view, always ensure it's set correctly
-            const finalView = isHabitsView ? 'habits' : initialView;
-            const initialState: { view: View; listDetailId: string | null; taskToEdit: Partial<Task> | null } = {
-                view: finalView,
-                listDetailId: null,
-                taskToEdit: null,
-            };
-            // Use root path for all views
-            // Only update if hash doesn't match or state is missing
-            // CRITICAL: For habits view, always ensure hash is 'habits'
-            const hashToUse = isHabitsView ? 'habits' : finalView;
-            if (currentHash !== hashToUse || !window.history.state) {
-                window.history.replaceState(initialState, '', `/#${hashToUse}`);
-            }
-            // Update view state to match URL only if different
-            // CRITICAL: Always set to habits if it's habits view
-            if (finalView !== view) {
-                setView(finalView);
-            }
+        // Replace stale editor history even when WebView restores history.state.
+        if (currentHash !== initialView || window.history.state?.view !== initialView) {
+            window.history.replaceState({ view: initialView, listDetailId: null, taskToEdit: null }, '', `/#${initialView}`);
         }
+        setView(initialView);
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Handle browser back/forward navigation
@@ -588,44 +515,11 @@ function App() {
 
             // Always process popstate, but use flag to prevent navigation loops
             const state = event.state;
-            let newView: View | null = null;
-
-            if (state && state.view) {
-                // Restore state from history
-                newView = state.view;
-            } else {
-                // Fallback: try to get view from URL hash
-                const hash = window.location.hash.replace('#', '').split('?')[0].split('&')[0]; // Get hash without query params
-                if (hash === 'editSubtask') {
-                    if (state?.subtaskToEdit) {
-                        setSubtaskToEdit(state.subtaskToEdit);
-                    }
-                    newView = (state?.view as View) || (localStorage.getItem('lastView') as View) || 'tasks';
-                } else if (hash === 'tasks' || hash === 'lists' || hash === 'habits' || hash === 'addTask' || hash === 'addHabit' || hash === 'profile' || hash === 'listDetail' || hash === 'login' || hash === 'landing') {
-                    newView = hash as View;
-                } else {
-                    // Try to restore from localStorage (for habits view with Weekly/Overall tabs)
-                    const savedView = localStorage.getItem('lastView') as View | null;
-                    if (savedView && (savedView === 'tasks' || savedView === 'lists' || savedView === 'habits' || savedView === 'addTask' || savedView === 'addHabit' || savedView === 'profile' || savedView === 'listDetail' || savedView === 'login' || savedView === 'landing')) {
-                        newView = savedView;
-                    } else {
-                        // Default to tasks if no hash
-                        newView = 'tasks';
-                    }
-                }
-            }
-            // Legacy: treat old habitStats history entry as habits
-            if ((newView as string) === 'habitStats') {
-                newView = 'habits';
-            }
-
-            // CRITICAL: Never redirect away from habits view - preserve it at all costs
-            // If we're on habits view (including Weekly/Overall tabs), don't change it
-            const isCurrentHabitsView = view === 'habits' || localStorage.getItem('lastView') === 'habits';
-            if (isCurrentHabitsView && newView !== 'habits') {
-                // If we're trying to navigate away from habits, restore it
-                logger.debug('Preventing redirect away from habits view in popstate', { attemptedView: newView, currentView: view }, 'App');
-                newView = 'habits';
+            if (isOAuthCallbackActive()) return;
+            const newView = readRestorableView(state?.view) ??
+                resolveStartupView(window.location.hash, localStorage.getItem('lastView'));
+            if (state?.view === 'addHabit' || window.location.hash === '#addHabit' || window.location.hash === '#habitStats') {
+                window.history.replaceState({ view: 'habits', listDetailId: null, taskToEdit: null }, '', '/#habits');
             }
 
             // CRITICAL: Protect authenticated routes - don't navigate to login if user is authenticated
@@ -670,6 +564,8 @@ function App() {
                     }
                 }
 
+                localStorage.setItem('lastView', persistentView(newView));
+                setHabitToEdit(null);
                 setView(newView);
                 setListDetailId(state?.listDetailId || null);
                 setTaskToEdit(state?.taskToEdit || null);
@@ -714,13 +610,7 @@ function App() {
             }
 
             const currentHash = window.location.hash.replace('#', '').split('?')[0].split('&')[0]; // Get hash without query params
-            // Legacy: redirect old habitStats URL to habits
-            if (currentHash === 'habitStats') {
-                window.history.replaceState({ view: 'habits', listDetailId: null, taskToEdit: null, subtaskToEdit: null }, '', '/#habits');
-                if (view !== 'habits') setView('habits');
-                setSubtaskToEdit(null);
-                return;
-            }
+            if (isOAuthCallbackActive()) return;
             if (currentHash === 'editSubtask') {
                 const histState = window.history.state as { subtaskToEdit?: { subtask: SubTask; taskId: string } } | null;
                 if (histState?.subtaskToEdit) {
@@ -728,19 +618,13 @@ function App() {
                 }
                 return;
             }
-            if (currentHash === 'tasks' || currentHash === 'lists' || currentHash === 'habits' || currentHash === 'addTask' || currentHash === 'addHabit' || currentHash === 'profile' || currentHash === 'listDetail' || currentHash === 'login' || currentHash === 'landing') {
-                const newView = currentHash as View;
-                // CRITICAL: Never redirect away from habits view - preserve it at all costs
-                const isHabitsView = newView === 'habits' || localStorage.getItem('lastView') === 'habits';
-                if (isHabitsView && newView !== 'habits') {
-                    // If we're trying to navigate away from habits, restore it
-                    logger.debug('Preventing redirect away from habits view', { attemptedView: newView, currentView: view }, 'App');
-                    window.history.replaceState({ view: 'habits', listDetailId: null, taskToEdit: null }, '', '/#habits');
-                    if (view !== 'habits') {
-                        setView('habits');
-                    }
-                    return;
+            const newView = readRestorableView(currentHash);
+            if (newView) {
+                if (currentHash === 'addHabit' || currentHash === 'habitStats') {
+                    window.history.replaceState({ view: newView, listDetailId: null, taskToEdit: null }, '', `/#${newView}`);
                 }
+                localStorage.setItem('lastView', persistentView(newView));
+                setHabitToEdit(null);
                 if (newView !== view) {
                     logger.debug('Hash changed', { newView, currentView: view }, 'App');
                     // Set flag to prevent recursive calls
@@ -777,10 +661,11 @@ function App() {
     const navigateTo = React.useCallback((newView: View, addToHistory: boolean = true) => {
         isNavigatingRef.current = true;
         setSubtaskToEdit(null);
+        if (newView !== 'addHabit') setHabitToEdit(null);
 
         // Save current view to localStorage for persistence (especially for habits view with Weekly/Overall tabs)
         if (newView === 'tasks' || newView === 'lists' || newView === 'habits' || newView === 'addTask' || newView === 'addHabit' || newView === 'profile' || newView === 'listDetail' || newView === 'login' || newView === 'landing') {
-            localStorage.setItem('lastView', newView);
+            localStorage.setItem('lastView', persistentView(newView));
         }
 
         // Save current scroll position before navigating
@@ -1017,7 +902,7 @@ function App() {
         }, 100);
     };
 
-    const handleAddHabit = (dateForNewHabit: string) => {
+    const openHabitEditor = (habit: Partial<Habit>) => {
         // Save current scroll position before navigating to modal
         if (mainScrollRef.current && (view === 'tasks' || view === 'lists' || view === 'habits')) {
             saveScrollPosition(view, {
@@ -1025,12 +910,13 @@ function App() {
                 scrollLeft: mainScrollRef.current.scrollLeft || 0,
             });
         }
-        setHabitToEdit({ startDate: dateForNewHabit });
+        setHabitToEdit(habit);
+        localStorage.setItem('lastView', 'habits');
         const state = {
             view: 'addHabit' as View,
             listDetailId: null,
             taskToEdit: null,
-            habitToEdit: { startDate: dateForNewHabit },
+            habitEditor: true,
         };
         window.history.pushState(state, '', '/#addHabit');
         setView('addHabit');
@@ -1040,15 +926,11 @@ function App() {
         }, 0);
     };
 
+    const handleAddHabit = (dateForNewHabit: string) => openHabitEditor({ startDate: dateForNewHabit });
+
     const handleDoneAddHabit = () => {
-        setHabitToEdit(null);
-        // Set flag to prevent auth checks during back navigation
-        isNavigatingRef.current = true;
-        window.history.back();
-        // Reset flag after navigation completes
-        setTimeout(() => {
-            isNavigatingRef.current = false;
-        }, 100);
+        // Close the editor even if the WebView no longer has a usable back entry.
+        navigateTo('habits', false);
     };
 
     const handleEditSubtask = (subtask: SubTask, taskId: string) => {
@@ -1297,10 +1179,7 @@ function App() {
                             onUpdateGoalProgress={(habitId: string, date: string, progress: number) => {
                                 updateGoalProgress(habitId, date, progress);
                             }}
-                            onEditHabit={(habit: Habit) => {
-                                setHabitToEdit(habit);
-                                navigateTo('addHabit');
-                            }}
+                            onEditHabit={openHabitEditor}
                             onDeleteHabit={(habitId: string) => {
                                 deleteHabit(habitId);
                             }}
