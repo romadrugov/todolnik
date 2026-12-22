@@ -27,11 +27,11 @@ it('counts tasks and habits equally, excludes future habits and moves finished l
     store.habits=[{...habit,completedOn:[today]}, {...habit,id:'future',startDate:getTomorrow()}];
     await act(async()=>root.render(render()));
     expect(host.textContent).toContain('0 / 1 tasks · 0 / 1 habits');
-    expect(host.textContent).toContain('0%');
+    expect(host.textContent).toContain('25%');
     store.tasks=[{...task,completedOn:[today]}];
     await act(async()=>root.render(render()));
     expect(host.textContent).toContain('1 / 1 tasks · 0 / 1 habits');
-    expect(host.textContent).toContain('50%');
+    expect(host.textContent).toContain('75%');
     expect(host.querySelector('[data-home-id="list:list"]')?.getAttribute('data-completed')).toBe('true');
     store.habits=[{...habit,completedOn:[today,today]}];
     await act(async()=>root.render(render()));
@@ -43,4 +43,27 @@ it('shows habit progress with no task lists',async()=>{
     expect(host.textContent).toContain("today's progress");
     expect(host.textContent).toContain('0 / 1 habits');
     expect(host.textContent).not.toContain('0 / 0 tasks');
+});
+
+it('counts a current avoid habit until a slip is registered, without closing the habit', async()=>{
+    const avoid: Habit = {...habit,id:'avoid',type:'avoid',dailyCount:undefined};
+    store.tasks=[];store.lists=[];store.habits=[avoid];
+    await act(async()=>root.render(render()));
+    expect(host.textContent).toContain('all done!');
+    expect(host.querySelector('[data-home-id="habit:avoid"]')?.getAttribute('data-completed')).toBeNull();
+    expect(host.querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
+    store.habits=[{...avoid,completedOn:[today]}];
+    await act(async()=>root.render(render()));
+    expect(host.textContent).toContain('0 / 1 habits');
+    expect(host.textContent).toContain('0%');
+    store.habits=[avoid];
+    await act(async()=>root.render(render()));
+    expect(host.textContent).toContain('all done!');
+});
+it('counts a partial quantity goal and never displays 100% until actually completed',async()=>{
+    store.tasks=[];store.lists=[];
+    store.habits=[{...habit,approach:'goal',goalType:'quantity',goalTarget:10000,currentProgress:{[today]:9999}}];
+    await act(async()=>root.render(render()));
+    expect(host.textContent).toContain('99%');
+    expect(host.textContent).not.toContain('all done!');
 });

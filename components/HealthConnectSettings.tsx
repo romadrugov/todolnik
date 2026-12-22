@@ -62,12 +62,14 @@ export default function HealthConnectSettings({ adapter = healthConnect, linkedM
     }
   };
 
+  // The browser offers no connection controls; never render a placeholder row.
+  if (status?.availability === 'web' || (!status && !failed)) return null;
+
   const available = status?.availability === 'available';
   const connected = available && (status.stepsAllowed || status.distanceAllowed || status.waterAllowed);
   const secondary = 'text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark';
   const actionClass = 'px-3 py-2 rounded-xl text-body-medium font-medium bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark disabled:opacity-50';
   const statusLabel = busy ? 'updating…' : failed ? 'could not check connection' : !status ? 'checking…' :
-    status.availability === 'web' ? 'available in the Android app' :
     status.availability === 'unavailable' ? 'not available on this device' :
     status.availability === 'update_required' ? 'installation or update required' :
     connected ? 'connected on this device' : 'not connected';

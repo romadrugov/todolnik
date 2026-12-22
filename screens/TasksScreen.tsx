@@ -536,9 +536,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     }, [listsWithTasks, toggleListExpanded]);
 
     const progressToday = getToday();
-    const habitProgress = useMemo(() => unified ? getDailyHabitProgress(habits, currentDate, progressToday) : { completed: 0, total: 0 }, [unified, habits, currentDate, progressToday]);
+    const habitProgress = useMemo(() => unified ? getDailyHabitProgress(habits, currentDate, progressToday) : { completed: 0, total: 0, progress: 0 }, [unified, habits, currentDate, progressToday]);
     const totalItemsCount = totalTasksCount + habitProgress.total;
-    const completedItemsCount = completedTasksCount + habitProgress.completed;
+    const completedItemsCount = completedTasksCount + habitProgress.progress;
     const progressPercentage = totalItemsCount > 0 ? (completedItemsCount / totalItemsCount) * 100 : 0;
 
 

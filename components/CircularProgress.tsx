@@ -44,7 +44,7 @@ const CircularProgress: React.FC<CircularProgressProps> = ({ percentage }) => {
         />
       </svg>
       <span className="text-sm font-bold text-on-primary-container-light dark:text-on-primary-container-dark">
-        {`${Math.round(percentage)}%`}
+        {`${percentage >= 100 ? 100 : Math.min(99, Math.round(percentage))}%`}
       </span>
     </div>
   );
