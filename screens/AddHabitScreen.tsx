@@ -2,7 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import Calendar from '../components/Calendar';
 import { healthConnect, metricAllowed } from '../utils/healthConnect';
 import { getToday } from '../utils/dateUtils';
-import { Activity } from 'lucide-react';
+import HabitHealthFields from '../components/HabitHealthFields';
+import FormSwitch from '../components/FormSwitch';
 import type { HabitType, HabitApproach, HabitGoalType, HealthHabitMetric } from '../types';
 import { listColorOptions } from '../utils/listColors';
 import { useStore } from '../context/AppContext';
@@ -512,7 +513,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
               <button
                 type="button"
                 onClick={() => setHabitType('do')}
-                className={`flex-1 px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${
+                className={`flex-1 min-w-0 px-2 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   habitType === 'do'
                     ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
@@ -523,7 +524,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
               <button
                 type="button"
                 onClick={() => { setHabitType('avoid'); setHealthMetric(''); }}
-                className={`flex-1 px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${
+                className={`flex-1 min-w-0 px-2 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   habitType === 'avoid'
                     ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
@@ -551,7 +552,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                   setApproach('yes_no');
                   if (automatic) setHealthMetric('');
                 }}
-                className={`flex-1 px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${
+                className={`flex-1 min-w-0 px-2 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   approach === 'yes_no'
                     ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
@@ -565,7 +566,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                   setApproach('goal');
                   setGoalType('quantity');
                 }}
-                className={`flex-1 px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${
+                className={`flex-1 min-w-0 px-2 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   approach === 'goal' && goalType === 'quantity'
                     ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
@@ -580,7 +581,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                   setGoalType('time');
                   setHealthMetric('');
                 }}
-                className={`flex-1 px-4 py-3 rounded-xl text-body-large font-medium transition-colors ${
+                className={`flex-1 min-w-0 px-2 py-3 rounded-xl text-body-large font-medium transition-colors ${
                   approach === 'goal' && goalType === 'time'
                     ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
                     : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
@@ -592,27 +593,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
           </div>
 
           {habitType === 'do' && (
-            <div className="space-y-2 pl-8">
-              <div className="flex items-center justify-between gap-3">
-                <label htmlFor="habit-health" className="flex items-center gap-2 text-body-large text-on-surface-light dark:text-on-surface-dark">
-                  <Activity className="w-5 h-5" aria-hidden="true"/> Health Connect
-                </label>
-                <select id="habit-health" value={healthMetric} onChange={e => selectMetric(e.target.value as HealthHabitMetric | '')}
-                  className="rounded-xl px-3 py-2 bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark">
-                  <option value="">Off</option><option value="water">Hydration</option><option value="steps">Steps</option><option value="distance">Distance</option>
-                </select>
-              </div>
-              {healthMetric === 'water' && (
-                <div className="flex items-center justify-between gap-2 text-body-medium text-on-surface-light dark:text-on-surface-dark">
-                  <label htmlFor="water-volume">Volume per unit</label>
-                  <input id="water-volume" type="number" min="1" max="5000" value={volumeMl} onChange={e => setVolumeMl(e.target.value)} className="w-24 p-2 rounded-xl bg-surface-container-light dark:bg-surface-container-dark text-right" />
-                  <span>ml</span>
-                </div>
-              )}
-              {healthMetric && <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                {healthMetric === 'water' ? 'New marks for today are sent to Health Connect from Android; undo removes Todolnik entries. Old marks are not exported.' : 'Automatically read daily totals from Android and sync them to your Todolnik account.'}
-              </p>}
-            </div>
+            <HabitHealthFields metric={healthMetric} onMetricChange={selectMetric}
+              volumeMl={volumeMl} onVolumeChange={setVolumeMl} />
           )}
           {saveError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveError}</p>}
 
@@ -727,7 +709,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                       setGoalTarget(healthMetric === 'steps' ? 100000 : 10000);
                     }
                   }}
-                  className="text-headline-small font-medium text-on-surface-light dark:text-on-surface-dark text-center bg-transparent focus:outline-none focus:ring-2 focus:ring-primary-light dark:focus:ring-primary-dark rounded-lg px-2 py-1 w-20"
+                  className="text-headline-small font-medium text-on-surface-light dark:text-on-surface-dark text-center bg-transparent focus:outline-none focus:ring-2 focus:ring-primary-light dark:focus:ring-primary-dark rounded-lg px-1 py-1 w-28 min-w-0 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 <button
                   type="button"
@@ -912,24 +894,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                 challenge mode
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setChallengeMode(!challengeMode)}
-              style={{
-                WebkitTapHighlightColor: 'transparent',
-                backgroundColor: challengeMode 
-                  ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-                  : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
-                transition: 'none'
-              }}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full`}
-              role="switch"
-              aria-checked={challengeMode}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${challengeMode ? 'translate-x-5' : 'translate-x-1'}`}
-              />
-            </button>
+            <FormSwitch checked={challengeMode} onChange={setChallengeMode} label="challenge mode" />
           </div>
 
           {/* Challenge Days (only if challenge mode is enabled) */}
@@ -1084,24 +1049,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setResetChallengeOnFailure(!resetChallengeOnFailure)}
-                  style={{
-                    WebkitTapHighlightColor: 'transparent',
-                    backgroundColor: resetChallengeOnFailure 
-                      ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-                      : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
-                    transition: 'none'
-                  }}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full flex-shrink-0`}
-                  role="switch"
-                  aria-checked={resetChallengeOnFailure}
-                >
-                  <span
-                    className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${resetChallengeOnFailure ? 'translate-x-5' : 'translate-x-1'}`}
-                  />
-                </button>
+                <FormSwitch checked={resetChallengeOnFailure} onChange={setResetChallengeOnFailure} label="reset on failure" />
               </div>
             </div>
           )}
