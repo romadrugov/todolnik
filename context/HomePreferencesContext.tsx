@@ -26,7 +26,7 @@ export function HomePreferencesProvider({ userId, children }: { userId: string; 
             },
             async write(rows, seed) {
                 const {error} = await supabase.from('home_preferences').upsert(
-                    rows.map(row => ({...row, user_id: userId})),
+                    rows.map(row => ({...row, user_id: userId})) as any,
                     {onConflict: 'user_id,key', ignoreDuplicates: seed}
                 );
                 if (error) throw error;
