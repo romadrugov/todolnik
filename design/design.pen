@@ -393,6 +393,129 @@
               "fontSize": 14
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "StW01",
+          "name": "Component/Habit/AvoidStreakWidget",
+          "reusable": true,
+          "width": 168,
+          "height": 168,
+          "fill": "#EADDFF",
+          "cornerRadius": 24,
+          "layout": "vertical",
+          "padding": 16,
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "id": "StW02",
+              "name": "habitTitle",
+              "fill": "#21005D",
+              "content": "avoid habit",
+              "fontFamily": "Roboto",
+              "fontSize": 16,
+              "fontWeight": "500",
+              "textAlign": "center"
+            },
+            {
+              "type": "text",
+              "id": "StW03",
+              "name": "streakValue",
+              "fill": "#21005D",
+              "content": "24",
+              "fontFamily": "Roboto",
+              "fontSize": 48,
+              "fontWeight": "500",
+              "textAlign": "center"
+            },
+            {
+              "type": "text",
+              "id": "StW04",
+              "name": "streakLabel",
+              "fill": "#21005D",
+              "content": "days",
+              "fontFamily": "Roboto",
+              "fontSize": 12,
+              "fontWeight": "400",
+              "textAlign": "center"
+            },
+            {
+              "type": "frame",
+              "id": "StW05",
+              "name": "recentDays",
+              "width": "fill_container",
+              "gap": 4,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "StD00",
+                  "name": "day 1",
+                  "width": 16,
+                  "height": 7,
+                  "cornerRadius": 4,
+                  "fill": "#6750A4"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "StD01",
+                  "name": "day 2",
+                  "width": 16,
+                  "height": 7,
+                  "cornerRadius": 4,
+                  "fill": "#6750A4"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "StD02",
+                  "name": "day 3",
+                  "width": 16,
+                  "height": 7,
+                  "cornerRadius": 4,
+                  "fill": "#6750A4"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "StD03",
+                  "name": "day 4",
+                  "width": 16,
+                  "height": 7,
+                  "cornerRadius": 4,
+                  "fill": "#6750A4"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "StD04",
+                  "name": "day 5",
+                  "width": 16,
+                  "height": 7,
+                  "cornerRadius": 4,
+                  "fill": "#6750A4"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "StD05",
+                  "name": "day 6",
+                  "width": 16,
+                  "height": 7,
+                  "cornerRadius": 4,
+                  "fill": "#6750A4"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "StD06",
+                  "name": "day 7",
+                  "width": 16,
+                  "height": 7,
+                  "cornerRadius": 4,
+                  "fill": "#C7B6E9"
+                }
+              ],
+              "justifyContent": "center"
+            }
+          ],
+          "alignItems": "center",
+          "justifyContent": "space_between"
         }
       ]
     },

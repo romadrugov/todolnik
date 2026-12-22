@@ -199,3 +199,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Local validation: all 165 shared regression tests passed; Android-specific fresh native OAuth hydration added and all 5 cold-start/auth tests passed. Local Capacitor-aware Vite production bundle built successfully (native Gradle, signature and device checks remain CI/owner tasks).
 
 - Verified signed Android 0.6.4 (build 33.1): [CI run](https://github.com/romadrugov/todolnik/actions/runs/51105688219) passed all 166 tests, Gradle release, permanent signing key and package/name/versionCode 6008 validation. [Release](https://github.com/romadrugov/todolnik/releases/tag/v0.6.4-build.33.1) published. Next: owner installs over 0.6.3 and verifies startup, navigation, mixed dashboard, fractional/avoid progress and Health Connect on physical Android. No Play publication.
+
+### Android 0.6.7 — web 0.6.7 parity
+- Port canonical web source `bf127475accab4d7fdb76999a3172507b4b39bdd`: first-touch day swipe, live touch reorder, clean home URL and legacy routes, optional avoid streak square widgets, centered typography and unified spacing.
+- Retain native PKCE sign-in and post-login hydration, Health Connect bridge, pinned Capacitor tooling and production signing configuration. VersionName 0.6.7, versionCode 6009. No web deployment or Play publication requested.
+- Next: run automated regression and signed release CI, then verify physical Android update, touch day navigation and mixed layout, avoid display/slip/undo, Health Connect and fresh Google login.
+- Local verification: 195 tests in 27 files passed, including the fresh native OAuth hydration regression; Capacitor-aware Vite build succeeded. Physical Android checks and Gradle signing are pending CI.

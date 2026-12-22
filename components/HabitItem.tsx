@@ -27,6 +27,8 @@ interface HabitItemProps {
   habitView?: HabitView;
   onDisplay?: () => void;
   showCompletionMark?: boolean;
+  /** The mixed home list owns spacing between its cards. */
+  inMixedHome?: boolean;
 }
 
 const HabitItem: React.FC<HabitItemProps> = ({
@@ -43,6 +45,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
   habitView,
   onDisplay,
   showCompletionMark = false,
+  inMixedHome = false,
 }) => {
   const [isButtonPressed, setIsButtonPressed] = useState(false);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
@@ -540,7 +543,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         />
       )}
     <div
-      className={`relative rounded-2xl ${habit.color} p-4 mb-3`}
+      className={`relative rounded-2xl ${habit.color} p-4 ${inMixedHome ? "" : "mb-3"}`}
     >
       {/* Header with title and type badge */}
       <div

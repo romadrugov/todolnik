@@ -67,3 +67,66 @@ it('counts a partial quantity goal and never displays 100% until actually comple
     expect(host.textContent).toContain('99%');
     expect(host.textContent).not.toContain('all done!');
 });
+
+function gesture(type: string, x: number, y: number, touches = 1) {
+    const e = new Event(type, {bubbles:true,cancelable:true});
+    const t = {clientX:x,clientY:y};
+    Object.defineProperties(e,{touches:{value:type==='touchend'||type==='touchcancel'?[]:Array(touches).fill(t)},changedTouches:{value:[t]}});
+    return e;
+}
+it('changes day on the first deliberate swipe, including a slow swipe, and supports both directions', async()=>{
+    vi.useFakeTimers();
+    try {
+        const change = vi.fn();
+        const Screen = () => {
+            const [date,setDate] = React.useState(today);
+            return <TasksScreen onEditTask={vi.fn()} currentDate={date} setCurrentDate={d=>{change(d);setDate(d);}} onAddTask={vi.fn()} onAddHabit={vi.fn()} navigateTo={vi.fn()} renderHabits={mix=><HabitsScreen embedded currentDate={date} habits={store.habits} renderMixedItems={mix}/>}/>;
+        };
+        await act(async()=>root.render(<Screen/>));
+        const scroll=host.querySelector<HTMLElement>('[data-home-scroll]')!;
+        const swipe = async (from:number,to:number) => {
+            await act(async()=>scroll.dispatchEvent(gesture('touchstart',from,100)));
+            await act(async()=>scroll.dispatchEvent(gesture('touchmove',from+(to-from)*0.2,100)));
+            await act(async()=>vi.advanceTimersByTime(650));
+            await act(async()=>scroll.dispatchEvent(gesture('touchmove',to,100)));
+            await act(async()=>scroll.dispatchEvent(gesture('touchend',to,100)));
+            await act(async()=>vi.advanceTimersByTime(650));
+        };
+        await swipe(250,100);
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(change).toHaveBeenLastCalledWith(getTomorrow());
+        await swipe(100,250);
+        expect(change).toHaveBeenCalledTimes(2);
+        expect(change).toHaveBeenLastCalledWith(today);
+        expect(scroll.style.transform).toBe('');
+    } finally { vi.useRealTimers(); }
+});
+it('cancels partial swipe on touchcancel, vertical scroll, pinch, or an active reorder',async()=>{
+    vi.useFakeTimers();
+    try {
+        const change=vi.fn();
+        await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={change} onAddTask={vi.fn()} onAddHabit={vi.fn()} navigateTo={vi.fn()} renderHabits={mix=><HabitsScreen embedded currentDate={today} habits={store.habits} renderMixedItems={mix}/>}/>));
+        const scroll=host.querySelector<HTMLElement>('[data-home-scroll]')!;
+        await act(async()=>scroll.dispatchEvent(gesture('touchstart',250,100)));
+        await act(async()=>scroll.dispatchEvent(gesture('touchmove',110,100)));
+        expect(scroll.style.transform).not.toBe('');
+        await act(async()=>scroll.dispatchEvent(gesture('touchcancel',110,100)));
+        expect(scroll.style.transform).toBe('');
+        await act(async()=>scroll.dispatchEvent(gesture('touchstart',250,100)));
+        await act(async()=>scroll.dispatchEvent(gesture('touchmove',245,150)));
+        await act(async()=>scroll.dispatchEvent(gesture('touchend',90,150)));
+        await act(async()=>scroll.dispatchEvent(gesture('touchstart',250,100)));
+        await act(async()=>scroll.dispatchEvent(gesture('touchmove',110,100)));
+        await act(async()=>scroll.dispatchEvent(gesture('touchstart',110,100,2)));
+        expect(scroll.style.transform).toBe('');
+        await act(async()=>scroll.dispatchEvent(gesture('touchend',110,100)));
+        const list=host.querySelector<HTMLElement>('[aria-label="today items"]')!;
+        list.dataset.reordering='true';
+        await act(async()=>scroll.dispatchEvent(gesture('touchstart',250,100)));
+        await act(async()=>scroll.dispatchEvent(gesture('touchmove',100,100)));
+        await act(async()=>scroll.dispatchEvent(gesture('touchend',100,100)));
+        await act(async()=>vi.advanceTimersByTime(1000));
+        expect(change).not.toHaveBeenCalled();
+        expect(scroll.style.transform).toBe('');
+    } finally { vi.useRealTimers(); }
+});

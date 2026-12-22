@@ -87,218 +87,142 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     const listsContainerRef = useRef<HTMLDivElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     
-    // Swipe gesture tracking for date navigation
-    const swipeStartPos = useRef<{ x: number; y: number; time: number; isOnInteractive?: boolean } | null>(null);
-    const swipeStartDate = useRef<string | null>(null);
+    // Date gestures use a locked direction: scrolling, pinching and reordering
+    // must never leave a partially translated day or accidentally change dates.
     const isSwiping = useRef(false);
-    const swipeDistance = useRef(0);
+    const swipeBusy = useRef(false);
+    const swipeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const swipeFrame = useRef<number | undefined>(undefined);
+    const swipeDate = useRef(currentDate);
+    const dateSetter = useRef(setCurrentDate);
+    dateSetter.current = setCurrentDate;
     const [swipeOffset, setSwipeOffset] = useState(0);
     const [isAnimating, setIsAnimating] = useState(false);
     const screenContainerRef = useRef<HTMLDivElement>(null);
-    
-    // Helper function to check if touch is inside image gallery
-    const isTouchInGallery = (touch: Touch): boolean => {
-        const elementAtPoint = document.elementFromPoint(touch.clientX, touch.clientY);
-        if (!elementAtPoint) return false;
-        
-        // Check if touch is inside gallery (which has z-index 9999 and is rendered via portal)
-        // Gallery container has class or style with z-index 9999
-        const galleryContainer = elementAtPoint.closest('[style*="z-index: 9999"], [style*="z-index:9999"]');
-        if (galleryContainer) return true;
-        
-        // Also check by computed style (more reliable)
-        let current: Element | null = elementAtPoint;
-        while (current) {
-            const style = window.getComputedStyle(current);
-            if (style.zIndex === '9999' || style.zIndex === '99999') {
-                return true;
-            }
-            current = current.parentElement;
-        }
-        
-        return false;
-    };
 
-    // Swipe gesture handlers for date navigation - using native event listeners
     useEffect(() => {
         const container = screenContainerRef.current;
         if (!container) return;
-
-        const handleSwipeStart = (e: TouchEvent) => {
-            // Only handle single touch
-            if (e.touches.length !== 1) return;
-            
-            const touch = e.touches[0];
-            
-            // Don't handle if touch is inside image gallery
-            if (isTouchInGallery(touch)) {
-                return;
-            }
-            
-            const target = e.target as HTMLElement;
-            // Don't trigger swipe if interacting with interactive form elements or calendar
-            if (target.closest('input') || 
-                target.closest('textarea') || 
-                target.closest('[contenteditable]') ||
-                target.closest('.Calendar')) {
-                return;
-            }
-            
-            // Don't start swipe if pinch is active
-            if (pinchStartDistance.current !== null) {
-                return;
-            }
-            
-            // Allow swipe even if touching a button or draggable - we'll determine if it's a swipe in move handler
-            const isOnButton = target.closest('button') !== null;
-            const isOnDraggable = target.closest('[draggable="true"]') !== null;
-            swipeStartPos.current = { 
-                x: touch.clientX, 
-                y: touch.clientY, 
-                time: Date.now(),
-                isOnInteractive: isOnButton || isOnDraggable
-            };
-            swipeStartDate.current = currentDate;
+        let start: { x: number; y: number; time: number; date: string } | null = null;
+        const reordering = () => !!container.querySelector('[data-reordering="true"]');
+        const clearGesture = () => {
+            start = null;
             isSwiping.current = false;
-            swipeDistance.current = 0;
         };
-        
-        const handleSwipeMove = (e: TouchEvent) => {
-            if (container.querySelector('[data-reordering=true]')) { resetSwipe(); return; }
-            if (!swipeStartPos.current) return;
-            
-            // Don't handle if touch is inside image gallery
-            if (e.touches.length > 0 && isTouchInGallery(e.touches[0])) {
-                resetSwipe();
+        const cancelGesture = () => {
+            if (isSwiping.current) setSwipeOffset(0);
+            clearGesture();
+        };
+        const animateBack = () => {
+            swipeBusy.current = true;
+            setIsAnimating(true);
+            setSwipeOffset(0);
+            swipeTimer.current = setTimeout(() => {
+                swipeBusy.current = false;
+                setIsAnimating(false);
+            }, 250);
+        };
+        const onStart = (e: TouchEvent) => {
+            if (e.touches.length !== 1 || reordering()) {
+                cancelGesture();
                 return;
             }
-            
-            // Don't handle if pinch is active (two touches)
-            if (e.touches.length === 2 || pinchStartDistance.current !== null) {
-                resetSwipe();
+            if (swipeBusy.current) return;
+            const target = e.target as HTMLElement;
+            if (target.closest('input,textarea,select,[contenteditable],.Calendar,[role="dialog"]') ||
+                target.closest('[style*="z-index: 9999"],[style*="z-index:9999"]')) return;
+            const t = e.touches[0];
+            start = { x: t.clientX, y: t.clientY, time: Date.now(), date: swipeDate.current };
+        };
+        const onMove = (e: TouchEvent) => {
+            if (!start) return;
+            if (start.date !== swipeDate.current || e.defaultPrevented || reordering() || e.touches.length !== 1 || pinchStartDistance.current !== null) {
+                cancelGesture();
                 return;
             }
-            
-            // If we only have one touch, proceed
-            if (e.touches.length !== 1) {
-                resetSwipe();
-                return;
-            }
-            
-            const touch = e.touches[0];
-            const deltaX = touch.clientX - swipeStartPos.current.x;
-            const deltaY = touch.clientY - swipeStartPos.current.y;
-            
-            // Only trigger swipe if horizontal movement is significantly greater than vertical
-            // Lower threshold to make it more responsive - start tracking earlier
-            if (Math.abs(deltaX) > 15 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
-                if (!isSwiping.current) {
-                    isSwiping.current = true;
-                    // Prevent default scrolling during horizontal swipe
-                    e.preventDefault();
+            const t = e.touches[0];
+            const dx = t.clientX - start.x, dy = t.clientY - start.y;
+            if (!isSwiping.current) {
+                if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+                if (Math.abs(dx) <= Math.abs(dy) * 1.2) {
+                    clearGesture();
+                    return;
                 }
-                
-                swipeDistance.current = deltaX;
-                // Limit swipe distance to screen width with resistance
-                const maxDistance = screenContainerRef.current?.clientWidth || window.innerWidth;
-                // Add resistance effect - swipe feels like it has friction
-                const resistance = 0.6; // Adjust for feel
-                const clampedDistance = Math.max(-maxDistance, Math.min(maxDistance, deltaX * resistance));
-                setSwipeOffset(clampedDistance);
-            } else if (!isSwiping.current && Math.abs(deltaY) > Math.abs(deltaX) * 1.3 && Math.abs(deltaY) > 30) {
-                // Vertical scrolling detected, cancel swipe if we haven't started swiping yet
-                resetSwipe();
+                isSwiping.current = true;
             }
+            if (e.cancelable) e.preventDefault();
+            const width = container.clientWidth || window.innerWidth;
+            setSwipeOffset(Math.max(-width, Math.min(width, dx * 0.8)));
         };
-        
-        const handleSwipeEnd = (e: TouchEvent) => {
-            if (!swipeStartPos.current || !swipeStartDate.current) {
-                resetSwipe();
+        const onEnd = (e: TouchEvent) => {
+            if (!start || !isSwiping.current || reordering() || e.defaultPrevented || e.touches.length !== 0) {
+                cancelGesture();
                 return;
             }
-            
-            const touch = e.changedTouches[0];
-            const deltaX = touch.clientX - swipeStartPos.current.x;
-            const deltaY = touch.clientY - swipeStartPos.current.y;
-            const deltaTime = Date.now() - swipeStartPos.current.time;
-            
-            // Reset swipe state
-            const wasSwiping = isSwiping.current;
-            const startDate = swipeStartDate.current;
-            resetSwipe();
-            
-            if (!wasSwiping) return;
-            
-            // Determine if swipe is significant enough to trigger date change
-            const minSwipeDistance = 50; // Minimum pixels to trigger
-            const maxSwipeTime = 500; // Maximum time in ms for a swipe gesture (increased for more forgiving)
-            const screenWidth = screenContainerRef.current?.clientWidth || window.innerWidth;
-            const swipeThreshold = screenWidth * 0.2; // 20% of screen width (reduced threshold)
-            
-            // Check if swipe is valid: enough distance, more horizontal than vertical, and fast enough
-            const hasEnoughDistance = Math.abs(deltaX) >= minSwipeDistance;
-            const isHorizontal = Math.abs(deltaX) > Math.abs(deltaY) * 1.3; // Slightly less strict
-            const isFastEnough = deltaTime < maxSwipeTime;
-            const meetsThreshold = Math.abs(deltaX) >= swipeThreshold;
-            
-            if ((hasEnoughDistance || meetsThreshold) && isHorizontal && isFastEnough) {
-                const slideOutDuration = 300; // match CSS transition duration
-                const swipeRight = deltaX > 0;
-
-                // 1) Slide current day out: animate to full offset
-                setIsAnimating(true);
-                setSwipeOffset(swipeRight ? screenWidth : -screenWidth);
-
-                // 2) After slide-out completes, change date and slide new day in from the opposite side
-                setTimeout(() => {
-                    if (swipeRight) {
-                        setCurrentDate(getPreviousDay(startDate));
-                    } else {
-                        setCurrentDate(getNextDay(startDate));
-                    }
-                    // New content: start from the opposite side so it slides in (no mid-animation content swap)
-                    setSwipeOffset(swipeRight ? -screenWidth : screenWidth);
-                    requestAnimationFrame(() => {
-                        requestAnimationFrame(() => {
-                            setSwipeOffset(0);
-                        });
-                    });
-                    setTimeout(() => setIsAnimating(false), slideOutDuration + 50);
-                }, slideOutDuration);
-            } else {
-                // Not a valid swipe, animate back
-                setIsAnimating(true);
-                setSwipeOffset(0);
-                setTimeout(() => {
-                    setIsAnimating(false);
-                }, 300);
+            const t = e.changedTouches[0];
+            if (!t) { cancelGesture(); return; }
+            const dx = t.clientX - start.x, dy = t.clientY - start.y;
+            const elapsed = Math.max(1, Date.now() - start.time);
+            const width = container.clientWidth || window.innerWidth;
+            const date = start.date;
+            clearGesture();
+            if (e.cancelable) e.preventDefault();
+            // A deliberate long swipe is valid at any speed. Shorter flicks
+            // need horizontal velocity, not an arbitrary maximum gesture time.
+            const enough = Math.abs(dx) >= Math.min(80, width * 0.2) ||
+                (Math.abs(dx) >= 35 && Math.abs(dx) / elapsed >= 0.25);
+            if (!enough || Math.abs(dx) <= Math.abs(dy) * 1.1) {
+                animateBack();
+                return;
             }
+            const direction = dx > 0 ? 1 : -1;
+            const nextDate = direction > 0 ? getPreviousDay(date) : getNextDay(date);
+            swipeBusy.current = true;
+            setIsAnimating(true);
+            setSwipeOffset(direction * width);
+            swipeTimer.current = setTimeout(() => {
+                // Place the next day's content offscreen without transition,
+                // then animate it into view on the next painted frame.
+                setIsAnimating(false);
+                swipeDate.current = nextDate;
+                dateSetter.current(nextDate);
+                setSwipeOffset(-direction * width);
+                swipeFrame.current = requestAnimationFrame(() => {
+                    swipeFrame.current = requestAnimationFrame(() => {
+                        setIsAnimating(true);
+                        setSwipeOffset(0);
+                        swipeTimer.current = setTimeout(() => {
+                            swipeBusy.current = false;
+                            setIsAnimating(false);
+                        }, 300);
+                    });
+                });
+            }, 250);
         };
-
-        // Add event listeners with { passive: false } to allow preventDefault
-        container.addEventListener('touchstart', handleSwipeStart, { passive: false, capture: true });
-        container.addEventListener('touchmove', handleSwipeMove, { passive: false, capture: true });
-        container.addEventListener('touchend', handleSwipeEnd, { passive: false, capture: true });
-        container.addEventListener('touchcancel', handleSwipeEnd, { passive: false, capture: true });
-
+        const onCancel = () => cancelGesture();
+        container.addEventListener('touchstart', onStart, { passive: true, capture: true });
+        container.addEventListener('touchmove', onMove, { passive: false, capture: true });
+        container.addEventListener('touchend', onEnd, { passive: false, capture: true });
+        container.addEventListener('touchcancel', onCancel, true);
         return () => {
-            container.removeEventListener('touchstart', handleSwipeStart, { capture: true } as EventListenerOptions);
-            container.removeEventListener('touchmove', handleSwipeMove, { capture: true } as EventListenerOptions);
-            container.removeEventListener('touchend', handleSwipeEnd, { capture: true } as EventListenerOptions);
-            container.removeEventListener('touchcancel', handleSwipeEnd, { capture: true } as EventListenerOptions);
+            container.removeEventListener('touchstart', onStart, true);
+            container.removeEventListener('touchmove', onMove, true);
+            container.removeEventListener('touchend', onEnd, true);
+            container.removeEventListener('touchcancel', onCancel, true);
+            clearTimeout(swipeTimer.current);
+            if (swipeFrame.current !== undefined) cancelAnimationFrame(swipeFrame.current);
         };
-    }, [currentDate]);
-    
-    const resetSwipe = () => {
-        swipeStartPos.current = null;
-        swipeStartDate.current = null;
-        isSwiping.current = false;
-        swipeDistance.current = 0;
-    };
-    
-    // Reset swipe on date change (e.g., from button click)
+    }, []);
+
+    // Button/calendar navigation cancels pending gesture animation.
     useEffect(() => {
-        if (!isAnimating) {
+        if (swipeDate.current !== currentDate) {
+            swipeDate.current = currentDate;
+            clearTimeout(swipeTimer.current);
+            if (swipeFrame.current !== undefined) cancelAnimationFrame(swipeFrame.current);
+            swipeBusy.current = false;
+            isSwiping.current = false;
+            setIsAnimating(false);
             setSwipeOffset(0);
         }
     }, [currentDate]);
@@ -1015,6 +939,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         <div 
             className="flex flex-col h-full relative overflow-hidden"
             ref={screenContainerRef}
+            style={{ touchAction: 'pan-y' }}
         >
             {(unified || lists.length > 0) && (
             <div className="px-4 pt-0.5 pb-2">
@@ -1604,8 +1529,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                 data-home-scroll={unified ? "true" : undefined}
                 className="px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
                 style={{
+                    touchAction: 'pan-y',
                     transform: unified && !swipeOffset ? undefined : `translateX(${swipeOffset}px)`,
-                    transition: isAnimating ? 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
+                    transition: isAnimating ? 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
                     willChange: (isSwiping.current || isAnimating) ? 'transform' : 'auto',
                 }}
                 onScroll={(e) => {
@@ -1663,11 +1589,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                     </div>
                                 </div>
                                 <button
-                                    onClick={() => {
-                                        // Navigate to lists screen - we'll need to get navigateTo from props or context
-                                        // For now, we'll use window.location.hash
-                                        window.location.hash = '#lists';
-                                    }}
+                                    onClick={() => navigateTo('lists')}
                                     className="w-full px-6 py-3 rounded-2xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20"
                                 >
                                     Go to Lists

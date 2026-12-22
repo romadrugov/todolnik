@@ -746,18 +746,16 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                                         Great! Now create your first task
                                     </h4>
                                     <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark mb-4">
-                                        You've created your first list! Go to the Tasks tab to add tasks and start organizing your day.
+                                        You've created your first list! Go to {unified ? 'today' : 'the tasks tab'} to add tasks and start organizing your day.
                                     </p>
                                     <button
-                                        onClick={() => {
-                                            window.location.hash = '#tasks';
-                                        }}
+                                        onClick={onBack}
                                         className="w-full px-4 py-3 rounded-xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-md shadow-primary-light/20 dark:shadow-primary-dark/20 flex items-center justify-center space-x-2"
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                                         </svg>
-                                        <span>go to tasks</span>
+                                        <span>{unified ? 'go to today' : 'go to tasks'}</span>
                                     </button>
                                 </div>
                             </div>

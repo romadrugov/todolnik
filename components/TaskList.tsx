@@ -25,7 +25,7 @@ interface TaskListProps {
   onToggleShowCompleted: (listId: string) => void;
   /** When provided and user can edit list, opens list edit (e.g. navigate to Lists and open edit dialog) */
   onEditList?: (list: List) => void;
-  /** When true, task wrappers use plain divs so they move rigidly with the list during day swipe (no layout animation) */
+  /** Disable task layout animations during day swipe without replacing touch targets. */
   isSwipeAnimating?: boolean;
 }
 
@@ -518,7 +518,9 @@ const TaskList: React.FC<TaskListProps> = ({
                   : [];
 
                 const enableLayoutAnimation = !isSwipeAnimating && !draggedTaskId;
-                const TaskWrapper: React.ElementType = isSwipeAnimating ? 'div' : motion.div;
+                // Keep the same DOM node throughout a swipe: changing motion.div to div
+                // unmounts the original touch target and interrupts the very first gesture.
+                const TaskWrapper = motion.div;
 
                 return (
                   <>
@@ -526,6 +528,7 @@ const TaskList: React.FC<TaskListProps> = ({
                     {uncompletedTasks.map((task) => (
                       <TaskWrapper
                         key={task.id}
+                        layout={enableLayoutAnimation}
                         {...(enableLayoutAnimation && {
                           layout: true,
                           layoutId: task.id,
@@ -610,6 +613,7 @@ const TaskList: React.FC<TaskListProps> = ({
                             <TaskWrapper
                               key={task.id}
                               className={completedIndex === 0 ? '!border-t-0' : undefined}
+                              layout={enableLayoutAnimation}
                               {...(enableLayoutAnimation && {
                                 layout: true,
                                 layoutId: task.id,

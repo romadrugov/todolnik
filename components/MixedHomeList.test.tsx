@@ -35,21 +35,40 @@ it('long press moves cards on touch, whereas normal scrolling does not', async (
         const e = new Event(type, {bubbles:true,cancelable:true});
         Object.defineProperty(e,'touches',{value:type==='touchend'?[]:[{clientX:x,clientY:y}]}); return e;
     };
-    const original = document.elementFromPoint;
-    Object.defineProperty(document,'elementFromPoint',{configurable:true,value:()=>card('list:b')});
-    try{
-        await act(async()=>card('habit:a').dispatchEvent(event('touchstart',10,10)));
-        await act(async()=>card('habit:a').dispatchEvent(event('touchmove',10,40)));
-        await act(async()=>vi.advanceTimersByTime(450));
-        await act(async()=>card('habit:a').dispatchEvent(event('touchend',10,40)));
-        expect(order()).toEqual(ids);
-        await act(async()=>card('habit:a').dispatchEvent(event('touchstart',10,10)));
-        await act(async()=>vi.advanceTimersByTime(450));
-        expect(host.querySelector('[data-reordering=true]')).not.toBeNull();
-        await act(async()=>card('habit:a').dispatchEvent(event('touchmove',10,50)));
-        await act(async()=>card('habit:a').dispatchEvent(event('touchend',10,50)));
-        expect(order()).toEqual(['list:b','habit:a','habit:c','list:d']);
-    } finally { Object.defineProperty(document,'elementFromPoint',{configurable:true,value:original}); }
+    ids.forEach((id,i) => {
+        Object.defineProperties(card(id), {offsetTop:{value:i*60},offsetHeight:{value:48},offsetLeft:{value:0}});
+        card(id).getBoundingClientRect = () => ({left:0,top:i*60,width:300,height:48,right:300,bottom:i*60+48,x:0,y:i*60,toJSON(){}} as DOMRect);
+    });
+    await act(async()=>card('habit:a').dispatchEvent(event('touchstart',10,10)));
+    await act(async()=>card('habit:a').dispatchEvent(event('touchmove',10,40)));
+    await act(async()=>vi.advanceTimersByTime(450));
+    await act(async()=>card('habit:a').dispatchEvent(event('touchend',10,40)));
+    expect(order()).toEqual(ids);
+    expect(card('habit:a').draggable).toBe(true);
+    await act(async()=>card('habit:a').dispatchEvent(event('touchstart',10,10)));
+    await act(async()=>vi.advanceTimersByTime(450));
+    expect(card('habit:a').dataset.touchLifted).toBe('true');
+    expect(card('habit:a').draggable).toBe(false);
+    await act(async()=>card('habit:a').dispatchEvent(event('touchmove',20,100)));
+    expect(card('habit:a').style.transform).toContain('translate3d(10px, 90px');
+    expect(card('list:b').style.transform).toContain('-60px');
+    expect(readHomeOrder('test')).toEqual([]);
+    await act(async()=>card('habit:a').dispatchEvent(event('touchmove',20,170)));
+    expect(card('habit:c').style.transform).toContain('-60px');
+    await act(async()=>card('habit:a').dispatchEvent(event('touchmove',20,100)));
+    expect(card('habit:c').style.transform).toBe('');
+    await act(async()=>card('habit:a').dispatchEvent(event('touchend',20,100)));
+    expect(order()).toEqual(['list:b','habit:a','habit:c','list:d']);
+    expect(card('habit:a').style.transform).toBe('');
+    expect(card('habit:a').draggable).toBe(true);
+    expect(host.querySelector('[data-reordering]')).toBeNull();
+    // Cancelled touch must never persist the preview.
+    await act(async()=>card('habit:a').dispatchEvent(event('touchstart',10,10)));
+    await act(async()=>vi.advanceTimersByTime(450));
+    await act(async()=>card('habit:a').dispatchEvent(event('touchmove',10,230)));
+    await act(async()=>card('habit:a').dispatchEvent(event('touchcancel',10,230)));
+    expect(order()).toEqual(['list:b','habit:a','habit:c','list:d']);
+    expect(host.querySelector('[data-touch-lifted]')).toBeNull();
 });
 
 it('sorts completed cards after pending cards without rewriting saved order and prevents cross-group drags', async () => {
@@ -63,4 +82,31 @@ it('sorts completed cards after pending cards without rewriting saved order and 
     expect(order()).toEqual(['list:d','habit:c','habit:a','list:b']);
     await act(async()=>root.render(view([])));
     expect(order()).toEqual(['habit:a','list:b','list:d','habit:c']);
+});
+
+it('previews a horizontal swap between square touch widgets and leaves full cards in their row',async()=>{
+    vi.useFakeTimers();
+    const sample=[{id:'habit:a',size:'square' as const,node:<button data-home-drag-surface="true">a</button>},{id:'habit:c',size:'square' as const,node:<button data-home-drag-surface="true">c</button>},{id:'list:b',node:<div>b</div>}];
+    await act(async()=>root.render(<MixedHomeList items={sample} allIds={sample.map(i=>i.id)} userId="test"/>));
+    const list=host.querySelector<HTMLElement>('[data-home-grid]')!;
+    Object.defineProperty(list,'clientWidth',{value:312});
+    const rects=[{id:'habit:a',x:0,y:0,w:150,h:150},{id:'habit:c',x:162,y:0,w:150,h:150},{id:'list:b',x:0,y:162,w:312,h:100}];
+    for(const {id,x,y,w,h} of rects){
+        Object.defineProperties(card(id),{offsetTop:{value:y},offsetLeft:{value:x},offsetWidth:{value:w},offsetHeight:{value:h}});
+        card(id).getBoundingClientRect=()=>({left:x,top:y,right:x+w,bottom:y+h,width:w,height:h,x,y,toJSON(){}} as DOMRect);
+    }
+    const event=(type:string,x:number,y:number)=>{
+        const e=new Event(type,{bubbles:true,cancelable:true});
+        Object.defineProperty(e,'touches',{value:type==='touchend'?[]:[{clientX:x,clientY:y}]});return e;
+    };
+    const trigger=card('habit:a').querySelector('button')!;
+    await act(async()=>trigger.dispatchEvent(event('touchstart',70,70)));
+    await act(async()=>vi.advanceTimersByTime(450));
+    expect(card('habit:a').dataset.touchLifted).toBe('true');
+    await act(async()=>trigger.dispatchEvent(event('touchmove',220,70)));
+    expect(card('habit:c').style.transform).toContain('-162px, 0px');
+    expect(card('list:b').style.transform).toBe('');
+    expect(readHomeOrder('test')).toEqual([]);
+    await act(async()=>trigger.dispatchEvent(event('touchend',220,70)));
+    expect(order()).toEqual(['habit:c','habit:a','list:b']);
 });
