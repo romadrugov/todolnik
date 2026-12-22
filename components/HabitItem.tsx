@@ -23,6 +23,7 @@ interface HabitItemProps {
   isExpanded?: boolean;
   onToggleExpanded?: () => void;
   habitView?: HabitView;
+  displayMenu?: React.ReactNode;
 }
 
 const HabitItem: React.FC<HabitItemProps> = ({
@@ -37,6 +38,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
   isExpanded = true,
   onToggleExpanded,
   habitView,
+  displayMenu,
 }) => {
   const [isButtonPressed, setIsButtonPressed] = useState(false);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
@@ -511,8 +513,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
         if (menuButtonRef.current) {
           const rect = menuButtonRef.current.getBoundingClientRect();
           setMenuPosition({
-            top: rect.bottom + 4,
-            left: rect.right - 160
+            top: displayMenu ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 350)) : rect.bottom + 4,
+            left: Math.max(8, rect.right - 160)
           });
         }
       };
@@ -592,8 +594,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
                   if (menuButtonRef.current) {
                     const rect = menuButtonRef.current.getBoundingClientRect();
                     setMenuPosition({
-                      top: rect.bottom + 4,
-                      left: rect.right - 160
+                      top: displayMenu ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 350)) : rect.bottom + 4,
+                      left: Math.max(8, rect.right - 160)
                     });
                   }
                   setIsMenuOpen(prev => !prev);
@@ -614,7 +616,8 @@ const HabitItem: React.FC<HabitItemProps> = ({
                     backdropFilter: 'blur(8px)',
                     zIndex: 9999,
                     top: `${menuPosition.top}px`,
-                    left: `${menuPosition.left}px`
+                    left: `${menuPosition.left}px`,
+                    maxHeight: displayMenu ? "calc(100dvh - 16px)" : undefined, overflowY: displayMenu ? "auto" : undefined
                   }}
                   ref={menuRef}
                 >
@@ -657,6 +660,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         <span>delete</span>
                       </button>
                     )}
+                    {displayMenu}
                   </div>
                 </div>,
                 document.body
@@ -720,7 +724,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                 <span className="text-body-small">
                   {challengeCompletedStats.successfulDays} successful · {challengeCompletedStats.unsuccessfulDays} missed
                 </span>
-                {!isAutomaticHealthHabit(habit) && habit.type === 'do' && habitView === 'Today' && (onToggle || (habit.approach === 'goal' && onUpdateGoalProgress)) && (
+                {!isAutomaticHealthHabit(habit) && habit.type === 'do' && habitView === 'Today' && currentDate === today && (onToggle || (habit.approach === 'goal' && onUpdateGoalProgress)) && (
                   <button
                     type="button"
                     onClick={handleUndoTodayCompletion}
@@ -827,7 +831,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         ) : null}
 
         {/* Actions (hide when challenge completed) */}
-        {!isChallengeCompleted && (
+        {!isChallengeCompleted && currentDate <= today && (
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-black/10 dark:border-white/10">
           {/* Goal-based habits (for both 'do' and 'avoid' types) */}
           {isAutomaticHealthHabit(habit) ? (

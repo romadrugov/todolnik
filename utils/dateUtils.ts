@@ -92,8 +92,8 @@ export const getCurrentWeekDays = (): string[] => {
 
 // Get multiple weeks (current week + previous weeks)
 // weeksCount: number of weeks to return (e.g., 1 = current week only, 4 = current + 3 previous)
-export const getMultipleWeeks = (weeksCount: number = 1): string[][] => {
-    const today = new Date();
+export const getMultipleWeeks = (weeksCount: number = 1, anchorDate?: string): string[][] => {
+    const today = anchorDate ? new Date(`${anchorDate}T12:00:00`) : new Date();
     const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
     const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
     

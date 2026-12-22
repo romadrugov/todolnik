@@ -1,3 +1,4 @@
+import CreateItemMenu from '../components/CreateItemMenu';
 import InitialDataState from '../components/InitialDataState';
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { useStore } from '../context/AppContext';
@@ -31,11 +32,15 @@ interface TasksScreenProps {
     currentDate: string;
     setCurrentDate: (date: string) => void;
     onAddTask: () => void;
+    onAddHabit?: () => void;
+    habitsSection?: React.ReactNode;
+    habitsFirst?: boolean;
     navigateTo: (view: import('../types').View) => void;
     onEditList?: (listId: string) => void;
 }
 
-const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, navigateTo, onEditList }) => {
+const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, onAddHabit, habitsSection, habitsFirst = true, navigateTo, onEditList }) => {
+    const unified = !!onAddHabit;
     const { lists, tasks, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
     // CRITICAL DEBUG: Log whenever tasks or lists change
@@ -971,8 +976,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             className="flex flex-col h-full relative overflow-hidden"
             ref={screenContainerRef}
         >
-            {lists.length > 0 && (
-            <div className="px-4 pt-0,5 pb-2">
+            {(unified || lists.length > 0) && (
+            <div className="px-4 pt-0.5 pb-2">
                 <div className="relative flex justify-between items-center" ref={calendarContainerRef}>
                     <div className="flex gap-2 items-center">
                     {/* Other button - appears first when viewing past dates */}
@@ -1008,7 +1013,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </div>
                     )}
                     </div>
-                    <button
+                    {!unified && <button
                         onClick={() => navigateTo('lists')}
                         style={{
                             WebkitTapHighlightColor: 'transparent',
@@ -1020,9 +1025,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 -960 960 960" fill="currentColor">
                             <path d="M280-600v-80h560v80H280Zm0 160v-80h560v80H280Zm0 160v-80h560v80H280ZM160-600q-17 0-28.5-11.5T120-640q0-17 11.5-28.5T160-680q17 0 28.5 11.5T200-640q0 17-11.5 28.5T160-600Zm0 160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440Zm0 160q-17 0-28.5-11.5T120-320q0-17 11.5-28.5T160-360q17 0 28.5 11.5T200-320q0 17-11.5 28.5T160-280Z"/>
                         </svg>
-                    </button>
+                    </button>}
                 </div>
-                    <div className="bg-primary-container-light dark:bg-primary-container-dark rounded-2xl p-4 flex items-center justify-between transition-all duration-300 mt-3">
+                    {lists.length > 0 && <div className="bg-primary-container-light dark:bg-primary-container-dark rounded-2xl p-4 flex items-center justify-between transition-all duration-300 mt-3">
                     {progressPercentage === 100 && totalTasksCount > 0 ? (
                         <div className="flex items-center space-x-4 w-full">
                             <div className="w-14 h-14 flex-shrink-0 bg-primary-light dark:bg-primary-dark rounded-full flex items-center justify-center">
@@ -1030,7 +1035,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             </div>
                             <div>
                                 <p className="font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
-                                    all done!
+                                    {unified ? "all tasks done!" : "all done!"}
                                 </p>
                                 <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
                                     great job! ✨
@@ -1050,7 +1055,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             <CircularProgress percentage={progressPercentage} />
                         </>
                         )}
-                    </div>
+                    </div>}
                 </div>
             )}
 
@@ -1556,7 +1561,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                 ref={scrollContainerRef}
                 className="px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
                 style={{
-                    transform: `translateX(${swipeOffset}px)`,
+                    transform: unified && !swipeOffset ? undefined : `translateX(${swipeOffset}px)`,
                     transition: isAnimating ? 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
                     willChange: (isSwiping.current || isAnimating) ? 'transform' : 'auto',
                 }}
@@ -1568,16 +1573,20 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     });
                 }}
             >
-                <div 
+                {unified && habitsFirst && habitsSection}
+                <div
                     ref={listsContainerRef}
-                    className="space-y-3 pb-48"
+                    className={unified ? 'space-y-3' : 'space-y-3 pb-48'}
                     onTouchStartCapture={handlePinchStartCapture}
                     onTouchMoveCapture={handlePinchMoveCapture}
                     onTouchEndCapture={handlePinchEndCapture}
                     onTouchCancelCapture={handlePinchEndCapture}
                 >
+                    {unified && <h2 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">tasks</h2>}
                     {localSortedLists.length === 0 && initialDataStatus !== 'ready' ? (
                         <InitialDataState status={initialDataStatus} />
+                    ) : lists.length === 0 && unified ? (
+                        <button onClick={() => navigateTo?.("lists")} className="rounded-xl px-4 py-3 text-primary-light dark:text-primary-dark bg-surface-container-light dark:bg-surface-container-dark w-full text-left">create a list</button>
                     ) : lists.length === 0 ? (
                         // Empty state: No lists at all
                         <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
@@ -1781,6 +1790,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 />
                             </div>
                         ))
+                    ) : unified ? (
+                        <p className="px-2 py-3 text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">no tasks for this day</p>
                     ) : (
                         // Empty state: Has lists but no tasks for this day
                         <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
@@ -1835,8 +1846,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </div>
                     )}
                 </div>
+                {unified && !habitsFirst && habitsSection}
+                {unified && <div className="h-32" aria-hidden="true" />}
             </div>
-            {lists.length > 0 && (
+            {unified && onAddHabit ? <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/> : lists.length > 0 && (
             <button
                 onClick={onAddTask}
                 className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"

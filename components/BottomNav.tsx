@@ -4,6 +4,7 @@ import { useStore } from '../context/AppContext';
 
 interface BottomNavProps {
     activeView: View;
+    unified?: boolean;
     navigateTo: (view: View) => void;
 }
 
@@ -27,7 +28,7 @@ const NavItem: React.FC<{
 };
 
 
-const BottomNav: React.FC<BottomNavProps> = ({ activeView, navigateTo }) => {
+const BottomNav: React.FC<BottomNavProps> = ({ activeView, navigateTo, unified = false }) => {
     const { user } = useStore();
 
     const handleTasksClick = () => {
@@ -52,8 +53,8 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeView, navigateTo }) => {
         <div className="absolute bottom-0 left-0 right-0 w-full mx-auto h-20 bg-surface-light/80 dark:bg-surface-dark/80 backdrop-blur-lg border-t border-outline-light/20 dark:border-outline-dark/20 shadow-lg dark:shadow-black/20 z-40">
             <div className="relative w-full h-full flex justify-around items-center">
                  <NavItem
-                    label="tasks"
-                    isActive={activeView === 'tasks' || activeView === 'login'}
+                    label={unified ? "today" : "tasks"}
+                    isActive={activeView === 'tasks' || activeView === 'login' || (unified && activeView === 'habits')}
                     onClick={handleTasksClick}
                     activeIcon={
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 -960 960 960" fill="currentColor">
@@ -67,7 +68,13 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeView, navigateTo }) => {
                     }
                 />
 
-                 <NavItem
+                 {unified ? <NavItem
+                    label="lists"
+                    isActive={activeView === 'lists'}
+                    onClick={() => navigateTo(user ? 'lists' : 'login')}
+                    activeIcon={<svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 -960 960 960" fill="currentColor"><path d="M280-600v-80h560v80H280Zm0 160v-80h560v80H280Zm0 160v-80h560v80H280ZM160-600q-17 0-28.5-11.5T120-640q0-17 11.5-28.5T160-680q17 0 28.5 11.5T200-640q0 17-11.5 28.5T160-600Zm0 160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440Zm0 160q-17 0-28.5-11.5T120-320q0-17 11.5-28.5T160-360q17 0 28.5 11.5T200-320q0 17-11.5 28.5T160-280Z"/></svg>}
+                    inactiveIcon={<svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 -960 960 960" fill="currentColor"><path d="M280-600v-80h560v80H280Zm0 160v-80h560v80H280Zm0 160v-80h560v80H280ZM160-600q-17 0-28.5-11.5T120-640q0-17 11.5-28.5T160-680q17 0 28.5 11.5T200-640q0 17-11.5 28.5T160-600Zm0 160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440Zm0 160q-17 0-28.5-11.5T120-320q0-17 11.5-28.5T160-360q17 0 28.5 11.5T200-320q0 17-11.5 28.5T160-280Z"/></svg>}
+                /> : <NavItem
                     label="habits"
                     isActive={activeView === 'habits'}
                     onClick={handleHabitsClick}
@@ -81,7 +88,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeView, navigateTo }) => {
                             <path d="M480.16-373.33q44.51 0 75.51-31.16 31-31.16 31-75.67 0-44.51-31.16-75.51-31.16-31-75.67-31-44.51 0-75.51 31.16-31 31.16-31 75.67 0 44.51 31.16 75.51 31.16 31 75.67 31ZM480.18-80q-82.83 0-155.67-31.5-72.84-31.5-127.18-85.83Q143-251.67 111.5-324.56T80-480.33q0-82.88 31.5-155.78Q143-709 197.33-763q54.34-54 127.23-85.5T480.33-880q82.88 0 155.78 31.5Q709-817 763-763t85.5 127Q880-563 880-480.18q0 82.83-31.5 155.67Q817-251.67 763-197.46q-54 54.21-127 85.84Q563-80 480.18-80Zm.15-66.67q139 0 236-97.33t97-236.33q0-139-96.87-236-96.88-97-236.46-97-138.67 0-236 96.87-97.33 96.88-97.33 236.46 0 138.67 97.33 236 97.33 97.33 236.33 97.33ZM480-480Z"/>
                         </svg>
                     }
-                />
+                />}
             </div>
         </div>
     );

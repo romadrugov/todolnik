@@ -5,6 +5,7 @@ import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
 import { logger } from '../utils/logger';
 import { getToday, getAvoidHabitCurrentStreak } from '../utils/dateUtils';
 import AvatarCropModal from '../components/AvatarCropModal';
+import FormSwitch from '../components/FormSwitch';
 import HealthConnectSettings from '../components/HealthConnectSettings';
 import type { ListCollaborator } from '../types';
 
@@ -12,11 +13,15 @@ const appLogoUrl = new URL('../icons/Logo.png', import.meta.url).href;
 
 interface ProfileScreenProps {
   onBack: () => void;
+  unified?: boolean;
+  onUnifiedChange?: (value: boolean) => void;
+  habitsFirst?: boolean;
+  onHabitsFirstChange?: (value: boolean) => void;
 }
 
 // Logged-in view is a top-level component so it is not
 // remounted on every context change (avoids scroll/visual flicker).
-const LoggedInView: React.FC = () => {
+const LoggedInView: React.FC<Omit<ProfileScreenProps, 'onBack'>> = ({ unified, onUnifiedChange, habitsFirst, onHabitsFirstChange }) => {
   const {
     user,
     logout,
@@ -574,6 +579,14 @@ const LoggedInView: React.FC = () => {
                     
                     <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-3xl overflow-visible shadow-sm">
                         <HealthConnectSettings linkedMetrics={habits.flatMap(h => h.healthConnect ? [h.healthConnect.metric] : [])} />
+                        {onUnifiedChange && <div className="px-4 py-3 border-b border-outline-light/10 dark:border-outline-dark/10 flex items-center justify-between gap-3">
+                            <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">unified home</span>
+                            <FormSwitch label="unified home" checked={!!unified} onChange={onUnifiedChange}/>
+                        </div>}
+                        {unified && onHabitsFirstChange && <div className="px-4 py-3 border-b border-outline-light/10 dark:border-outline-dark/10 flex items-center justify-between gap-3">
+                            <span className="text-body-large text-on-surface-light dark:text-on-surface-dark">habits first</span>
+                            <FormSwitch label="habits first" checked={habitsFirst !== false} onChange={onHabitsFirstChange}/>
+                        </div>}
                         {/* Theme Setting */}
                         <div className="px-4 py-3 border-b border-outline-light/10 dark:border-outline-dark/10">
                             <div className="flex items-center mb-2">
@@ -749,7 +762,7 @@ const LoggedInView: React.FC = () => {
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.5.10
+                    todolnik v0.6.0
                 </p>
             </div>
 
@@ -872,7 +885,7 @@ const LoggedOutView: React.FC = () => {
     );
 };
 
-const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
+const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack, ...homeSettings }) => {
   const { user } = useStore();
 
   return (
@@ -899,7 +912,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
         </h2>
       </header>
 
-      {user ? <LoggedInView /> : <LoggedOutView />}
+      {user ? <LoggedInView {...homeSettings} /> : <LoggedOutView />}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import { unifiedHomeEnabled, setUnifiedHomeEnabled } from './utils/unifiedHome';
 import { persistentView, readRestorableView, resolveStartupView } from './utils/navigation';
 import type { HabitCompletionAction } from './utils/habitProgress';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -209,7 +210,17 @@ const isAuthProtectedView = (currentView: View, detailListId: string | null): bo
 type AuthGateState = 'ok' | 'wait' | View;
 
 function App() {
-    const { user, isFetching, tasks, habits, toggleHabitCompletion, updateGoalProgress, deleteHabit, updateHabitOrder, updateHabit } = useStore();
+    const { user, isFetching, initialDataStatus, tasks, habits, toggleHabitCompletion, updateGoalProgress, deleteHabit, updateHabitOrder, updateHabit } = useStore();
+    const [unified, setUnified] = useState(() => unifiedHomeEnabled());
+    const [habitsFirst, setHabitsFirst] = useState(() => localStorage.getItem('todolnik.habitsFirst') !== 'false');
+    const changeUnified = (value: boolean) => {
+        setUnifiedHomeEnabled(value);
+        setUnified(value);
+    };
+    const changeHabitsFirst = (value: boolean) => {
+        localStorage.setItem('todolnik.habitsFirst', String(value));
+        setHabitsFirst(value);
+    };
     const [view, setView] = useState<View>(() =>
         resolveStartupView(window.location.hash, localStorage.getItem('lastView'))
     );
@@ -659,6 +670,7 @@ function App() {
 
     // Navigate function with history management
     const navigateTo = React.useCallback((newView: View, addToHistory: boolean = true) => {
+        if (unified && newView === 'habits') newView = 'tasks';
         isNavigatingRef.current = true;
         setSubtaskToEdit(null);
         if (newView !== 'addHabit') setHabitToEdit(null);
@@ -760,7 +772,12 @@ function App() {
         setTimeout(() => {
             isNavigatingRef.current = false;
         }, 0);
-    }, [listDetailId, taskToEdit, view]);
+    }, [listDetailId, taskToEdit, view, unified]);
+
+    // Legacy bookmarks and restored habit routes resolve to the unified home.
+    useEffect(() => {
+        if (unified && view === 'habits') navigateTo('tasks', false);
+    }, [unified, view, navigateTo]);
 
     useEffect(() => {
         const previousUser = previousUserRef.current;
@@ -835,10 +852,8 @@ function App() {
     const handleAddTask = (dateForNewTask: string, listId?: string) => {
         // Save current scroll position before navigating to modal
         if (mainScrollRef.current && (view === 'tasks' || view === 'lists')) {
-            saveScrollPosition(view, {
-                scrollTop: mainScrollRef.current.scrollTop,
-                scrollLeft: mainScrollRef.current.scrollLeft || 0,
-            });
+            const scroll = view === 'tasks' ? (document.querySelector<HTMLElement>('div.px-4.pt-4.flex-1.overflow-y-auto') ?? mainScrollRef.current) : mainScrollRef.current;
+            saveScrollPosition(view, { scrollTop: scroll.scrollTop, scrollLeft: scroll.scrollLeft || 0 });
         }
         // Also save if we're in listDetail - find the scroll container
         if (view === 'listDetail' && listDetailId) {
@@ -905,13 +920,11 @@ function App() {
     const openHabitEditor = (habit: Partial<Habit>) => {
         // Save current scroll position before navigating to modal
         if (mainScrollRef.current && (view === 'tasks' || view === 'lists' || view === 'habits')) {
-            saveScrollPosition(view, {
-                scrollTop: mainScrollRef.current.scrollTop,
-                scrollLeft: mainScrollRef.current.scrollLeft || 0,
-            });
+            const scroll = view === 'tasks' ? (document.querySelector<HTMLElement>('div.px-4.pt-4.flex-1.overflow-y-auto') ?? mainScrollRef.current) : mainScrollRef.current;
+            saveScrollPosition(view, { scrollTop: scroll.scrollTop, scrollLeft: scroll.scrollLeft || 0 });
         }
         setHabitToEdit(habit);
-        localStorage.setItem('lastView', 'habits');
+        localStorage.setItem('lastView', unified ? 'tasks' : 'habits');
         const state = {
             view: 'addHabit' as View,
             listDetailId: null,
@@ -930,7 +943,7 @@ function App() {
 
     const handleDoneAddHabit = () => {
         // Close the editor even if the WebView no longer has a usable back entry.
-        navigateTo('habits', false);
+        navigateTo(unified ? 'tasks' : 'habits', false);
     };
 
     const handleEditSubtask = (subtask: SubTask, taskId: string) => {
@@ -1087,6 +1100,31 @@ function App() {
         );
     }
 
+    const renderHabitSection = () => (
+        <HabitsScreen key={user?.id} embedded={unified}
+                            navigateTo={navigateTo}
+                            onAddHabit={() => handleAddHabit(getToday())}
+                            habits={habits}
+                            onToggleHabit={(habitId: string, date: string, index?: HabitCompletionAction) => {
+                                toggleHabitCompletion(habitId, date, index);
+                            }}
+                            onUpdateGoalProgress={(habitId: string, date: string, progress: number) => {
+                                updateGoalProgress(habitId, date, progress);
+                            }}
+                            onEditHabit={openHabitEditor}
+                            onDeleteHabit={(habitId: string) => {
+                                deleteHabit(habitId);
+                            }}
+                            onUpdateHabit={updateHabit}
+                            onUpdateHabitOrder={updateHabitOrder}
+                            currentDate={unified ? currentDate : habitsCurrentDate}
+                            setCurrentDate={unified ? undefined : (date: string) => {
+                                setHabitsCurrentDate(date);
+                                localStorage.setItem('habitsCurrentDate', date);
+                            }}
+                        />
+    );
+
     const renderContent = () => {
         if (view === 'landing') {
             return <LandingScreen navigateTo={navigateTo} />;
@@ -1117,7 +1155,7 @@ function App() {
             return <AddHabitScreen onDone={handleDoneAddHabit} habitToEdit={habitToEdit} />;
         }
         if (view === 'profile') {
-            return <ProfileScreen onBack={handleBackFromProfile} />;
+            return <ProfileScreen onBack={handleBackFromProfile} unified={unified} onUnifiedChange={changeUnified} habitsFirst={habitsFirst} onHabitsFirstChange={changeHabitsFirst} />;
         }
         if (view === 'listDetail' && listDetailId) {
             return <ListDetailScreen listId={listDetailId} onBack={handleBackFromListDetail} onEditTask={handleEditTask} onEditSubtask={handleEditSubtask} />;
@@ -1149,13 +1187,17 @@ function App() {
                     className="flex-grow overflow-y-auto pb-20"
                 >
                     {/* FIX: Removed unused `onAddTask` prop from `TasksScreen` to resolve TypeScript error. */}
-                    {view === 'tasks' && (
+                    {(view === 'tasks' || (unified && view === 'habits')) && (
                         <>
                         <TasksScreen onEditTask={handleEditTask} onEditSubtask={handleEditSubtask} currentDate={currentDate} setCurrentDate={(date: string) => {
                         setCurrentDate(date);
                         // Save to localStorage whenever date changes
                         localStorage.setItem('tasksCurrentDate', date);
-                    }} onAddTask={() => handleAddTask(currentDate)} navigateTo={navigateTo} onEditList={(listId) => setListIdToEditOnLists(listId)} />
+                    }} onAddTask={() => handleAddTask(currentDate)}
+                        onAddHabit={unified ? () => handleAddHabit(currentDate) : undefined}
+                        habitsFirst={habitsFirst}
+                        habitsSection={unified && (habits.length > 0 || (tasks.length > 0 && initialDataStatus !== 'ready')) ? <section className="mb-4" aria-label="habits"><h2 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">habits</h2>{renderHabitSection()}</section> : undefined}
+                        navigateTo={navigateTo} onEditList={(listId) => setListIdToEditOnLists(listId)} />
                         {listIdToEditOnLists && (
                             <ListsScreen
                                 dialogOnly
@@ -1168,32 +1210,10 @@ function App() {
                         </>
                     )}
                     {view === 'lists' && <ListsScreen onSelectList={handleSelectList} onBack={() => navigateTo('tasks')} openEditListId={listIdToEditOnLists} onConsumedEditListId={handleConsumedEditListId} />}
-                    {view === 'habits' && (
-                        <HabitsScreen
-                            navigateTo={navigateTo}
-                            onAddHabit={() => handleAddHabit(getToday())}
-                            habits={habits}
-                            onToggleHabit={(habitId: string, date: string, index?: HabitCompletionAction) => {
-                                toggleHabitCompletion(habitId, date, index);
-                            }}
-                            onUpdateGoalProgress={(habitId: string, date: string, progress: number) => {
-                                updateGoalProgress(habitId, date, progress);
-                            }}
-                            onEditHabit={openHabitEditor}
-                            onDeleteHabit={(habitId: string) => {
-                                deleteHabit(habitId);
-                            }}
-                            onUpdateHabit={updateHabit}
-                            onUpdateHabitOrder={updateHabitOrder}
-                            currentDate={habitsCurrentDate}
-                            setCurrentDate={(date: string) => {
-                                setHabitsCurrentDate(date);
-                                localStorage.setItem('habitsCurrentDate', date);
-                            }}
-                        />
-                    )}
+                    {!unified && view === 'habits' && renderHabitSection()}
+
                 </main>
-                {view !== 'login' && <BottomNav activeView={view} navigateTo={navigateTo} />}
+                {view !== 'login' && <BottomNav activeView={view} navigateTo={navigateTo} unified={unified} />}
             </div>
         );
     };
