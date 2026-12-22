@@ -207,3 +207,10 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Local verification: 195 tests in 27 files passed, including the fresh native OAuth hydration regression; Capacitor-aware Vite build succeeded. Physical Android checks and Gradle signing are pending CI.
 
 - Verified signed Android 0.6.7 build 35.1: [CI run](https://github.com/romadrugov/todolnik/actions/runs/51118983945) passed all 195 tests, Gradle release, permanent certificate, production package/name/versionCode 6009 checks. [Release](https://github.com/romadrugov/todolnik/releases/tag/v0.6.7-build.35.1) includes the APK and SHA256. Device test remains pending (update over 0.6.4, day swipe, mixed square card reorder, mark/unmark slip, Google login and Health Connect); no Play publication.
+
+
+### Shared dashboard preferences — staged for next Android release
+- Port canonical web 0.6.8 (`6a4893e5cbb775b385b3ed9d7b8950cbcf2fe243`): unified list/habit/widget order and per-habit display mode synchronized via account-owned `home_preferences` rows. Local legacy settings seed only missing server rows; queued explicit changes survive offline/restart. Native OAuth and Health Connect unchanged.
+- Required before cross-device verification: apply `supabase/migrations/20261222000000_home_preferences.sql` in Todolnik production Supabase (connector does not expose that project); owner to confirm. Verify web-to-Android and Android-to-web reorder, habit display, and offline reconnect. No new signed APK triggered until migration/owner confirmation.
+
+- Local verification: 199 tests in 28 files passed; Capacitor-aware Vite bundle built successfully. No physical-device or production database test yet.
