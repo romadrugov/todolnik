@@ -162,7 +162,7 @@ class TodolnikHealthConnectPlugin : Plugin() {
                 startTime = at, startZoneOffset = zone.rules.getOffset(at),
                 endTime = end, endZoneOffset = zone.rules.getOffset(end),
                 volume = Volume.liters(ml / 1000.0),
-                metadata = Metadata.manuallyEntered(clientRecordId = id, clientRecordVersion = revision.toLong())
+                metadata = Metadata.manualEntry(clientRecordId = id, clientRecordVersion = revision.toLong())
             )))
         }
         JSObject()
