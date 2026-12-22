@@ -197,3 +197,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Android versionName 0.6.4/versionCode 6008. Signed APK workflow requested by owner; device checks pending (install/update, cold and fresh login, mixed cards, rapid habit taps, step/distance/water synchronization).
 
 - Local validation: all 165 shared regression tests passed; Android-specific fresh native OAuth hydration added and all 5 cold-start/auth tests passed. Local Capacitor-aware Vite production bundle built successfully (native Gradle, signature and device checks remain CI/owner tasks).
+
+- Verified signed Android 0.6.4 (build 33.1): [CI run](https://github.com/romadrugov/todolnik/actions/runs/51105688219) passed all 166 tests, Gradle release, permanent signing key and package/name/versionCode 6008 validation. [Release](https://github.com/romadrugov/todolnik/releases/tag/v0.6.4-build.33.1) published. Next: owner installs over 0.6.3 and verifies startup, navigation, mixed dashboard, fractional/avoid progress and Health Connect on physical Android. No Play publication.
