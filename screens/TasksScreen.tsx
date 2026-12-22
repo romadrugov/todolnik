@@ -1,3 +1,4 @@
+import { getDailyHabitProgress } from '../utils/dailyHabitProgress';
 import MixedHomeList from '../components/MixedHomeList';
 import type { HomeItem } from '../utils/unifiedHome';
 import CreateItemMenu from '../components/CreateItemMenu';
@@ -391,7 +392,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             );
         }
         const total = tasksForPeriod.length;
-        const completed = tasksForPeriod.filter(t => t.completedOn.includes(currentDate)).length;
+        const completed = tasksForPeriod.filter(t => isTaskFullyCompletedForDate(t, lists.find(l => l.id === t.listId) ?? null, currentDate, user?.id)).length;
 
         // Separate tasks with valid listId and tasks without listId
         const tasksWithListId = tasksForPeriod.filter(t => t.listId && lists.some(l => l.id === t.listId));
@@ -534,7 +535,11 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [listsWithTasks, toggleListExpanded]);
 
-    const progressPercentage = totalTasksCount > 0 ? (completedTasksCount / totalTasksCount) * 100 : 0;
+    const progressToday = getToday();
+    const habitProgress = useMemo(() => unified ? getDailyHabitProgress(habits, currentDate, progressToday) : { completed: 0, total: 0 }, [unified, habits, currentDate, progressToday]);
+    const totalItemsCount = totalTasksCount + habitProgress.total;
+    const completedItemsCount = completedTasksCount + habitProgress.completed;
+    const progressPercentage = totalItemsCount > 0 ? (completedItemsCount / totalItemsCount) * 100 : 0;
 
 
     const toggleExpanded = (listId: string) => {
@@ -995,9 +1000,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 />
     );
     const renderMixedItems = (habitItems: HomeItem[]) => {
-        const listItems = localSortedLists.map(item => ({ id: "list:" + item.list.id, node: renderTaskList(item) }));
+        const listItems = localSortedLists.map(item => ({ id: "list:" + item.list.id, completed: item.allCompleted, node: renderTaskList(item) }));
         const habitIds = [...habits].sort((a,b) => a.position-b.position).map(h => "habit:" + h.id);
         const listIds = [...lists].sort((a,b) => a.position-b.position).map(l => "list:" + l.id);
+        if (tasks.some(task => !lists.some(list => list.id === task.listId))) listIds.push("list:__uncategorized__");
         const allIds = localStorage.getItem('todolnik.habitsFirst') === 'false' ? [...listIds, ...habitIds] : [...habitIds, ...listIds];
         const empty = initialDataStatus !== 'ready' ? <InitialDataState status={initialDataStatus}/> :
             lists.length === 0 ? <button onClick={() => navigateTo("lists")} className="rounded-xl px-4 py-3 text-primary-light dark:text-primary-dark bg-surface-container-light dark:bg-surface-container-dark w-full text-left">create a list</button> :
@@ -1062,15 +1068,15 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </svg>
                     </button>}
                 </div>
-                    {lists.length > 0 && <div className="bg-primary-container-light dark:bg-primary-container-dark rounded-2xl p-4 flex items-center justify-between transition-all duration-300 mt-3">
-                    {progressPercentage === 100 && totalTasksCount > 0 ? (
+                    {(unified ? totalItemsCount > 0 : lists.length > 0) && <div className="bg-primary-container-light dark:bg-primary-container-dark rounded-2xl p-4 flex items-center justify-between transition-all duration-300 mt-3">
+                    {progressPercentage === 100 && totalItemsCount > 0 ? (
                         <div className="flex items-center space-x-4 w-full">
                             <div className="w-14 h-14 flex-shrink-0 bg-primary-light dark:bg-primary-dark rounded-full flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-on-primary-light dark:text-on-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                             </div>
                             <div>
                                 <p className="font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
-                                    {unified ? "all tasks done!" : "all done!"}
+                                    all done!
                                 </p>
                                 <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
                                     great job! ✨
@@ -1084,7 +1090,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                     {progressTitle}
                                 </p>
                                 <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
-                                    {`${completedTasksCount} / ${totalTasksCount} tasks`}
+                                    {(!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`}
+                                    {unified && habitProgress.total > 0 && <>{totalTasksCount > 0 && ' · '}{`${habitProgress.completed} / ${habitProgress.total} habits`}</>}
                                 </p>
                             </div>
                             <CircularProgress percentage={progressPercentage} />

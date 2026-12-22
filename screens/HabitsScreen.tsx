@@ -1,3 +1,5 @@
+import { Check } from 'lucide-react';
+import { isHabitCompletedForDate } from '../utils/dailyHabitProgress';
 import InitialDataState from '../components/InitialDataState';
 import { useStore } from '../context/AppContext';
 import { isAutomaticHealthHabit } from '../utils/healthHabits';
@@ -162,13 +164,37 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
         localStorage.setItem('expandedHabits', JSON.stringify(expandedHabits));
     }, [expandedHabits]);
 
+    const [expandedCompleted, setExpandedCompleted] = useState<Record<string, string>>({});
+    const completedHabitIds = useMemo(() => new Set(habits
+        .filter(habit => isHabitCompletedForDate(habit, currentDate, today)).map(habit => habit.id)),
+        [habits, currentDate, today]);
+    // Only manual overrides for completed cards on the selected date survive.
+    useEffect(() => {
+        setExpandedCompleted(prev => {
+            const next = Object.fromEntries(Object.entries(prev).filter(([id, date]) => date === currentDate && completedHabitIds.has(id)));
+            return Object.keys(next).length === Object.keys(prev).length ? prev : next;
+        });
+    }, [completedHabitIds, currentDate]);
+    const isHabitExpanded = (habitId: string) => embedded && completedHabitIds.has(habitId)
+        ? expandedCompleted[habitId] === currentDate
+        : expandedHabits[habitId] !== false;
+
     const toggleHabitExpanded = (habitId: string) => {
+        if (embedded && completedHabitIds.has(habitId)) {
+            setExpandedCompleted(prev => {
+                const next = {...prev};
+                if (next[habitId] === currentDate) delete next[habitId];
+                else next[habitId] = currentDate;
+                return next;
+            });
+            return;
+        }
         setExpandedHabits(prev => ({
             ...prev,
             [habitId]: prev[habitId] === false
         }));
     };
-    
+
     // Calculate distance between two touch points
     const getTouchDistance = (touch1: Touch, touch2: Touch): number => {
         const dx = touch2.clientX - touch1.clientX;
@@ -178,6 +204,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     
     // Expand all habits
     const expandAllHabits = () => {
+        if (embedded) setExpandedCompleted(Object.fromEntries([...completedHabitIds].map(id => [id, currentDate])));
         const habitIds = habits.map(h => h.id);
         setExpandedHabits(prev => {
             const updated = { ...prev };
@@ -190,6 +217,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     
     // Collapse all habits
     const collapseAllHabits = () => {
+        if (embedded) setExpandedCompleted({});
         const habitIds = habits.map(h => h.id);
         setExpandedHabits(prev => {
             const updated = { ...prev };
@@ -822,10 +850,11 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 onDelete={onDeleteHabit}
                 onUpdateHabit={onUpdateHabit}
                 currentDate={currentDate}
-                isExpanded={expandedHabits[habit.id] !== false}
+                isExpanded={isHabitExpanded(habit.id)}
                 onToggleExpanded={() => toggleHabitExpanded(habit.id)}
                 habitView="Today"
                 onDisplay={embedded ? () => openDisplay(habit.id) : undefined}
+                showCompletionMark={embedded}
             />
         </div>
     );
@@ -1015,7 +1044,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                 }
                             }
                             
-                            const isExpanded = expandedHabits[habit.id] !== false;
+                            const isExpanded = isHabitExpanded(habit.id);
                             const isMenuOpen = menuOpenForHabit === habit.id;
                             const menuPosition = menuPositions[habit.id];
                             
@@ -1054,6 +1083,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                 >
                                                     {habit.type === 'do' ? 'do' : 'avoid'}
                                                 </span>
+                                                {embedded && completedHabitIds.has(habit.id) && <Check size={20} className="shrink-0 text-green-600 dark:text-green-400" aria-label="habit completed"/>}
                                                 {streak > 0 ? (
                                                     <span
                                                         className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
@@ -1142,6 +1172,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                     <span>Edit</span>
                                                                 </button>
                                                             )}
+                                                            {embedded && renderDisplayMenu(habit.id)}
                                                             {onDeleteHabit && (
                                                                 <button 
                                                                     onClick={(e) => {
@@ -1168,7 +1199,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                     <span>Delete</span>
                                                                 </button>
                                                             )}
-                                                            {embedded && renderDisplayMenu(habit.id)}
                                                         </div>
                                                     </div>,
                                                     document.body
@@ -1730,7 +1760,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                 }
                             }
                             
-                            const isExpanded = expandedHabits[habit.id] !== false;
+                            const isExpanded = isHabitExpanded(habit.id);
                             const isMenuOpen = menuOpenForHabit === habit.id;
                             const menuPosition = menuPositions[habit.id];
                             
@@ -1769,6 +1799,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                 >
                                                     {habit.type === 'do' ? 'do' : 'avoid'}
                                                 </span>
+                                                {embedded && completedHabitIds.has(habit.id) && <Check size={20} className="shrink-0 text-green-600 dark:text-green-400" aria-label="habit completed"/>}
                                                 {streak > 0 ? (
                                                     <span
                                                         className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
@@ -1857,6 +1888,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                     <span>Edit</span>
                                                                 </button>
                                                             )}
+                                                            {embedded && renderDisplayMenu(habit.id)}
                                                             {onDeleteHabit && (
                                                                 <button 
                                                                     onClick={(e) => {
@@ -1883,7 +1915,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                     <span>Delete</span>
                                                                 </button>
                                                             )}
-                                                            {embedded && renderDisplayMenu(habit.id)}
                                                         </div>
                                                     </div>,
                                                     document.body
@@ -1974,14 +2005,14 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                             const display = embedded ? getDisplay(habit.id) : { view: habitView, weeks: weeklyWeeksCount };
                             if (display.view === 'Today') {
                                 if (currentDate < habit.startDate) return null;
-                                return { id: "habit:" + habit.id, node: renderDailyHabit(habit) };
+                                return { id: "habit:" + habit.id, completed: completedHabitIds.has(habit.id), node: renderDailyHabit(habit) };
                             }
                             if (display.view === 'Weekly') {
                                 if (!getMultipleWeeks(display.weeks, embedded ? currentDate : undefined).flat().some(date => date >= habit.startDate)) return null;
-                                return { id: "habit:" + habit.id, node: renderWeeklyHabit(habit, display.weeks) };
+                                return { id: "habit:" + habit.id, completed: completedHabitIds.has(habit.id), node: renderWeeklyHabit(habit, display.weeks) };
                             }
                             if (embedded && habit.startDate > currentDate) return null;
-                            return { id: "habit:" + habit.id, node: renderOverallHabit(habit) };
+                            return { id: "habit:" + habit.id, completed: completedHabitIds.has(habit.id), node: renderOverallHabit(habit) };
                         }).filter(item => item !== null);
 
     return (

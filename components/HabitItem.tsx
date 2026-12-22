@@ -1,5 +1,5 @@
 import { isAutomaticHealthHabit } from '../utils/healthHabits';
-import { Activity } from 'lucide-react';
+import { Activity, Check } from 'lucide-react';
 import type { HabitCompletionAction } from '../utils/habitProgress';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,6 +11,7 @@ import RepeatChallengeModal from './RepeatChallengeModal';
 import ExtendChallengeModal from './ExtendChallengeModal';
 import ConfettiRain from './ConfettiRain';
 import { HabitDisplayMenuItem } from './HabitDisplayMenu';
+import { isHabitCompletedForDate } from '../utils/dailyHabitProgress';
 
 interface HabitItemProps {
   habit: Habit;
@@ -25,6 +26,7 @@ interface HabitItemProps {
   onToggleExpanded?: () => void;
   habitView?: HabitView;
   onDisplay?: () => void;
+  showCompletionMark?: boolean;
 }
 
 const HabitItem: React.FC<HabitItemProps> = ({
@@ -40,6 +42,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
   onToggleExpanded,
   habitView,
   onDisplay,
+  showCompletionMark = false,
 }) => {
   const [isButtonPressed, setIsButtonPressed] = useState(false);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
@@ -565,6 +568,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
             >
               {habit.type === 'do' ? 'Do' : 'Avoid'}
             </span>
+            {showCompletionMark && isHabitCompletedForDate(habit, currentDate, today) && <Check size={20} className="shrink-0 text-green-600 dark:text-green-400" aria-label="habit completed"/>}
             {streak > 0 ? (
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
@@ -647,6 +651,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         <span>edit</span>
                       </button>
                     )}
+                    {onDisplay && <HabitDisplayMenuItem onOpen={() => { setIsMenuOpen(false); setMenuPosition(null); onDisplay(); }}/> }
                     {onDelete && (
                       <button
                         onClick={handleDeleteClick}
@@ -658,7 +663,6 @@ const HabitItem: React.FC<HabitItemProps> = ({
                         <span>delete</span>
                       </button>
                     )}
-                    {onDisplay && <HabitDisplayMenuItem onOpen={() => { setIsMenuOpen(false); setMenuPosition(null); onDisplay(); }}/> }
                   </div>
                 </div>,
                 document.body

@@ -51,3 +51,16 @@ it('long press moves cards on touch, whereas normal scrolling does not', async (
         expect(order()).toEqual(['list:b','habit:a','habit:c','list:d']);
     } finally { Object.defineProperty(document,'elementFromPoint',{configurable:true,value:original}); }
 });
+
+it('sorts completed cards after pending cards without rewriting saved order and prevents cross-group drags', async () => {
+    const view = (completed: string[]) => <MixedHomeList items={ids.map(id=>({id, node:<div>{id}</div>,completed:completed.includes(id)}))} allIds={ids} userId="test"/>;
+    await act(async()=>root.render(view(['habit:a','list:b'])));
+    expect(order()).toEqual(['habit:c','list:d','habit:a','list:b']);
+    await act(async()=>card('list:d').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true})));
+    expect(order()).toEqual(['habit:c','list:d','habit:a','list:b']);
+    expect(readHomeOrder('test')).toEqual([]);
+    await act(async()=>card('list:d').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true})));
+    expect(order()).toEqual(['list:d','habit:c','habit:a','list:b']);
+    await act(async()=>root.render(view([])));
+    expect(order()).toEqual(['habit:a','list:b','list:d','habit:c']);
+});

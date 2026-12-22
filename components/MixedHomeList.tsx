@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { mergeHomeOrder, moveHomeItem, readHomeOrder, saveHomeOrder, type HomeItem } from '../utils/unifiedHome';
+import { mergeHomeOrder, moveHomeItem, orderVisibleHomeItems, readHomeOrder, saveHomeOrder, type HomeItem } from '../utils/unifiedHome';
 
 type Props = { items: HomeItem[]; allIds: string[]; userId: string; empty?: React.ReactNode; };
 const interactive = (target: EventTarget | null) => (target as HTMLElement | null)?.closest('button,input,textarea,select,a,[role="button"],[contenteditable]');
@@ -8,24 +8,30 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
     const [saved, setSaved] = useState(() => readHomeOrder(userId));
     const fullOrder = mergeHomeOrder(saved, allIds);
     const itemMap = new Map(items.map(item => [item.id, item.node]));
-    const visible = fullOrder.filter(id => itemMap.has(id));
+    const visible = orderVisibleHomeItems(fullOrder, items);
+    const completed = new Set(items.filter(item => item.completed).map(item => item.id));
     const host = useRef<HTMLDivElement>(null);
     const [dragged, setDragged] = useState<string | null>(null);
     const [over, setOver] = useState<string | null>(null);
     const active = useRef<string | null>(null);
     const target = useRef<string | null>(null);
-    const latest = useRef({ fullOrder, visible });
-    latest.current = { fullOrder, visible };
+    const latest = useRef({ fullOrder, visible, completed });
+    latest.current = { fullOrder, visible, completed };
     const touch = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
     const frame = useRef(0);
     const point = useRef({ x: 0, y: 0 });
     const move = (from: string, to: string) => {
-        const { fullOrder, visible } = latest.current;
-        const next = moveHomeItem(fullOrder, visible, from, to);
+        const { fullOrder, visible, completed } = latest.current;
+        if (completed.has(from) !== completed.has(to)) return;
+        const group = visible.filter(id => completed.has(id) === completed.has(from));
+        const next = moveHomeItem(fullOrder, group, from, to);
         setSaved(next); saveHomeOrder(userId, next);
     };
     const begin = (id: string) => { active.current = id; target.current = id; setDragged(id); setOver(id); if(host.current) host.current.dataset.reordering = 'true'; };
-    const hover = (id: string) => { target.current = id; setOver(id); };
+    const hover = (id: string) => {
+        if (active.current && latest.current.completed.has(active.current) !== latest.current.completed.has(id)) { target.current = active.current; setOver(active.current); return; }
+        target.current = id; setOver(id);
+    };
     const finish = (commit: boolean) => {
         if (commit && active.current && target.current) move(active.current, target.current);
         if (touch.current) clearTimeout(touch.current.timer);
@@ -80,7 +86,7 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
         };
     }, [userId]);
     return <div ref={host} className="space-y-3" aria-label="today items">
-        {visible.length === 0 ? empty : visible.map((id,index) => <div key={id} data-home-id={id}
+        {visible.length === 0 ? empty : visible.map((id,index) => <div key={id} data-home-id={id} data-completed={completed.has(id) ? "true" : undefined}
             draggable tabIndex={0} aria-label="reorder card" className={`relative cursor-grab rounded-2xl outline-offset-2 ${dragged === id ? 'opacity-45' : over === id && dragged ? 'ring-2 ring-primary-light dark:ring-primary-dark' : ''}`}
             style={{userSelect:'none', WebkitTouchCallout:'none'}}
             onContextMenu={e => { if (touch.current) e.preventDefault(); }}

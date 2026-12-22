@@ -23,7 +23,7 @@ export function saveHabitDisplays(userId: string, displays: Record<string, Habit
     storage.setItem(displayKey(userId), JSON.stringify(displays));
 }
 
-export type HomeItem = { id: string; node: import('react').ReactNode };
+export type HomeItem = { id: string; node: import('react').ReactNode; completed?: boolean };
 const orderKey = (userId: string) => `todolnik.homeOrder.${userId}`;
 export function readHomeOrder(userId: string, storage = localStorage): string[] {
     try {
@@ -50,4 +50,11 @@ export function moveHomeItem(order: string[], visible: string[], from: string, t
     const present = new Set(visible);
     let i = 0;
     return order.map(id => present.has(id) ? next[i++] : id);
+}
+
+/** Completion is a temporary presentation priority, never written into the custom order. */
+export function orderVisibleHomeItems(order: string[], items: HomeItem[]): string[] {
+    const byId = new Map(items.map(item => [item.id, item]));
+    const visible = order.filter(id => byId.has(id));
+    return [...visible.filter(id => !byId.get(id)?.completed), ...visible.filter(id => byId.get(id)?.completed)];
 }

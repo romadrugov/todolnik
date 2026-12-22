@@ -20,20 +20,20 @@ export default function HabitDisplayDialog({ display, onSave, onClose }: { displ
     }, [onClose]);
     return createPortal(<div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40 p-5" onClick={e => { e.stopPropagation(); if(e.target === e.currentTarget) onClose(); }}>
         <div role="dialog" aria-modal="true" aria-label="display" className="w-full max-w-sm rounded-3xl bg-surface-light dark:bg-surface-dark p-5 shadow-xl text-on-surface-light dark:text-on-surface-dark">
-            <h2 className="text-title-large font-semibold mb-4">display</h2>
+            <h2 className="text-title-large mb-4">display</h2>
             <div className="flex gap-2">
                 {(['Today','Weekly','Overall'] as const).map((view,index) => <button key={view} ref={index === 0 ? first : undefined} type="button" aria-pressed={draft.view === view}
                     onClick={() => setDraft(prev => ({ ...prev, view }))}
-                    className={`flex-1 rounded-xl px-2 py-3 text-body-medium font-semibold ${draft.view === view ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark' : 'bg-surface-container-light dark:bg-surface-container-dark'}`}>{view.toLowerCase()}</button>)}
+                    className={`flex-1 rounded-xl px-2 py-3 text-body-medium ${draft.view === view ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark' : 'bg-surface-container-light dark:bg-surface-container-dark'}`}>{view.toLowerCase()}</button>)}
             </div>
             {draft.view === 'Weekly' && <div className="mt-4">
-                <div className="text-label-medium mb-2 text-on-surface-variant-light dark:text-on-surface-variant-dark">weeks</div>
+                <div className="text-body-medium mb-2 text-on-surface-variant-light dark:text-on-surface-variant-dark">weeks</div>
                 <div className="flex gap-2">{([1,2,3,4] as const).map(weeks => <button key={weeks} type="button" aria-pressed={draft.weeks === weeks} onClick={() => setDraft(prev => ({...prev,weeks}))}
                     className={`flex-1 py-2 rounded-xl text-body-medium ${draft.weeks === weeks ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark' : 'bg-surface-container-light dark:bg-surface-container-dark'}`}>{weeks}</button>)}</div>
             </div>}
             <div className="flex justify-end gap-2 mt-5">
-                <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-primary-light dark:text-primary-dark font-semibold">cancel</button>
-                <button type="button" onClick={() => onSave(draft)} className="rounded-full px-5 py-2 bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-semibold">save</button>
+                <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-primary-light dark:text-primary-dark text-label-large">cancel</button>
+                <button type="button" onClick={() => onSave(draft)} className="rounded-full px-5 py-2 bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark text-label-large">save</button>
             </div>
         </div>
     </div>, document.body);
