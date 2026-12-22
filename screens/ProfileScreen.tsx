@@ -164,7 +164,7 @@ const LoggedInView: React.FC = () => {
             if (isDark) {
                 document.documentElement.classList.add('dark');
                 if (themeColorMeta) {
-                    themeColorMeta.setAttribute('content', '#1C1B1F'); // surface-dark
+                    themeColorMeta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim()); // surface-dark
                 }
             } else {
                 document.documentElement.classList.remove('dark');
@@ -749,7 +749,7 @@ const LoggedInView: React.FC = () => {
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.6.2
+                    todolnik v0.6.3
                 </p>
             </div>
 

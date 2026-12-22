@@ -764,23 +764,23 @@ const TaskItem: React.FC<TaskItemProps> = ({
                   );
                 })}
               </div>
-              <div className={`w-6 h-6 rounded-full ring-2 flex-shrink-0 -ml-3 border-2 border-outline-light dark:border-white ${listBgClass || 'bg-surface-light dark:bg-surface-dark'} task-checkbox ${task.urgency ? `task-checkbox-urgency-${task.urgency}` : ''} ${list ? migrateOldColorFormat(list.color, list.textColor).color.replace(/\bbg-/g, 'ring-') : ''}`} style={{ zIndex: completerUserIdsToShow.length + 1 }} />
+              <div className={`w-6 h-6 rounded-full ring-2 flex-shrink-0 -ml-3 border-2 border-outline-light dark:border-outline-dark ${listBgClass || 'bg-surface-light dark:bg-surface-dark'} task-checkbox ${task.urgency ? `task-checkbox-urgency-${task.urgency}` : ''} ${list ? migrateOldColorFormat(list.color, list.textColor).color.replace(/\bbg-/g, 'ring-') : ''}`} style={{ zIndex: completerUserIdsToShow.length + 1 }} />
             </div>
           ) : (
-            <div className={`w-6 h-6 rounded-full border-2 border-outline-light dark:border-white ${listBgClass || 'bg-surface-light dark:bg-surface-dark'} hover:bg-black/5 dark:hover:bg-white/5 transition-colors task-checkbox pointer-events-none ${task.urgency ? `task-checkbox-urgency-${task.urgency}` : ''} ${isCompleting ? 'task-checkbox-uncompleting' : ''}`} />
+            <div className={`w-6 h-6 rounded-full border-2 border-outline-light dark:border-outline-dark ${listBgClass || 'bg-surface-light dark:bg-surface-dark'} hover:bg-black/5 dark:hover:bg-white/5 transition-colors task-checkbox pointer-events-none ${task.urgency ? `task-checkbox-urgency-${task.urgency}` : ''} ${isCompleting ? 'task-checkbox-uncompleting' : ''}`} />
           )}
         </button>
         <div className="flex-grow pt-0.5">
           <p className={`text-body-large task-text ${isCompleted ? 'task-text-completed' : 'task-text-active'} ${isCompleting ? 'task-text-transitioning' : ''}`}>
             {task.title}
             {subtaskProgress && (
-              <span className="text-body-medium text-on-surface-variant-light dark:text-white/70 ml-2">
+              <span className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark ml-2">
                 ({subtaskProgress.completed}/{subtaskProgress.total})
               </span>
             )}
           </p>
           {task.details && (
-            <p className="user-text text-body-medium text-on-surface-variant-light dark:text-white/80 whitespace-pre-line">
+            <p className="user-text text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark whitespace-pre-line">
               {task.details}
             </p>
           )}
@@ -818,7 +818,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 setIsMenuOpen(prev => !prev);
               }}
               aria-label="more actions"
-              className="rounded-full text-on-surface-variant-light dark:text-white hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center h-8 w-8"
+              className="rounded-full text-on-surface-variant-light dark:text-on-surface-variant-dark hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center h-8 w-8"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -828,7 +828,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
               <div 
                 className="fixed rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 w-40" 
                 style={{ 
-                  backgroundColor: document.documentElement.classList.contains('dark') ? '#1C1B1F' : '#FFFBFE',
+                  backgroundColor: 'var(--color-surface)',
                   opacity: 1,
                   backdropFilter: 'blur(8px)',
                   zIndex: 9999,
@@ -880,7 +880,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 e.stopPropagation();
                 handleToggleSubtasksVisibility(e);
               }} 
-              className="rounded-full text-on-surface-variant-light dark:text-white hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 transition-opacity flex items-center justify-center h-8 w-8"
+              className="rounded-full text-on-surface-variant-light dark:text-on-surface-variant-dark hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 transition-opacity flex items-center justify-center h-8 w-8"
               aria-label={areSubtasksHidden ? 'show subtasks' : 'hide subtasks'}
             >
               <svg 

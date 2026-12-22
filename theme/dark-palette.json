@@ -1,0 +1,132 @@
+{
+  "source": "@material/material-color-utilities@0.3.0",
+  "seed": "#6750A4",
+  "scheme": "Tonal Spot",
+  "contrast": 0,
+  "categoryChroma": 32,
+  "categoryTones": {
+    "container": 26,
+    "onContainer": 90,
+    "accent": 80,
+    "onAccent": 20
+  },
+  "colors": {
+    "primary": "#CFBDFE",
+    "on-primary": "#36275D",
+    "primary-container": "#4D3D75",
+    "on-primary-container": "#E9DDFF",
+    "secondary": "#CBC2DB",
+    "on-secondary": "#332D41",
+    "secondary-container": "#4A4458",
+    "on-secondary-container": "#E8DEF8",
+    "tertiary": "#EFB8C8",
+    "on-tertiary": "#4A2532",
+    "tertiary-container": "#633B48",
+    "on-tertiary-container": "#FFD9E3",
+    "error": "#FFB4AB",
+    "on-error": "#690005",
+    "error-container": "#642D28",
+    "on-error-container": "#FFDAD5",
+    "background": "#141218",
+    "on-background": "#E6E0E9",
+    "surface": "#141218",
+    "on-surface": "#E6E0E9",
+    "surface-container-lowest": "#0F0D13",
+    "surface-container-low": "#1D1B20",
+    "surface-container": "#211F24",
+    "surface-container-high": "#2B292F",
+    "surface-container-highest": "#36343A",
+    "surface-variant": "#49454E",
+    "on-surface-variant": "#CAC4CF",
+    "outline": "#948F99",
+    "outline-variant": "#49454E",
+    "inverse-surface": "#E6E0E9",
+    "inverse-on-surface": "#322F35",
+    "inverse-primary": "#65558F",
+    "surface-tint": "#CFBDFE",
+    "shadow": "#000000",
+    "success": "#A2D2A4",
+    "on-success": "#0A3818",
+    "success-container": "#1A4624",
+    "on-success-container": "#BDEFBF",
+    "warning": "#E4C277",
+    "on-warning": "#3F2E00",
+    "warning-container": "#4F3A00",
+    "on-warning-container": "#FFDF9A",
+    "info": "#B6C5F9",
+    "on-info": "#1F2E5A",
+    "info-container": "#2D3C68",
+    "on-info-container": "#DBE1FF",
+    "streak": "#FFB599",
+    "on-streak": "#52220E",
+    "streak-container": "#632F1A",
+    "on-streak-container": "#FFDBCE",
+    "heatmap-low": "#3C2D64",
+    "heatmap-high": "#B3A2E1"
+  },
+  "categories": {
+    "green": {
+      "seed": "#16A34A",
+      "container": "#1A4624",
+      "onContainer": "#BDEFBF",
+      "accent": "#A2D2A4",
+      "onAccent": "#0A3818"
+    },
+    "amber": {
+      "seed": "#EAB308",
+      "container": "#4F3A00",
+      "onContainer": "#FFDF9A",
+      "accent": "#E4C277",
+      "onAccent": "#3F2E00"
+    },
+    "blue": {
+      "seed": "#2563EB",
+      "container": "#2D3C68",
+      "onContainer": "#DBE1FF",
+      "accent": "#B6C5F9",
+      "onAccent": "#1F2E5A"
+    },
+    "indigo": {
+      "seed": "#4F46E5",
+      "container": "#3A3867",
+      "onContainer": "#E2DFFF",
+      "accent": "#C3C1F9",
+      "onAccent": "#2C2B59"
+    },
+    "pink": {
+      "seed": "#DB2777",
+      "container": "#612D3E",
+      "onContainer": "#FFD9E2",
+      "accent": "#FDB2C6",
+      "onAccent": "#512031"
+    },
+    "rose": {
+      "seed": "#E11D48",
+      "container": "#632D31",
+      "onContainer": "#FFDADA",
+      "accent": "#FFB3B6",
+      "onAccent": "#532025"
+    },
+    "orange": {
+      "seed": "#EA580C",
+      "container": "#632F1A",
+      "onContainer": "#FFDBCE",
+      "accent": "#FFB599",
+      "onAccent": "#52220E"
+    },
+    "teal": {
+      "seed": "#0D9488",
+      "container": "#004640",
+      "onContainer": "#A9F0E5",
+      "accent": "#8DD3C9",
+      "onAccent": "#003732"
+    }
+  },
+  "errorContainerOverride": {
+    "seed": "#BA1A1A",
+    "chroma": 32,
+    "containerTone": 26,
+    "onContainerTone": 90,
+    "reason": "Also used for large color-coded lists and habits; keep red muted."
+  }
+}

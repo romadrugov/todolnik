@@ -180,3 +180,10 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 
 - Signed Android 0.6.2 build #30.1 succeeded after correcting the SDK metadata factory to `Metadata.manualEntry`. [CI run](https://github.com/romadrugov/todolnik/actions/runs/50967452000) passed 109 tests, Gradle release, permanent-key verification, package/label/versionCode 6006 checks and published the [release](https://github.com/romadrugov/todolnik/releases/tag/v0.6.2-build.30.1).
 - Web 0.5.4 deployed and live-site verification passed in [run #50967011796](https://github.com/romadrugov/todolnik/actions/runs/50967011796).
+
+
+### Android 0.6.3 — habit navigation and web theme parity
+- Ported the web 0.5.5 habit editor design and 0.5.6 Material 3 dark theme, preserving the Android native bridge and excluding web-only ads/redirect.
+- Fixed cold-start and back/forward restoration of stale habit editor routes; persist the Habits tab instead of transient form state. Saving/cancelling returns to Habits explicitly. In-session backgrounding does not reset the editor.
+- Web 0.5.7 and Android local Vite builds passed, 123 automated tests each (including 7 navigation regressions). Signed Android versionCode 6007 requested by owner; CI and physical-device verification pending.
+- Next: verify release signing/package and device cold-launch with previous stale editor, normal create/edit/save/cancel, system back, background/resume, Health Connect and dark theme.

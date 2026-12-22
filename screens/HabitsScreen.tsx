@@ -1224,7 +1224,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                     <div 
                                                         className="fixed rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 w-40" 
                                                         style={{ 
-                                                            backgroundColor: document.documentElement.classList.contains('dark') ? '#1C1B1F' : '#FFFBFE',
+                                                            backgroundColor: 'var(--color-surface)',
                                                             opacity: 1,
                                                             backdropFilter: 'blur(8px)',
                                                             zIndex: 9999,
@@ -1983,7 +1983,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                     <div 
                                                         className="fixed rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 w-40" 
                                                         style={{ 
-                                                            backgroundColor: document.documentElement.classList.contains('dark') ? '#1C1B1F' : '#FFFBFE',
+                                                            backgroundColor: 'var(--color-surface)',
                                                             opacity: 1,
                                                             backdropFilter: 'blur(8px)',
                                                             zIndex: 9999,

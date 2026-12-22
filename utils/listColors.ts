@@ -5,7 +5,8 @@
 
 /**
  * Migrate old color formats to new high-contrast ones (for backward compatibility)
- * Also ensures that all container colors use white text in dark mode for better contrast
+ * Preserves legacy dark classes for compatibility with older clients.
+ * The web theme resolves these classes to generated tonal colors in index.css.
  */
 export const migrateOldColorFormat = (color: string, textColor: string): { color: string; textColor: string } => {
     // Map old low-contrast dark mode colors to new high-contrast ones with white text
@@ -54,8 +55,8 @@ export const migrateOldColorFormat = (color: string, textColor: string): { color
 };
 
 /**
- * Current color options for lists (Material You 3 compatible with high contrast in dark mode)
- * All colors use white text in dark mode for maximum contrast and readability
+ * Persisted color identifiers for lists and habits. Keep these values stable;
+ * index.css maps the dark variants to Material tonal containers and paired text.
  */
 export const listColorOptions = [
     { color: 'bg-primary-container-light dark:bg-primary-container-dark', textColor: 'text-on-primary-container-light dark:text-white' },

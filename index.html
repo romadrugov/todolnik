@@ -15,7 +15,7 @@
       if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
         document.documentElement.classList.add('dark');
         if (themeColorMeta) {
-          themeColorMeta.content = '#1C1B1F'; // surface-dark color
+          themeColorMeta.content = '#141218'; // surface-dark color
         }
       } else {
         document.documentElement.classList.remove('dark');
@@ -41,6 +41,11 @@
       
       :root {
         /* Light Theme CSS Variables - Material You 3 */
+        --color-form-option: var(--color-surface-variant);
+        --color-chart-primary: #6750A4;
+        --color-chart-strong: #6E41B4;
+        --color-chart-track: rgba(103, 80, 164, 0.1);
+        --color-heatmap-empty: #E6E6E6;
         --color-primary: #6750A4;
         --color-on-primary: #FFFFFF;
         --color-primary-container: #EADDFF;
@@ -72,35 +77,89 @@
       }
       
       .dark {
-        /* Dark Theme CSS Variables - Material You 3 */
-        --color-primary: #D0BCFF;
-        --color-on-primary: #381E72;
-        --color-primary-container: #4F378B;
-        --color-on-primary-container: #EADDFF;
-        --color-secondary: #CCC2DC;
+        /* Generated Material 3 Tonal Spot roles; see theme/dark-palette.json. */
+        color-scheme: dark;
+        --color-primary: #CFBDFE;
+        --color-on-primary: #36275D;
+        --color-primary-container: #4D3D75;
+        --color-on-primary-container: #E9DDFF;
+        --color-secondary: #CBC2DB;
         --color-on-secondary: #332D41;
         --color-secondary-container: #4A4458;
         --color-on-secondary-container: #E8DEF8;
         --color-tertiary: #EFB8C8;
-        --color-on-tertiary: #492532;
+        --color-on-tertiary: #4A2532;
         --color-tertiary-container: #633B48;
-        --color-on-tertiary-container: #FFD8E4;
-        --color-error: #F2B8B5;
-        --color-on-error: #601410;
-        --color-error-container: #8C1D18;
-        --color-on-error-container: #F9DEDC;
-        --color-background: #1C1B1F;
-        --color-on-background: #E6E1E5;
-        --color-surface: #1C1B1F;
-        --color-on-surface: #E6E1E5;
+        --color-on-tertiary-container: #FFD9E3;
+        --color-error: #FFB4AB;
+        --color-on-error: #690005;
+        --color-error-container: #642D28;
+        --color-on-error-container: #FFDAD5;
+        --color-background: #141218;
+        --color-on-background: #E6E0E9;
+        --color-surface: #141218;
+        --color-on-surface: #E6E0E9;
         --color-surface-container-lowest: #0F0D13;
-        --color-surface-container-low: #211F26;
-        --color-surface-container: #2B2930;
-        --color-surface-container-high: #36343B;
-        --color-surface-container-highest: #49454F;
-        --color-surface-variant: #49454F;
-        --color-on-surface-variant: #CAC4D0;
-        --color-outline: #938F99;
+        --color-surface-container-low: #1D1B20;
+        --color-surface-container: #211F24;
+        --color-surface-container-high: #2B292F;
+        --color-surface-container-highest: #36343A;
+        --color-surface-variant: #49454E;
+        --color-on-surface-variant: #CAC4CF;
+        --color-outline: #948F99;
+        --color-outline-variant: #49454E;
+        --color-inverse-surface: #E6E0E9;
+        --color-inverse-on-surface: #322F35;
+        --color-inverse-primary: #65558F;
+        --color-surface-tint: #CFBDFE;
+        --color-shadow: #000000;
+        --color-success: #A2D2A4;
+        --color-on-success: #0A3818;
+        --color-success-container: #1A4624;
+        --color-on-success-container: #BDEFBF;
+        --color-warning: #E4C277;
+        --color-on-warning: #3F2E00;
+        --color-warning-container: #4F3A00;
+        --color-on-warning-container: #FFDF9A;
+        --color-info: #B6C5F9;
+        --color-on-info: #1F2E5A;
+        --color-info-container: #2D3C68;
+        --color-on-info-container: #DBE1FF;
+        --color-streak: #FFB599;
+        --color-on-streak: #52220E;
+        --color-streak-container: #632F1A;
+        --color-on-streak-container: #FFDBCE;
+        --color-category-green-container: #1A4624;
+        --color-category-green-on-container: #BDEFBF;
+        --color-category-green-accent: #A2D2A4;
+        --color-category-amber-container: #4F3A00;
+        --color-category-amber-on-container: #FFDF9A;
+        --color-category-amber-accent: #E4C277;
+        --color-category-blue-container: #2D3C68;
+        --color-category-blue-on-container: #DBE1FF;
+        --color-category-blue-accent: #B6C5F9;
+        --color-category-indigo-container: #3A3867;
+        --color-category-indigo-on-container: #E2DFFF;
+        --color-category-indigo-accent: #C3C1F9;
+        --color-category-pink-container: #612D3E;
+        --color-category-pink-on-container: #FFD9E2;
+        --color-category-pink-accent: #FDB2C6;
+        --color-category-rose-container: #632D31;
+        --color-category-rose-on-container: #FFDADA;
+        --color-category-rose-accent: #FFB3B6;
+        --color-category-orange-container: #632F1A;
+        --color-category-orange-on-container: #FFDBCE;
+        --color-category-orange-accent: #FFB599;
+        --color-category-teal-container: #004640;
+        --color-category-teal-on-container: #A9F0E5;
+        --color-category-teal-accent: #8DD3C9;
+        --color-form-option: var(--color-surface-container-high);
+        --color-chart-primary: var(--color-primary);
+        --color-chart-strong: var(--color-primary);
+        --color-chart-track: color-mix(in srgb, var(--color-primary) 18%, transparent);
+        --color-heatmap-empty: var(--color-surface-container-high);
+        --color-heatmap-low: #3C2D64;
+        --color-heatmap-high: #B3A2E1;
       }
       
       body {
@@ -374,15 +433,15 @@
       
       /* Dark mode adjustments for urgency glow */
       .dark .task-checkbox-urgency-urgent {
-        box-shadow: 0 0 16px rgba(239, 68, 68, 0.9), 0 0 24px rgba(239, 68, 68, 0.6);
+        box-shadow: 0 0 0 1px var(--color-error), 0 0 8px color-mix(in srgb, var(--color-error) 28%, transparent);
       }
       
       .dark .task-checkbox-urgency-medium {
-        box-shadow: 0 0 16px rgba(234, 179, 8, 0.9), 0 0 24px rgba(234, 179, 8, 0.6);
+        box-shadow: 0 0 0 1px var(--color-warning), 0 0 8px color-mix(in srgb, var(--color-warning) 28%, transparent);
       }
       
       .dark .task-checkbox-urgency-low {
-        box-shadow: 0 0 16px rgba(34, 197, 94, 0.9), 0 0 24px rgba(34, 197, 94, 0.6);
+        box-shadow: 0 0 0 1px var(--color-success), 0 0 8px color-mix(in srgb, var(--color-success) 28%, transparent);
       }
       
       /* Highlight glow effect for form fields */
@@ -392,7 +451,7 @@
       }
       
       .dark .field-highlight-glow {
-        box-shadow: 0 0 16px rgba(239, 68, 68, 0.9), 0 0 24px rgba(239, 68, 68, 0.6);
+        box-shadow: 0 0 0 2px var(--color-error), 0 0 8px color-mix(in srgb, var(--color-error) 25%, transparent);
       }
       
       /* Fade and slide animation for task text */
@@ -410,7 +469,7 @@
       }
       
       .dark .task-text-active {
-        color: #FFFFFF;
+        color: var(--color-on-surface);
       }
       
       .task-text-completed {
@@ -421,8 +480,8 @@
       }
       
       .dark .task-text-completed {
-        color: rgba(255, 255, 255, 0.7);
-        text-decoration-color: rgba(255, 255, 255, 0.7);
+        color: var(--color-on-surface-variant);
+        text-decoration-color: var(--color-on-surface-variant);
       }
       
       .task-text-transitioning {

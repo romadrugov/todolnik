@@ -1,5 +1,6 @@
 import type { Config } from 'tailwindcss';
 import { buildListColorSafelist } from './utils/listColors';
+import darkPalette from './theme/dark-palette.json';
 
 export default {
   content: [
@@ -51,39 +52,7 @@ export default {
         'inverse-on-surface-light': '#F4EFF4',
         'inverse-primary-light': '#D0BCFF',
 
-        'primary-dark': '#D0BCFF',
-        'on-primary-dark': '#381E72',
-        'primary-container-dark': '#4F378B',
-        'on-primary-container-dark': '#EADDFF',
-        'secondary-dark': '#CCC2DC',
-        'on-secondary-dark': '#332D41',
-        'secondary-container-dark': '#4A4458',
-        'on-secondary-container-dark': '#E8DEF8',
-        'tertiary-dark': '#EFB8C8',
-        'on-tertiary-dark': '#492532',
-        'tertiary-container-dark': '#633B48',
-        'on-tertiary-container-dark': '#FFD8E4',
-        'error-dark': '#F2B8B5',
-        'on-error-dark': '#601410',
-        'error-container-dark': '#8C1D18',
-        'on-error-container-dark': '#F9DEDC',
-        'background-dark': '#1C1B1F',
-        'on-background-dark': '#E6E1E5',
-        'surface-dark': '#1C1B1F',
-        'on-surface-dark': '#E6E1E5',
-        'surface-container-lowest-dark': '#0F0D13',
-        'surface-container-low-dark': '#211F26',
-        'surface-container-dark': '#2B2930',
-        'surface-container-high-dark': '#36343B',
-        'surface-container-highest-dark': '#49454F',
-        'surface-variant-dark': '#49454F',
-        'on-surface-variant-dark': '#CAC4D0',
-        'outline-dark': '#938F99',
-        'shadow-dark': '#000000',
-        'surface-tint-dark': '#D0BCFF',
-        'inverse-surface-dark': '#E6E1E5',
-        'inverse-on-surface-dark': '#313033',
-        'inverse-primary-dark': '#6750A4',
+        ...Object.fromEntries(Object.entries(darkPalette.colors).map(([role, value]) => [role + '-dark', value])),
       },
       fontSize: {
         'display-large': ['3.5625rem', { lineHeight: '4rem', fontWeight: '400' }],
