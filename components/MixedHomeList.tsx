@@ -83,7 +83,9 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
         const fingerY = point.current.y - containerRect.top;
         const sameGroup = (el: HTMLElement) => latest.current.completed.has(el.dataset.homeId!) === latest.current.completed.has(gesture.id);
         let destination = source;
-        if (container.dataset.homeGrid === 'true') {
+        const computedGrid = getComputedStyle(container);
+        const columns = computedGrid.display === "grid" ? computedGrid.gridTemplateColumns.split(/\s+/).filter(Boolean).length : 0;
+        if (container.dataset.homeGrid === 'true' || columns > 1) {
             const fingerX = point.current.x - containerRect.left;
             // Use actual untransformed cells, not moving preview rectangles.
             // Supports horizontal swaps in a shared row and full-width cards.
@@ -101,7 +103,7 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
             const [moving] = order.splice(source,1);
             order.splice(destination,0,moving);
             const gap = parseFloat(getComputedStyle(container).columnGap) || 12;
-            const positions = homeGridPositions(order,container.clientWidth,gap);
+            const positions = homeGridPositions(order,container.clientWidth,gap,columns === 4 ? 4 : 2);
             for (const el of elements) {
                 if (el === from) {
                     const dx = fingerX - from.offsetLeft - gesture.grabX;
@@ -181,9 +183,9 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
             cancelAnimationFrame(frame.current);
         };
     }, [userId]);
-    return <div ref={host} data-home-grid={grid ? "true" : undefined} className={grid ? "relative grid grid-cols-2 gap-3 items-start" : "relative space-y-3"} aria-label="today items"
+    return <div ref={host} data-home-grid={grid ? "true" : undefined} className={grid ? "mixed-home relative grid grid-cols-2 gap-3 items-start" : "mixed-home relative space-y-3"} aria-label="today items"
         onClickCapture={e => { if (Date.now() < suppressClickUntil.current) { e.preventDefault(); e.stopPropagation(); } }}>
-        {visible.length === 0 ? empty : visible.map((id,index) => <div key={id} data-home-id={id} data-home-size={itemMap.get(id)?.size ?? "full"} data-completed={completed.has(id) ? "true" : undefined}
+        {visible.length === 0 ? empty : visible.map((id,index) => <div key={id} data-home-id={id} data-home-size={itemMap.get(id)?.size ?? "full"} data-completed={completed.has(id) ? "true" : undefined} data-start-completed={completed.has(id) && index > 0 && !completed.has(visible[index-1]) ? "true" : undefined}
             draggable tabIndex={0} aria-label="reorder card" className={`relative cursor-grab rounded-2xl outline-offset-2 min-w-0 ${grid && itemMap.get(id)?.size !== "square" ? "col-span-2" : grid && completed.has(id) && index > 0 && !completed.has(visible[index-1]) ? "col-start-1" : ""} ${dragged === id && !lifted.current ? 'opacity-45' : over === id && dragged && !lifted.current ? 'ring-2 ring-primary-light dark:ring-primary-dark' : ''}`}
             style={{userSelect:'none', WebkitTouchCallout:'none'}}
             onContextMenu={e => { if (touch.current) e.preventDefault(); }}

@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getDailyHabitProgress } from '../utils/dailyHabitProgress';
 import MixedHomeList from '../components/MixedHomeList';
 import type { HomeItem } from '../utils/unifiedHome';
@@ -937,13 +938,21 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
 
     return (
         <div 
-            className="flex flex-col h-full relative overflow-hidden"
+            className={`flex flex-col h-full relative overflow-hidden ${unified ? "desktop-dashboard" : ""}`}
             ref={screenContainerRef}
             style={{ touchAction: 'pan-y' }}
         >
             {(unified || lists.length > 0) && (
-            <div className="px-4 pt-0.5 pb-2">
-                <div className="relative flex justify-between items-center" ref={calendarContainerRef}>
+            <div className="dashboard-controls px-4 pt-0.5 pb-2">
+                {unified && <div className="desktop-day-navigation hidden items-center justify-between gap-2">
+                    <button type="button" aria-label="previous day" title="previous day" onClick={() => handleDateSelect(getPreviousDay(currentDate))} className="rounded-full p-2 hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark"><ChevronLeft size={20}/></button>
+                    <div className="min-w-0 text-center">
+                        <div className="text-title-medium text-on-surface-light dark:text-on-surface-dark">{new Date(currentDate+'T12:00:00').toLocaleDateString('en-US', {weekday:'long'})}</div>
+                        <div className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">{new Date(currentDate+'T12:00:00').toLocaleDateString('en-US', {month:'long',day:'numeric',year:'numeric'})}</div>
+                    </div>
+                    <button type="button" aria-label="next day" title="next day" onClick={() => handleDateSelect(getNextDay(currentDate))} className="rounded-full p-2 hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark"><ChevronRight size={20}/></button>
+                </div>}
+                <div className="dashboard-date-filters relative flex justify-between items-center" ref={calendarContainerRef}>
                     <div className="flex gap-2 items-center">
                     {/* Other button - appears first when viewing past dates */}
                     <button
@@ -1023,6 +1032,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </>
                         )}
                     </div>}
+                    {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/>}
                 </div>
             )}
 
@@ -1527,7 +1537,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             <div 
                 ref={scrollContainerRef}
                 data-home-scroll={unified ? "true" : undefined}
-                className="px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
+                className="dashboard-feed px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
                 style={{
                     touchAction: 'pan-y',
                     transform: unified && !swipeOffset ? undefined : `translateX(${swipeOffset}px)`,
@@ -1792,9 +1802,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </div>
                     )}
                 </div>
-                {unified && <div className="h-24" aria-hidden="true" />}
+                {unified && <div className="dashboard-bottom-space h-24" aria-hidden="true" />}
             </div>
-            {unified && onAddHabit ? <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/> : lists.length > 0 && (
+            {!unified && lists.length > 0 && (
             <button
                 onClick={onAddTask}
                 className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"

@@ -90,3 +90,93 @@
 @media (prefers-reduced-motion: reduce) {
   [data-touch-reordering="true"] > [data-home-id] { transition: none; }
 }
+
+/* Desktop uses the same data, cards and actions as mobile. No width-only
+   changes on touch-first devices, even on landscape tablets. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .desktop-app { background: var(--color-surface-container-low); }
+  .desktop-shell { width: min(100%, 1360px); margin-inline: auto; background: var(--color-surface-container-low); }
+  .desktop-shell > header { background: transparent; padding: 20px 32px; }
+  .desktop-shell > main { min-height: 0; }
+  .desktop-shell[data-desktop-view="lists"],
+  .desktop-shell[data-unified="false"] { width: min(100%, 860px); }
+  .desktop-shell[data-desktop-view="lists"] > main { background: var(--color-surface); border-radius: 24px 24px 0 0; }
+  .desktop-dashboard {
+    display: grid;
+    grid-template-columns: 312px minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr);
+    gap: 24px;
+    padding: 0 32px 24px;
+  }
+  .desktop-dashboard > .dashboard-controls {
+    grid-column: 1; grid-row: 1;
+    align-self: start;
+    padding: 16px;
+    background: var(--color-surface);
+    border-radius: 24px;
+    position: relative;
+    z-index: 10;
+  }
+  .desktop-day-navigation { display: flex; margin-bottom: 16px; }
+  .dashboard-date-filters { gap: 6px; }
+  .dashboard-date-filters > div { gap: 5px; min-width: 0; }
+  .dashboard-date-filters > div > button { padding-inline: 10px; font-weight: 500; }
+  .dashboard-date-filters > button { flex-shrink: 0; }
+  .desktop-dashboard .dashboard-create { position: relative; inset: auto; margin-top: 16px; width: 100%; }
+  .desktop-dashboard .dashboard-create-trigger {
+    width: 100%; height: 44px; gap: 8px; box-shadow: none; border-radius: 999px;
+    background: var(--color-primary); color: var(--color-on-primary);
+  }
+  .desktop-dashboard .desktop-create-label { display: inline; }
+  .desktop-dashboard .dashboard-create-options { top: calc(100% + 8px); bottom: auto; left: 0; margin: 0; width: 100%; }
+  .desktop-dashboard > .dashboard-feed {
+    grid-column: 2; grid-row: 1; min-width: 0; min-height: 0;
+    padding: 0 4px 12px 0; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-outline) 40%, transparent) transparent;
+  }
+  .desktop-dashboard .dashboard-feed::-webkit-scrollbar { display: block; width: 6px; }
+  .desktop-dashboard .dashboard-bottom-space { height: 16px; }
+  .desktop-dashboard .mixed-home { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 16px; }
+  .desktop-dashboard .mixed-home > * { margin: 0; grid-column: span 2; }
+  .desktop-dashboard .mixed-home > [data-home-size="square"] { grid-column: span 1; }
+  .desktop-dashboard .mixed-home > [data-start-completed="true"] { grid-column-start: 1; }
+  .desktop-dashboard [data-streak-count] { font-size: 3.5rem; }
+  .desktop-panel {
+    width: min(720px, calc(100% - 64px));
+    height: calc(100% - 48px);
+    margin: 24px auto;
+    inset: 0;
+    border: 1px solid color-mix(in srgb, var(--color-outline) 16%, transparent);
+    border-radius: 24px;
+    overflow: hidden;
+  }
+  .desktop-panel.desktop-stats { width: min(900px, calc(100% - 64px)); }
+  .desktop-panel.desktop-profile, .desktop-panel.desktop-list-detail { width: min(800px, calc(100% - 64px)); }
+  .desktop-panel > header { padding: 16px 24px; }
+  .desktop-panel-body { padding-inline: 28px; padding-top: 8px; }
+  .desktop-panel > footer {
+    position: absolute; padding: 12px 24px;
+    display: flex; justify-content: flex-end;
+  }
+  .desktop-panel > footer > button { width: min(100%, 200px); }
+  .desktop-panel > .desktop-panel-body { scrollbar-width: thin; }
+  .desktop-panel .fixed[aria-label="create new task"],
+  .desktop-shell .fixed[aria-label="create new list"] {
+    right: max(24px, calc((100vw - 800px) / 2 + 24px));
+  }
+}
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .desktop-dashboard .mixed-home { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .desktop-dashboard .mixed-home > :not([data-home-id]) { grid-column: 1 / -1; }
+  .desktop-dashboard [data-streak-count] { font-size: 3rem; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .desktop-dashboard .mixed-home > [data-home-id] { margin-block-start: 0 !important; }
+  .desktop-dashboard .mixed-home > [data-start-completed="true"] { grid-column: 1 / span 2; }
+  .desktop-dashboard .mixed-home > [data-start-completed="true"][data-home-size="square"] { grid-column: 1 / span 1; }
+  .desktop-panel > .desktop-panel-permission { position: absolute; }
+}
+@media (min-width: 768px) and (max-width: 1023px) and (hover: hover) and (pointer: fine) {
+  .desktop-app { background: var(--color-surface-container-low); }
+  .desktop-shell, .desktop-panel { width: min(720px, 100%); margin-inline: auto; }
+  .desktop-panel > footer { position: absolute; }
+}

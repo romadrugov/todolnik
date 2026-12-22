@@ -1163,7 +1163,7 @@ function App() {
         }
 
         return (
-            <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
+            <div data-desktop-view={view} data-unified={unified} className="desktop-shell flex flex-col h-full bg-background-light dark:bg-background-dark">
                 {view !== 'lists' && <Header navigateTo={navigateTo} />}
                 <main
                     ref={(el) => {
@@ -1219,7 +1219,7 @@ function App() {
     };
 
     return (
-        <div className="app-height w-screen overflow-hidden font-sans antialiased relative">
+        <div className="desktop-app app-height w-screen overflow-hidden font-sans antialiased relative">
             {renderContent()}
         </div>
     );

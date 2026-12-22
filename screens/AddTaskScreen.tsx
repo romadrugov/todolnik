@@ -2223,7 +2223,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
     'select a list';
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden">
+    <div className="desktop-panel fixed inset-0 flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden">
       <header className="flex-shrink-0 flex items-center justify-between px-3 py-2 relative">
         <button onClick={handleRequestClose} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple z-10 flex-shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -2275,7 +2275,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       
       <div 
         ref={scrollContainerRef}
-        className="flex-grow overflow-y-auto px-4 min-h-0"
+        className="desktop-panel-body flex-grow overflow-y-auto px-4 min-h-0"
       >
         <div className="space-y-4">
             <div className={highlightTitle ? 'field-highlight-glow rounded-lg px-2 py-1' : ''}>
@@ -3671,7 +3671,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       </div>
       
       {listId && !listId.startsWith('temp-') && canManageTasksForList === false && (
-        <div className="fixed left-0 right-0 bottom-[5.5rem] z-10 px-4 py-2 bg-error-container-light/90 dark:bg-error-container-dark/90 text-on-error-container-light dark:text-on-error-container-dark text-body-small text-center">
+        <div className="desktop-panel-permission fixed left-0 right-0 bottom-[5.5rem] z-10 px-4 py-2 bg-error-container-light/90 dark:bg-error-container-dark/90 text-on-error-container-light dark:text-on-error-container-dark text-body-small text-center">
           View-only access to this list. You cannot add or edit tasks here.
         </div>
       )}

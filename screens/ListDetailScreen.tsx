@@ -255,7 +255,7 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
   const displayTextColor = migratedColors.textColor;
 
   return (
-    <div className="flex flex-col h-full bg-surface-light dark:bg-surface-dark">
+    <div className="desktop-panel desktop-list-detail flex flex-col h-full bg-surface-light dark:bg-surface-dark">
       <header className="flex items-center p-2 border-b border-outline-light/20 dark:border-outline-dark/20">
         <button onClick={onBack} className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple">
           <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-on-surface-light dark:text-on-surface-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor">

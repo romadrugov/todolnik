@@ -756,7 +756,7 @@ const LoggedInView: React.FC<Omit<ProfileScreenProps, 'onBack'>> = ({ unified, o
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.6.8
+                    todolnik v0.6.9
                 </p>
             </div>
 
@@ -883,7 +883,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack, ...homeSettings }
   const { user } = useStore();
 
   return (
-    <div className="flex flex-col h-full bg-background-light dark:bg-background-dark">
+    <div className="desktop-panel desktop-profile flex flex-col h-full bg-background-light dark:bg-background-dark">
       <header className="flex items-center px-4 py-3 flex-shrink-0 bg-surface-light dark:bg-surface-dark border-b border-outline-light/10 dark:border-outline-dark/10">
         <button
           onClick={onBack}

@@ -13,8 +13,8 @@ export default function CreateItemMenu({ onAddTask, onAddHabit }: { onAddTask: (
         return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', keyboard); };
     }, [open]);
     const choose = (action: () => void) => { setOpen(false); action(); };
-    return <div ref={ref} className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 z-30">
-        {open && <div role="group" aria-label="create item" className="absolute bottom-full right-0 mb-3 w-44 rounded-2xl bg-surface-light dark:bg-surface-dark shadow-xl ring-1 ring-black/5 dark:ring-white/10 p-2 space-y-1">
+    return <div ref={ref} className="dashboard-create fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 z-30">
+        {open && <div role="group" aria-label="create item" className="dashboard-create-options absolute bottom-full right-0 mb-3 w-44 rounded-2xl bg-surface-light dark:bg-surface-dark shadow-xl ring-1 ring-black/5 dark:ring-white/10 p-2 space-y-1">
             <button type="button" onClick={() => choose(onAddTask)} className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark">
                 <ListTodo size={20} aria-hidden="true"/> task
             </button>
@@ -23,8 +23,9 @@ export default function CreateItemMenu({ onAddTask, onAddHabit }: { onAddTask: (
             </button>
         </div>}
         <button ref={triggerRef} type="button" aria-label="create task or habit" aria-expanded={open} onClick={() => setOpen(previous => !previous)}
-            className="w-14 h-14 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center justify-center text-on-primary-container-light dark:text-on-primary-container-dark active:scale-95 transition-transform ripple" style={{ WebkitTapHighlightColor: 'transparent' }}>
+            className="dashboard-create-trigger w-14 h-14 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center justify-center text-on-primary-container-light dark:text-on-primary-container-dark active:scale-95 transition-transform ripple" style={{ WebkitTapHighlightColor: 'transparent' }}>
             <Plus size={24} aria-hidden="true" className={`transition-transform ${open ? 'rotate-45' : ''}`}/>
+            <span className="desktop-create-label hidden text-label-large">create</span>
         </button>
     </div>;
 }

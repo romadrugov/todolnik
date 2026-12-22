@@ -266,7 +266,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
   };
 
   return (
-    <div className="relative flex flex-col h-full bg-surface-light dark:bg-surface-dark">
+    <div className="desktop-panel relative flex flex-col h-full bg-surface-light dark:bg-surface-dark">
       <header className="flex-shrink-0 flex items-center justify-between p-2">
         <button onClick={handleRequestClose} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple">
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -304,7 +304,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
       </header>
       
       <div 
-        className="flex-grow overflow-y-auto px-4"
+        className="desktop-panel-body flex-grow overflow-y-auto px-4"
         style={{ paddingBottom: `${footerHeight}px` }}
       >
         <div className="space-y-4">

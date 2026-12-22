@@ -356,7 +356,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden">
+    <div className="desktop-panel fixed inset-0 flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden">
       <header className="flex-shrink-0 flex items-center justify-between px-3 py-2">
         <button 
           onClick={onDone} 
@@ -377,7 +377,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
       
       <div 
         ref={scrollContainerRef}
-        className="flex-grow overflow-y-auto px-4 min-h-0 pb-32"
+        className="desktop-panel-body flex-grow overflow-y-auto px-4 min-h-0 pb-32"
       >
         <div className="space-y-4">
           {/* Title Input */}

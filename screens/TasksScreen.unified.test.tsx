@@ -130,3 +130,15 @@ it('cancels partial swipe on touchcancel, vertical scroll, pinch, or an active r
         expect(scroll.style.transform).toBe('');
     } finally { vi.useRealTimers(); }
 });
+
+it('desktop day navigation uses the same selected date and create actions', async()=>{
+    const change=vi.fn(), addTask=vi.fn(), addHabit=vi.fn();
+    await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={change} onAddTask={addTask} onAddHabit={addHabit} navigateTo={vi.fn()} renderHabits={mix=><HabitsScreen embedded currentDate={today} habits={store.habits} renderMixedItems={mix}/>}/>));
+    await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="next day"]')!.click());
+    expect(change).toHaveBeenCalledWith(getTomorrow());
+    await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="create task or habit"]')!.click());
+    const menu=host.querySelector('[aria-label="create item"]')!;
+    await act(async()=>[...menu.querySelectorAll('button')].find(b=>b.textContent?.trim()==='habit')!.click());
+    expect(addHabit).toHaveBeenCalledOnce();
+    expect(addTask).not.toHaveBeenCalled();
+});

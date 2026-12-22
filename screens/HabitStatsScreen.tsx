@@ -273,7 +273,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
   }, [habit, today, stats.completedInRange]);
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-background-light dark:bg-background-dark overflow-hidden">
+    <div className="desktop-panel desktop-stats fixed inset-0 flex flex-col bg-background-light dark:bg-background-dark overflow-hidden">
       {/* Header */}
       <header className="flex-shrink-0 bg-surface-light dark:bg-surface-dark border-b border-outline-light/10 dark:border-outline-dark/10">
         <div className="flex items-center justify-between px-4 py-3">
