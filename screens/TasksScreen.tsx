@@ -1589,11 +1589,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                     </div>
                                 </div>
                                 <button
-                                    onClick={() => {
-                                        // Navigate to lists screen - we'll need to get navigateTo from props or context
-                                        // For now, we'll use window.location.hash
-                                        window.location.hash = '#lists';
-                                    }}
+                                    onClick={() => navigateTo('lists')}
                                     className="w-full px-6 py-3 rounded-2xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20"
                                 >
                                     Go to Lists

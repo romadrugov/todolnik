@@ -1,3 +1,5 @@
+import { viewUrl } from '../../utils/navigation';
+import { unifiedHomeEnabled } from '../../utils/unifiedHome';
 /**
  * Hook for managing authentication
  * Handles sign in, sign out, session initialization, and OAuth callback processing
@@ -400,7 +402,7 @@ export const useAuth = ({
             // Check if user was set by onAuthStateChange
             if (userRef.current) {
               if (window.location.hash.includes('access_token') || window.location.hash.includes('type=recovery')) {
-                window.history.replaceState({}, '', `${window.location.origin}${window.location.pathname}#tasks`);
+                window.history.replaceState({}, '', viewUrl('tasks', unifiedHomeEnabled()));
               }
               return;
             }
@@ -511,7 +513,7 @@ export const useAuth = ({
             }
           }
           if (window.location.hash.includes('access_token') || window.location.hash.includes('type=recovery')) {
-            window.history.replaceState({}, '', `${window.location.origin}${window.location.pathname}#tasks`);
+            window.history.replaceState({}, '', viewUrl('tasks', unifiedHomeEnabled()));
             logger.debug('OAuth callback: URL cleaned successfully', { userId: finalVerify.user.id }, 'useAuth');
           }
         } else {
@@ -960,7 +962,7 @@ export const useAuth = ({
                     }
                   }
                   if (window.location.hash.includes('access_token') || window.location.hash.includes('type=recovery')) {
-                    window.history.replaceState({}, '', `${window.location.origin}${window.location.pathname}#tasks`);
+                    window.history.replaceState({}, '', viewUrl('tasks', unifiedHomeEnabled()));
                     logger.debug('INITIAL_SESSION: URL cleaned successfully', { userId: finalCheck.user.id }, 'useAuth');
                   }
                 } else {
@@ -1040,7 +1042,7 @@ export const useAuth = ({
 
         if (session?.user) {
           if (isOAuthCallback) {
-            const cleanUrl = `${window.location.origin}${window.location.pathname}#tasks`;
+            const cleanUrl = viewUrl('tasks', unifiedHomeEnabled());
             window.history.replaceState({}, '', cleanUrl);
             logger.debug('URL cleaned to', cleanUrl, 'useAuth');
           }
@@ -1148,7 +1150,7 @@ export const useAuth = ({
             // Still clean up URL if needed
             if (window.location.hash.includes('access_token') || window.location.hash.includes('type=recovery')) {
               logger.debug('Cleaning up OAuth hash from URL (duplicate event)', undefined, 'useAuth');
-              window.history.replaceState({}, '', `${window.location.origin}${window.location.pathname}#tasks`);
+              window.history.replaceState({}, '', viewUrl('tasks', unifiedHomeEnabled()));
             }
             return;
           }
@@ -1158,7 +1160,7 @@ export const useAuth = ({
         // Clean up OAuth hash from URL immediately
         if (window.location.hash.includes('access_token') || window.location.hash.includes('type=recovery')) {
           logger.debug('Cleaning up OAuth hash from URL', undefined, 'useAuth');
-          const cleanUrl = `${window.location.origin}${window.location.pathname}#tasks`;
+          const cleanUrl = viewUrl('tasks', unifiedHomeEnabled());
           window.history.replaceState({}, '', cleanUrl);
           logger.debug('URL cleaned to', cleanUrl, 'useAuth');
         }
