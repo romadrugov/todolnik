@@ -183,7 +183,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
             </svg>
           </div>
         ) : (
-          <div className={`w-6 h-6 rounded-full border-2 border-outline-light dark:border-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors task-checkbox ${isCompleting ? 'task-checkbox-uncompleting' : ''}`} />
+          <div className={`w-6 h-6 rounded-full border-2 border-outline-light dark:border-outline-dark hover:bg-black/5 dark:hover:bg-white/5 transition-colors task-checkbox ${isCompleting ? 'task-checkbox-uncompleting' : ''}`} />
         )}
       </button>
       <div className="flex-grow pt-0.5">
@@ -193,7 +193,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
           </p>
         </div>
         {subtask.details && (
-          <p className="user-text text-body-medium text-on-surface-variant-light dark:text-white/80 whitespace-pre-line">
+          <p className="user-text text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark whitespace-pre-line">
             {subtask.details}
           </p>
         )}
@@ -213,7 +213,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
             setIsMenuOpen(prev => !prev);
           }}
           aria-label="more actions"
-          className="p-2 -m-2 rounded-full text-on-surface-variant-light dark:text-white hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity"
+          className="p-2 -m-2 rounded-full text-on-surface-variant-light dark:text-on-surface-variant-dark hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
             <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -223,7 +223,7 @@ const SubTaskItem: React.FC<SubTaskItemProps> = ({
           <div 
             className="fixed rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 w-40" 
             style={{ 
-              backgroundColor: document.documentElement.classList.contains('dark') ? '#1C1B1F' : '#FFFBFE',
+              backgroundColor: 'var(--color-surface)',
               opacity: 1,
               backdropFilter: 'blur(8px)',
               zIndex: 9999,

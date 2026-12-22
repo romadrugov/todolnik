@@ -853,8 +853,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       if (element) {
         const isDark = document.documentElement.classList.contains('dark');
         const bgColor = enabled 
-          ? (isDark ? '#D0BCFF' : '#6750A4')
-          : (isDark ? '#49454F' : '#E7E0EC');
+          ? 'var(--color-primary)'
+          : 'var(--color-form-option)';
         element.style.setProperty('background-color', bgColor, 'important');
       }
     };
@@ -957,11 +957,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
           const isDark = document.documentElement.classList.contains('dark');
           const isActive = isPresetActive(preset);
           const bgColor = isActive
-            ? (isDark ? '#D0BCFF' : '#6750A4')
-            : (isDark ? '#2B2930' : '#E7E0EC');
+            ? 'var(--color-primary)'
+            : 'var(--color-form-option)';
           const textColor = isActive
-            ? (isDark ? '#EADDFF' : '#FFFFFF')
-            : (isDark ? '#CAC4D0' : '#49454F');
+            ? 'var(--color-on-primary)'
+            : 'var(--color-on-surface-variant)';
           ref.current.style.setProperty('background-color', bgColor, 'important');
           ref.current.style.setProperty('color', textColor, 'important');
         }
@@ -979,8 +979,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       if (ref.current) {
         const isDark = document.documentElement.classList.contains('dark');
         const textColor = isActive
-          ? (isDark ? '#EADDFF' : '#FFFFFF')
-          : (isDark ? '#CAC4D0' : '#49454F');
+          ? 'var(--color-on-primary)'
+          : 'var(--color-on-surface-variant)';
         ref.current.style.setProperty('color', textColor, 'important');
       }
     };
@@ -1003,11 +1003,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         const isSelected = selectedDays.includes(day);
         
         const bgColor = isSelected
-          ? (isDark ? '#D0BCFF' : '#6750A4')
-          : (isDark ? '#2B2930' : '#E7E0EC');
+          ? 'var(--color-primary)'
+          : 'var(--color-form-option)';
         const textColor = isSelected
-          ? (isDark ? '#EADDFF' : '#FFFFFF')
-          : (isDark ? '#CAC4D0' : '#49454F');
+          ? 'var(--color-on-primary)'
+          : 'var(--color-on-surface-variant)';
         
         (button as HTMLElement).style.setProperty('background-color', bgColor, 'important');
         (button as HTMLElement).style.setProperty('color', textColor, 'important');
@@ -2044,11 +2044,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
           const target = e.currentTarget;
           const isDark = document.documentElement.classList.contains('dark');
           const bgColor = isActive
-            ? (isDark ? '#D0BCFF' : '#6750A4')
-            : (isDark ? '#2B2930' : '#E7E0EC');
+            ? 'var(--color-primary)'
+            : 'var(--color-form-option)';
           const textColor = isActive
-            ? (isDark ? '#EADDFF' : '#FFFFFF')
-            : (isDark ? '#CAC4D0' : '#49454F');
+            ? 'var(--color-on-primary)'
+            : 'var(--color-on-surface-variant)';
           target.style.setProperty('background-color', bgColor, 'important');
           target.style.setProperty('color', textColor, 'important');
         }}
@@ -2056,11 +2056,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
           const target = e.currentTarget;
           const isDark = document.documentElement.classList.contains('dark');
           const bgColor = isActive
-            ? (isDark ? '#D0BCFF' : '#6750A4')
-            : (isDark ? '#2B2930' : '#E7E0EC');
+            ? 'var(--color-primary)'
+            : 'var(--color-form-option)';
           const textColor = isActive
-            ? (isDark ? '#EADDFF' : '#FFFFFF')
-            : (isDark ? '#CAC4D0' : '#49454F');
+            ? 'var(--color-on-primary)'
+            : 'var(--color-on-surface-variant)';
           requestAnimationFrame(() => {
             target.style.setProperty('background-color', bgColor, 'important');
             target.style.setProperty('color', textColor, 'important');
@@ -2070,11 +2070,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
           const target = e.currentTarget;
           const isDark = document.documentElement.classList.contains('dark');
           const bgColor = isActive
-            ? (isDark ? '#D0BCFF' : '#6750A4')
-            : (isDark ? '#2B2930' : '#E7E0EC');
+            ? 'var(--color-primary)'
+            : 'var(--color-form-option)';
           const textColor = isActive
-            ? (isDark ? '#EADDFF' : '#FFFFFF')
-            : (isDark ? '#CAC4D0' : '#49454F');
+            ? 'var(--color-on-primary)'
+            : 'var(--color-on-surface-variant)';
           target.style.setProperty('background-color', bgColor, 'important');
           target.style.setProperty('color', textColor, 'important');
         }}
@@ -2084,11 +2084,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         style={{
           WebkitTapHighlightColor: 'transparent',
           backgroundColor: isActive
-            ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-            : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#E7E0EC'),
+            ? 'var(--color-primary)'
+            : 'var(--color-form-option)',
           color: isActive
-            ? (document.documentElement.classList.contains('dark') ? '#EADDFF' : '#FFFFFF')
-            : (document.documentElement.classList.contains('dark') ? '#CAC4D0' : '#49454F'),
+            ? 'var(--color-on-primary)'
+            : 'var(--color-on-surface-variant)',
           transition: 'none'
         }}
       >
@@ -2120,16 +2120,16 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
           const target = e.currentTarget;
           const isDark = document.documentElement.classList.contains('dark');
           const bgColor = isSelected
-            ? (isDark ? '#D0BCFF' : '#6750A4')
-            : (isDark ? '#2B2930' : '#E7E0EC');
+            ? 'var(--color-primary)'
+            : 'var(--color-form-option)';
           target.style.setProperty('background-color', bgColor, 'important');
         }}
         onTouchEnd={(e) => {
           const target = e.currentTarget;
           const isDark = document.documentElement.classList.contains('dark');
           const bgColor = isSelected
-            ? (isDark ? '#D0BCFF' : '#6750A4')
-            : (isDark ? '#2B2930' : '#E7E0EC');
+            ? 'var(--color-primary)'
+            : 'var(--color-form-option)';
           requestAnimationFrame(() => {
             target.style.setProperty('background-color', bgColor, 'important');
           });
@@ -2140,8 +2140,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         style={{
           WebkitTapHighlightColor: 'transparent',
           backgroundColor: isSelected
-            ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-            : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#E7E0EC'),
+            ? 'var(--color-primary)'
+            : 'var(--color-form-option)',
           transition: 'none'
         }}
       >
@@ -2164,11 +2164,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
             const target = e.currentTarget;
             const isDark = document.documentElement.classList.contains('dark');
             const bgColor = isSelected
-              ? (isDark ? '#D0BCFF' : '#6750A4')
-              : (isDark ? '#2B2930' : '#E7E0EC');
+              ? 'var(--color-primary)'
+              : 'var(--color-form-option)';
             const textColor = isSelected
-              ? (isDark ? '#EADDFF' : '#FFFFFF')
-              : (isDark ? '#CAC4D0' : '#49454F');
+              ? 'var(--color-on-primary)'
+              : 'var(--color-on-surface-variant)';
             target.style.setProperty('background-color', bgColor, 'important');
             target.style.setProperty('color', textColor, 'important');
           }}
@@ -2176,11 +2176,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
             const target = e.currentTarget;
             const isDark = document.documentElement.classList.contains('dark');
             const bgColor = isSelected
-              ? (isDark ? '#D0BCFF' : '#6750A4')
-              : (isDark ? '#2B2930' : '#E7E0EC');
+              ? 'var(--color-primary)'
+              : 'var(--color-form-option)';
             const textColor = isSelected
-              ? (isDark ? '#EADDFF' : '#FFFFFF')
-              : (isDark ? '#CAC4D0' : '#49454F');
+              ? 'var(--color-on-primary)'
+              : 'var(--color-on-surface-variant)';
             requestAnimationFrame(() => {
               target.style.setProperty('background-color', bgColor, 'important');
               target.style.setProperty('color', textColor, 'important');
@@ -2190,11 +2190,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
             const target = e.currentTarget;
             const isDark = document.documentElement.classList.contains('dark');
             const bgColor = isSelected
-              ? (isDark ? '#D0BCFF' : '#6750A4')
-              : (isDark ? '#2B2930' : '#E7E0EC');
+              ? 'var(--color-primary)'
+              : 'var(--color-form-option)';
             const textColor = isSelected
-              ? (isDark ? '#EADDFF' : '#FFFFFF')
-              : (isDark ? '#CAC4D0' : '#49454F');
+              ? 'var(--color-on-primary)'
+              : 'var(--color-on-surface-variant)';
             target.style.setProperty('background-color', bgColor, 'important');
             target.style.setProperty('color', textColor, 'important');
           }}
@@ -2204,11 +2204,11 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
           style={{
             WebkitTapHighlightColor: 'transparent',
             backgroundColor: isSelected
-              ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-              : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#E7E0EC'),
+              ? 'var(--color-primary)'
+              : 'var(--color-form-option)',
             color: isSelected
-              ? (document.documentElement.classList.contains('dark') ? '#EADDFF' : '#FFFFFF')
-              : (document.documentElement.classList.contains('dark') ? '#CAC4D0' : '#49454F'),
+              ? 'var(--color-on-primary)'
+              : 'var(--color-on-surface-variant)',
             transition: 'none'
           }}
       >
@@ -2347,7 +2347,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             setIsListSelectorOpen(prev => !prev);
                             const _target = e.currentTarget;
                             const isDark = document.documentElement.classList.contains('dark');
-                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                            const bgColor = 'var(--color-surface-container)';
                             requestAnimationFrame(() => {
                                 _target.style.setProperty('background-color', bgColor, 'important');
                             });
@@ -2356,13 +2356,13 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             e.preventDefault();
                             const _target = e.currentTarget;
                             const isDark = document.documentElement.classList.contains('dark');
-                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                            const bgColor = 'var(--color-surface-container)';
                             _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         onTouchEnd={(e) => {
                             const _target = e.currentTarget;
                             const isDark = document.documentElement.classList.contains('dark');
-                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                            const bgColor = 'var(--color-surface-container)';
                             requestAnimationFrame(() => {
                                 _target.style.setProperty('background-color', bgColor, 'important');
                             });
@@ -2370,14 +2370,14 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                         onTouchCancel={(e) => {
                             const _target = e.currentTarget;
                             const isDark = document.documentElement.classList.contains('dark');
-                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                            const bgColor = 'var(--color-surface-container)';
                             _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         className="w-full flex items-center justify-between pl-4 pr-5 py-3 rounded-xl hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark active:bg-surface-container-high-light dark:active:bg-surface-container-high-dark"
                         style={{
                             WebkitTapHighlightColor: 'transparent',
                             outline: 'none',
-                            backgroundColor: document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7',
+                            backgroundColor: 'var(--color-surface-container)',
                             transition: 'none'
                         }}
                     >
@@ -2472,13 +2472,13 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                             e.preventDefault();
                                             const _target = e.currentTarget;
                                             const isDark = document.documentElement.classList.contains('dark');
-                                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                            const bgColor = 'var(--color-surface-container)';
                                             _target.style.setProperty('background-color', bgColor, 'important');
                                         }}
                                         onTouchEnd={(e) => {
                                             const _target = e.currentTarget;
                                             const isDark = document.documentElement.classList.contains('dark');
-                                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                            const bgColor = 'var(--color-surface-container)';
                                             requestAnimationFrame(() => {
                                                 _target.style.setProperty('background-color', bgColor, 'important');
                                             });
@@ -2486,7 +2486,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         className="w-full flex items-center space-x-3 text-left px-4 py-3 rounded-xl text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark"
                                         style={{
                                             WebkitTapHighlightColor: 'transparent',
-                                            backgroundColor: document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7',
+                                            backgroundColor: 'var(--color-surface-container)',
                                             transition: 'none'
                                         }}
                                     >
@@ -2553,13 +2553,13 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             // Don't use preventDefault in passive listeners - use onMouseDown for desktop
                             const _target = e.currentTarget;
                             const isDark = document.documentElement.classList.contains('dark');
-                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                            const bgColor = 'var(--color-surface-container)';
                             _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         onTouchEnd={(e) => {
                             const _target = e.currentTarget;
                             const isDark = document.documentElement.classList.contains('dark');
-                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                            const bgColor = 'var(--color-surface-container)';
                             requestAnimationFrame(() => {
                                 _target.style.setProperty('background-color', bgColor, 'important');
                             });
@@ -2567,14 +2567,14 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                         onTouchCancel={(e) => {
                             const _target = e.currentTarget;
                             const isDark = document.documentElement.classList.contains('dark');
-                            const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                            const bgColor = 'var(--color-surface-container)';
                             _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         className="w-full flex items-center justify-between pl-4 pr-5 py-3 rounded-xl hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark active:bg-surface-container-high-light dark:active:bg-surface-container-high-dark"
                         style={{
                             WebkitTapHighlightColor: 'transparent',
                             outline: 'none',
-                            backgroundColor: document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7',
+                            backgroundColor: 'var(--color-surface-container)',
                             transition: 'none'
                         }}
                     >
@@ -2686,8 +2686,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                       const _target = e.currentTarget;
                       const isDark = document.documentElement.classList.contains('dark');
                       const bgColor = carryOverEnabled 
-                        ? (isDark ? '#D0BCFF' : '#6750A4')
-                        : (isDark ? '#49454F' : '#E7E0EC');
+                        ? 'var(--color-primary)'
+                        : 'var(--color-form-option)';
                       _target.style.setProperty('background-color', bgColor, 'important');
                     }}
                     onTouchEnd={(e) => {
@@ -2705,15 +2705,15 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                       const _target = e.currentTarget;
                       const isDark = document.documentElement.classList.contains('dark');
                       const bgColor = carryOverEnabled 
-                        ? (isDark ? '#D0BCFF' : '#6750A4')
-                        : (isDark ? '#49454F' : '#E7E0EC');
+                        ? 'var(--color-primary)'
+                        : 'var(--color-form-option)';
                       _target.style.setProperty('background-color', bgColor, 'important');
                     }}
                     style={{
                       WebkitTapHighlightColor: 'transparent',
                       backgroundColor: carryOverEnabled 
-                        ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-                        : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
+                        ? 'var(--color-primary)'
+                        : 'var(--color-form-option)',
                       transition: 'none',
                       cursor: isRepeatEveryday() ? 'not-allowed' : 'pointer',
                       opacity: isRepeatEveryday() ? 0.5 : 1
@@ -2724,7 +2724,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                     aria-disabled={isRepeatEveryday()}
                 >
                     <span
-                        className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${carryOverEnabled ? 'translate-x-5' : 'translate-x-1'}`}
+                        className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${carryOverEnabled ? 'translate-x-5 dark:bg-on-primary-dark' : 'translate-x-1 dark:bg-on-surface-variant-dark'}`}
                     />
                     </button>
             </div>
@@ -2782,8 +2782,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                           const _target = e.currentTarget;
                           const isDark = document.documentElement.classList.contains('dark');
                           const bgColor = reminderEnabled 
-                            ? (isDark ? '#D0BCFF' : '#6750A4')
-                            : (isDark ? '#49454F' : '#E7E0EC');
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)';
                           _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         onTouchEnd={() => {
@@ -2793,15 +2793,15 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                           const _target = e.currentTarget;
                           const isDark = document.documentElement.classList.contains('dark');
                           const bgColor = reminderEnabled 
-                            ? (isDark ? '#D0BCFF' : '#6750A4')
-                            : (isDark ? '#49454F' : '#E7E0EC');
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)';
                           _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         style={{
                           WebkitTapHighlightColor: 'transparent',
                           backgroundColor: reminderEnabled 
-                            ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-                            : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)',
                           transition: 'none'
                         }}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full ${reminderEnabled ? '' : ''}`}
@@ -2809,7 +2809,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                         aria-checked={reminderEnabled}
                     >
                         <span
-                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${reminderEnabled ? 'translate-x-5' : 'translate-x-1'}`}
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${reminderEnabled ? 'translate-x-5 dark:bg-on-primary-dark' : 'translate-x-1 dark:bg-on-surface-variant-dark'}`}
                         />
                     </button>
                 </div>
@@ -2829,13 +2829,13 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                 e.preventDefault();
                                 const _target = e.currentTarget;
                                 const isDark = document.documentElement.classList.contains('dark');
-                                const bgColor = isDark ? '#2B2930' : '#F3EDF7'; // surface-container
+                                const bgColor = 'var(--color-surface-container)'; // surface-container
                                 _target.style.setProperty('background-color', bgColor, 'important');
                             }}
                             onTouchEnd={(e) => {
                                 const _target = e.currentTarget;
                                 const isDark = document.documentElement.classList.contains('dark');
-                                const bgColor = isDark ? '#2B2930' : '#F3EDF7'; // surface-container
+                                const bgColor = 'var(--color-surface-container)'; // surface-container
                                 requestAnimationFrame(() => {
                                     _target.style.setProperty('background-color', bgColor, 'important');
                                 });
@@ -2843,12 +2843,12 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             onTouchCancel={(e) => {
                                 const _target = e.currentTarget;
                                 const isDark = document.documentElement.classList.contains('dark');
-                                const bgColor = isDark ? '#2B2930' : '#F3EDF7'; // surface-container
+                                const bgColor = 'var(--color-surface-container)'; // surface-container
                                 _target.style.setProperty('background-color', bgColor, 'important');
                             }}
                             style={{
                                 WebkitTapHighlightColor: 'transparent',
-                                backgroundColor: document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7',
+                                backgroundColor: 'var(--color-surface-container)',
                                 transition: 'none'
                             }}
                             className="w-full flex items-center justify-between pl-4 pr-5 py-3 rounded-xl hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark active:bg-surface-container-high-light dark:active:bg-surface-container-high-dark"
@@ -2906,7 +2906,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                         setIsMinutesDropdownOpen(false);
                                                         const _target = e.currentTarget;
                                                         const isDark = document.documentElement.classList.contains('dark');
-                                                        const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                                        const bgColor = 'var(--color-surface-container)';
                                                         requestAnimationFrame(() => {
                                                             _target.style.setProperty('background-color', bgColor, 'important');
                                                         });
@@ -2915,13 +2915,13 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                         e.preventDefault();
                                                         const _target = e.currentTarget;
                                                         const isDark = document.documentElement.classList.contains('dark');
-                                                        const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                                        const bgColor = 'var(--color-surface-container)';
                                                         _target.style.setProperty('background-color', bgColor, 'important');
                                                     }}
                                                     onTouchEnd={(e) => {
                                                         const _target = e.currentTarget;
                                                         const isDark = document.documentElement.classList.contains('dark');
-                                                        const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                                        const bgColor = 'var(--color-surface-container)';
                                                         requestAnimationFrame(() => {
                                                             _target.style.setProperty('background-color', bgColor, 'important');
                                                         });
@@ -2929,14 +2929,14 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                     onTouchCancel={(e) => {
                                                         const _target = e.currentTarget;
                                                         const isDark = document.documentElement.classList.contains('dark');
-                                                        const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                                        const bgColor = 'var(--color-surface-container)';
                                                         _target.style.setProperty('background-color', bgColor, 'important');
                                                     }}
                                                     className="w-full px-4 py-3 rounded-xl text-body-large font-medium text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark active:bg-surface-container-high-light dark:active:bg-surface-container-high-dark flex items-center justify-between"
                                                     style={{
                                                         WebkitTapHighlightColor: 'transparent',
                                                         outline: 'none',
-                                                        backgroundColor: document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7',
+                                                        backgroundColor: 'var(--color-surface-container)',
                                                         transition: 'none'
                                                     }}
                                                 >
@@ -2972,16 +2972,16 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                                         const _target = e.currentTarget;
                                                                         const isDark = document.documentElement.classList.contains('dark');
                                                                         const bgColor = isSelected
-                                                                            ? (isDark ? '#4F378B' : '#EADDFF')
-                                                                            : (isDark ? '#2B2930' : '#F3EDF7');
+                                                                            ? 'var(--color-primary-container)'
+                                                                            : 'var(--color-surface-container)';
                                                                         _target.style.setProperty('background-color', bgColor, 'important');
                                                                     }}
                                                                     onTouchEnd={(e) => {
                                                                         const _target = e.currentTarget;
                                                                         const isDark = document.documentElement.classList.contains('dark');
                                                                         const bgColor = isSelected
-                                                                            ? (isDark ? '#4F378B' : '#EADDFF')
-                                                                            : (isDark ? '#2B2930' : '#F3EDF7');
+                                                                            ? 'var(--color-primary-container)'
+                                                                            : 'var(--color-surface-container)';
                                                                         requestAnimationFrame(() => {
                                                                             _target.style.setProperty('background-color', bgColor, 'important');
                                                                         });
@@ -2990,8 +2990,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                                         const _target = e.currentTarget;
                                                                         const isDark = document.documentElement.classList.contains('dark');
                                                                         const bgColor = isSelected
-                                                                            ? (isDark ? '#4F378B' : '#EADDFF')
-                                                                            : (isDark ? '#2B2930' : '#F3EDF7');
+                                                                            ? 'var(--color-primary-container)'
+                                                                            : 'var(--color-surface-container)';
                                                                         _target.style.setProperty('background-color', bgColor, 'important');
                                                                     }}
                                                                     className={`w-full px-4 py-3 text-body-large text-center ${
@@ -3002,8 +3002,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                                     style={{
                                                                         WebkitTapHighlightColor: 'transparent',
                                                                         backgroundColor: isSelected
-                                                                            ? (document.documentElement.classList.contains('dark') ? '#4F378B' : '#EADDFF')
-                                                                            : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7'),
+                                                                            ? 'var(--color-primary-container)'
+                                                                            : 'var(--color-surface-container)',
                                                                         transition: 'none'
                                                                     }}
                                                                 >
@@ -3025,7 +3025,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                         setIsHoursDropdownOpen(false);
                                                         const _target = e.currentTarget;
                                                         const isDark = document.documentElement.classList.contains('dark');
-                                                        const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                                        const bgColor = 'var(--color-surface-container)';
                                                         requestAnimationFrame(() => {
                                                             _target.style.setProperty('background-color', bgColor, 'important');
                                                         });
@@ -3034,13 +3034,13 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                         e.preventDefault();
                                                         const _target = e.currentTarget;
                                                         const isDark = document.documentElement.classList.contains('dark');
-                                                        const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                                        const bgColor = 'var(--color-surface-container)';
                                                         _target.style.setProperty('background-color', bgColor, 'important');
                                                     }}
                                                     onTouchEnd={(e) => {
                                                         const _target = e.currentTarget;
                                                         const isDark = document.documentElement.classList.contains('dark');
-                                                        const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                                        const bgColor = 'var(--color-surface-container)';
                                                         requestAnimationFrame(() => {
                                                             _target.style.setProperty('background-color', bgColor, 'important');
                                                         });
@@ -3048,14 +3048,14 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                     onTouchCancel={(e) => {
                                                         const _target = e.currentTarget;
                                                         const isDark = document.documentElement.classList.contains('dark');
-                                                        const bgColor = isDark ? '#2B2930' : '#F3EDF7';
+                                                        const bgColor = 'var(--color-surface-container)';
                                                         _target.style.setProperty('background-color', bgColor, 'important');
                                                     }}
                                                     className="w-full px-4 py-3 rounded-xl text-body-large font-medium text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark active:bg-surface-container-high-light dark:active:bg-surface-container-high-dark flex items-center justify-between"
                                                     style={{
                                                         WebkitTapHighlightColor: 'transparent',
                                                         outline: 'none',
-                                                        backgroundColor: document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7',
+                                                        backgroundColor: 'var(--color-surface-container)',
                                                         transition: 'none'
                                                     }}
                                                 >
@@ -3091,16 +3091,16 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                                         const _target = e.currentTarget;
                                                                         const isDark = document.documentElement.classList.contains('dark');
                                                                         const bgColor = isSelected
-                                                                            ? (isDark ? '#4F378B' : '#EADDFF')
-                                                                            : (isDark ? '#2B2930' : '#F3EDF7');
+                                                                            ? 'var(--color-primary-container)'
+                                                                            : 'var(--color-surface-container)';
                                                                         _target.style.setProperty('background-color', bgColor, 'important');
                                                                     }}
                                                                     onTouchEnd={(e) => {
                                                                         const _target = e.currentTarget;
                                                                         const isDark = document.documentElement.classList.contains('dark');
                                                                         const bgColor = isSelected
-                                                                            ? (isDark ? '#4F378B' : '#EADDFF')
-                                                                            : (isDark ? '#2B2930' : '#F3EDF7');
+                                                                            ? 'var(--color-primary-container)'
+                                                                            : 'var(--color-surface-container)';
                                                                         requestAnimationFrame(() => {
                                                                             _target.style.setProperty('background-color', bgColor, 'important');
                                                                         });
@@ -3109,8 +3109,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                                         const _target = e.currentTarget;
                                                                         const isDark = document.documentElement.classList.contains('dark');
                                                                         const bgColor = isSelected
-                                                                            ? (isDark ? '#4F378B' : '#EADDFF')
-                                                                            : (isDark ? '#2B2930' : '#F3EDF7');
+                                                                            ? 'var(--color-primary-container)'
+                                                                            : 'var(--color-surface-container)';
                                                                         _target.style.setProperty('background-color', bgColor, 'important');
                                                                     }}
                                                                     className={`w-full px-4 py-3 text-body-large text-center ${
@@ -3121,8 +3121,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                                                     style={{
                                                                         WebkitTapHighlightColor: 'transparent',
                                                                         backgroundColor: isSelected
-                                                                            ? (document.documentElement.classList.contains('dark') ? '#4F378B' : '#EADDFF')
-                                                                            : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7'),
+                                                                            ? 'var(--color-primary-container)'
+                                                                            : 'var(--color-surface-container)',
                                                                         transition: 'none'
                                                                     }}
                                                                 >
@@ -3170,8 +3170,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                           const _target = e.currentTarget;
                           const isDark = document.documentElement.classList.contains('dark');
                           const bgColor = isRepeatEnabled 
-                            ? (isDark ? '#D0BCFF' : '#6750A4')
-                            : (isDark ? '#49454F' : '#E7E0EC');
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)';
                           _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         onTouchEnd={() => {
@@ -3182,15 +3182,15 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                           const _target = e.currentTarget;
                           const isDark = document.documentElement.classList.contains('dark');
                           const bgColor = isRepeatEnabled 
-                            ? (isDark ? '#D0BCFF' : '#6750A4')
-                            : (isDark ? '#49454F' : '#E7E0EC');
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)';
                           _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         style={{
                           WebkitTapHighlightColor: 'transparent',
                           backgroundColor: isRepeatEnabled 
-                            ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-                            : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)',
                           transition: 'none'
                         }}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full ${isRepeatEnabled ? '' : ''}`}
@@ -3198,7 +3198,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                         aria-checked={isRepeatEnabled}
                     >
                         <span
-                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${isRepeatEnabled ? 'translate-x-5' : 'translate-x-1'}`}
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${isRepeatEnabled ? 'translate-x-5 dark:bg-on-primary-dark' : 'translate-x-1 dark:bg-on-surface-variant-dark'}`}
                         />
                     </button>
                 </div>
@@ -3249,8 +3249,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         WebkitTapHighlightColor: 'transparent',
                                         backgroundColor: 'transparent',
                                         color: activeRepeatView === 'weekly' 
-                                            ? (document.documentElement.classList.contains('dark') ? '#EADDFF' : '#FFFFFF')
-                                            : (document.documentElement.classList.contains('dark') ? '#CAC4D0' : '#49454F'),
+                                            ? 'var(--color-on-primary)'
+                                            : 'var(--color-on-surface-variant)',
                                         transition: 'none'
                                     }}
                                 >
@@ -3283,8 +3283,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         WebkitTapHighlightColor: 'transparent',
                                         backgroundColor: 'transparent',
                                         color: activeRepeatView === 'monthly' 
-                                            ? (document.documentElement.classList.contains('dark') ? '#EADDFF' : '#FFFFFF')
-                                            : (document.documentElement.classList.contains('dark') ? '#CAC4D0' : '#49454F'),
+                                            ? 'var(--color-on-primary)'
+                                            : 'var(--color-on-surface-variant)',
                                         transition: 'none'
                                     }}
                                 >
@@ -3377,8 +3377,8 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                           const _target = e.currentTarget;
                           const isDark = document.documentElement.classList.contains('dark');
                           const bgColor = urgencyEnabled 
-                            ? (isDark ? '#D0BCFF' : '#6750A4')
-                            : (isDark ? '#49454F' : '#E7E0EC');
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)';
                           _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         onTouchEnd={() => {
@@ -3388,15 +3388,15 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                           const _target = e.currentTarget;
                           const isDark = document.documentElement.classList.contains('dark');
                           const bgColor = urgencyEnabled 
-                            ? (isDark ? '#D0BCFF' : '#6750A4')
-                            : (isDark ? '#49454F' : '#E7E0EC');
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)';
                           _target.style.setProperty('background-color', bgColor, 'important');
                         }}
                         style={{
                           WebkitTapHighlightColor: 'transparent',
                           backgroundColor: urgencyEnabled 
-                            ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-                            : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
+                            ? 'var(--color-primary)'
+                            : 'var(--color-form-option)',
                           transition: 'none'
                         }}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full ${urgencyEnabled ? '' : ''}`}
@@ -3404,7 +3404,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                         aria-checked={urgencyEnabled}
                     >
                         <span
-                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${urgencyEnabled ? 'translate-x-5' : 'translate-x-1'}`}
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${urgencyEnabled ? 'translate-x-5 dark:bg-on-primary-dark' : 'translate-x-1 dark:bg-on-surface-variant-dark'}`}
                         />
                     </button>
                 </div>
@@ -3424,13 +3424,13 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                 e.preventDefault();
                                 const _target = e.currentTarget;
                                 const isDark = document.documentElement.classList.contains('dark');
-                                const bgColor = isDark ? '#2B2930' : '#F3EDF7'; // surface-container
+                                const bgColor = 'var(--color-surface-container)'; // surface-container
                                 _target.style.setProperty('background-color', bgColor, 'important');
                             }}
                             onTouchEnd={(e) => {
                                 const _target = e.currentTarget;
                                 const isDark = document.documentElement.classList.contains('dark');
-                                const bgColor = isDark ? '#2B2930' : '#F3EDF7'; // surface-container
+                                const bgColor = 'var(--color-surface-container)'; // surface-container
                                 requestAnimationFrame(() => {
                                     _target.style.setProperty('background-color', bgColor, 'important');
                                 });
@@ -3438,12 +3438,12 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                             onTouchCancel={(e) => {
                                 const _target = e.currentTarget;
                                 const isDark = document.documentElement.classList.contains('dark');
-                                const bgColor = isDark ? '#2B2930' : '#F3EDF7'; // surface-container
+                                const bgColor = 'var(--color-surface-container)'; // surface-container
                                 _target.style.setProperty('background-color', bgColor, 'important');
                             }}
                             style={{
                                 WebkitTapHighlightColor: 'transparent',
-                                backgroundColor: document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7',
+                                backgroundColor: 'var(--color-surface-container)',
                                 transition: 'none'
                             }}
                             className="w-full flex items-center justify-between pl-4 pr-5 py-3 rounded-xl hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark active:bg-surface-container-high-light dark:active:bg-surface-container-high-dark"
@@ -3697,21 +3697,21 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
             const target = e.currentTarget;
             if (!isValid() || isSaving || (taskToEdit?.id && !hasChanges()) || canManageTasksForList === false) return;
             const isDark = document.documentElement.classList.contains('dark');
-            target.style.setProperty('background-color', isDark ? '#D0BCFF' : '#6750A4', 'important');
+            target.style.setProperty('background-color', 'var(--color-primary)', 'important');
           }}
           onTouchEnd={(e) => {
             const target = e.currentTarget;
             if (!isValid() || isSaving || (taskToEdit?.id && !hasChanges()) || canManageTasksForList === false) return;
             const isDark = document.documentElement.classList.contains('dark');
             setTimeout(() => {
-              target.style.setProperty('background-color', isDark ? '#D0BCFF' : '#6750A4', 'important');
+              target.style.setProperty('background-color', 'var(--color-primary)', 'important');
             }, 0);
           }}
           style={{
             WebkitTapHighlightColor: 'transparent',
             backgroundColor: isValid() && !isSaving && (!taskToEdit?.id || hasChanges()) && canManageTasksForList !== false
-              ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-              : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
+              ? 'var(--color-primary)'
+              : 'var(--color-form-option)',
             transition: 'none'
           }}
           className={`w-full p-4 rounded-full font-bold hover:opacity-90 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ripple relative overflow-hidden ${isValid() && !isSaving && (!taskToEdit?.id || hasChanges()) && canManageTasksForList !== false ? 'text-on-primary-light dark:text-on-primary-dark' : 'text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}

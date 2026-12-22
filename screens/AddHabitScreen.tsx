@@ -178,7 +178,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
     if (sliderRef.current) {
       const percentage = ((challengeDays - 1) / 364) * 100;
       sliderRef.current.style.background = isDarkMode
-        ? `linear-gradient(to right, #D0BCFF 0%, #D0BCFF ${percentage}%, #2B2930 ${percentage}%, #2B2930 100%)`
+        ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-surface-variant) ${percentage}%, var(--color-surface-variant) 100%)`
         : `linear-gradient(to right, #6750A4 0%, #6750A4 ${percentage}%, #49454F ${percentage}%, #49454F 100%)`;
     }
   }, [challengeDays, isDarkMode]);
@@ -188,7 +188,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
     if (timeGoalSliderRef.current) {
       const percentage = ((goalTarget - 1) / 599) * 100;
       timeGoalSliderRef.current.style.background = isDarkMode
-        ? `linear-gradient(to right, #D0BCFF 0%, #D0BCFF ${percentage}%, #2B2930 ${percentage}%, #2B2930 100%)`
+        ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-surface-variant) ${percentage}%, var(--color-surface-variant) 100%)`
         : `linear-gradient(to right, #6750A4 0%, #6750A4 ${percentage}%, #49454F ${percentage}%, #49454F 100%)`;
     }
   }, [goalTarget, isDarkMode]);
@@ -440,7 +440,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                 style={{
                   WebkitTapHighlightColor: 'transparent',
                   outline: 'none',
-                  backgroundColor: document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7',
+                  backgroundColor: 'var(--color-surface-container)',
                   transition: 'none'
                 }}
               >
@@ -824,7 +824,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                       style={{
                         WebkitTapHighlightColor: 'transparent',
                         background: isDarkMode
-                          ? `linear-gradient(to right, #D0BCFF 0%, #D0BCFF ${((goalTarget - 1) / 599) * 100}%, #2B2930 ${((goalTarget - 1) / 599) * 100}%, #2B2930 100%)`
+                          ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((goalTarget - 1) / 599) * 100}%, var(--color-surface-variant) ${((goalTarget - 1) / 599) * 100}%, var(--color-surface-variant) 100%)`
                           : `linear-gradient(to right, #6750A4 0%, #6750A4 ${((goalTarget - 1) / 599) * 100}%, #49454F ${((goalTarget - 1) / 599) * 100}%, #49454F 100%)`
                       }}
                     />
@@ -846,8 +846,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         margin-top: -8px;
                       }
                       .dark .time-goal-slider::-webkit-slider-thumb {
-                        background: #D0BCFF;
-                        border-color: #1C1B1F;
+                        background: var(--color-primary);
+                        border-color: var(--color-surface);
                       }
                       .time-goal-slider::-moz-range-thumb {
                         width: 20px;
@@ -860,8 +860,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         transition: background 0.2s;
                       }
                       .dark .time-goal-slider::-moz-range-thumb {
-                        background: #D0BCFF;
-                        border-color: #1C1B1F;
+                        background: var(--color-primary);
+                        border-color: var(--color-surface);
                       }
                       .time-goal-slider::-webkit-slider-runnable-track {
                         height: 4px;
@@ -974,7 +974,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                       style={{
                         WebkitTapHighlightColor: 'transparent',
                         background: isDarkMode
-                          ? `linear-gradient(to right, #D0BCFF 0%, #D0BCFF ${((challengeDays - 1) / 364) * 100}%, #2B2930 ${((challengeDays - 1) / 364) * 100}%, #2B2930 100%)`
+                          ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((challengeDays - 1) / 364) * 100}%, var(--color-surface-variant) ${((challengeDays - 1) / 364) * 100}%, var(--color-surface-variant) 100%)`
                           : `linear-gradient(to right, #6750A4 0%, #6750A4 ${((challengeDays - 1) / 364) * 100}%, #49454F ${((challengeDays - 1) / 364) * 100}%, #49454F 100%)`
                       }}
                     />
@@ -996,8 +996,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         margin-top: -8px;
                       }
                       .dark .challenge-slider::-webkit-slider-thumb {
-                        background: #D0BCFF;
-                        border-color: #1C1B1F;
+                        background: var(--color-primary);
+                        border-color: var(--color-surface);
                       }
                       .challenge-slider::-moz-range-thumb {
                         width: 20px;
@@ -1010,8 +1010,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         transition: background 0.2s;
                       }
                       .dark .challenge-slider::-moz-range-thumb {
-                        background: #D0BCFF;
-                        border-color: #1C1B1F;
+                        background: var(--color-primary);
+                        border-color: var(--color-surface);
                       }
                       .challenge-slider::-webkit-slider-runnable-track {
                         height: 4px;

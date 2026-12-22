@@ -1031,7 +1031,7 @@ const ListCollaborationDialog: React.FC<{
                                     <div
                                         className="fixed rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 w-36 py-1"
                                         style={{
-                                            backgroundColor: document.documentElement.classList.contains('dark') ? '#1C1B1F' : '#FFFBFE',
+                                            backgroundColor: 'var(--color-surface)',
                                             zIndex: 9999,
                                             top: `${inviteRoleMenuPosition.top}px`,
                                             left: `${inviteRoleMenuPosition.left}px`,
@@ -1161,7 +1161,7 @@ const ListCollaborationDialog: React.FC<{
                                             <div
                                                 className="fixed rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 w-36 py-1"
                                                 style={{
-                                                    backgroundColor: document.documentElement.classList.contains('dark') ? '#1C1B1F' : '#FFFBFE',
+                                                    backgroundColor: 'var(--color-surface)',
                                                     zIndex: 9999,
                                                     top: `${participantRoleMenu.top}px`,
                                                     left: `${participantRoleMenu.left}px`,

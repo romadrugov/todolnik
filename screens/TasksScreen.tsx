@@ -899,8 +899,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         // Use requestAnimationFrame to ensure DOM is ready
         requestAnimationFrame(() => {
             const isDark = document.documentElement.classList.contains('dark');
-            const selectedBgColor = isDark ? '#4F378B' : '#EADDFF';
-            const unselectedBgColor = isDark ? '#2B2930' : '#F3EDF7';
+            const selectedBgColor = 'var(--color-primary-container)';
+            const unselectedBgColor = 'var(--color-surface-container)';
             
             // Update all date buttons
             const todayBtn = moveDateButtonRefs.current['today'];
@@ -1106,13 +1106,13 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 // Don't use preventDefault in passive listeners
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = isDark ? '#4F378B' : '#EADDFF';
+                                                const bgColor = 'var(--color-primary-container)';
                                                 target.style.setProperty('background-color', bgColor, 'important');
                                             }}
                                             onTouchEnd={(e) => {
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = isDark ? '#4F378B' : '#EADDFF';
+                                                const bgColor = 'var(--color-primary-container)';
                                                 requestAnimationFrame(() => {
                                                     target.style.setProperty('background-color', bgColor, 'important');
                                                 });
@@ -1121,8 +1121,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
                                                 const bgColor = selectedMoveDate === getToday()
-                                                    ? (isDark ? '#4F378B' : '#EADDFF')
-                                                    : (isDark ? '#2B2930' : '#F3EDF7');
+                                                    ? ('var(--color-primary-container)')
+                                                    : ('var(--color-surface-container)');
                                                 target.style.setProperty('background-color', bgColor, 'important');
                                             }}
                                             className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${
@@ -1133,8 +1133,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                             style={{ 
                                                 WebkitTapHighlightColor: 'transparent',
                                                 backgroundColor: selectedMoveDate === getToday() 
-                                                    ? (document.documentElement.classList.contains('dark') ? '#4F378B' : '#EADDFF')
-                                                    : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7'),
+                                                    ? ('var(--color-primary-container)')
+                                                    : ('var(--color-surface-container)'),
                                                 transition: 'none'
                                             }}
                                         >
@@ -1160,13 +1160,13 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 // Don't use preventDefault in passive listeners
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = isDark ? '#4F378B' : '#EADDFF';
+                                                const bgColor = 'var(--color-primary-container)';
                                                 target.style.setProperty('background-color', bgColor, 'important');
                                             }}
                                             onTouchEnd={(e) => {
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = isDark ? '#4F378B' : '#EADDFF';
+                                                const bgColor = 'var(--color-primary-container)';
                                                 requestAnimationFrame(() => {
                                                     target.style.setProperty('background-color', bgColor, 'important');
                                                 });
@@ -1175,8 +1175,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
                                                 const bgColor = selectedMoveDate === getTomorrow()
-                                                    ? (isDark ? '#4F378B' : '#EADDFF')
-                                                    : (isDark ? '#2B2930' : '#F3EDF7');
+                                                    ? ('var(--color-primary-container)')
+                                                    : ('var(--color-surface-container)');
                                                 target.style.setProperty('background-color', bgColor, 'important');
                                             }}
                                             className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${
@@ -1187,8 +1187,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                             style={{ 
                                                 WebkitTapHighlightColor: 'transparent',
                                                 backgroundColor: selectedMoveDate === getTomorrow() 
-                                                    ? (document.documentElement.classList.contains('dark') ? '#4F378B' : '#EADDFF')
-                                                    : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7'),
+                                                    ? ('var(--color-primary-container)')
+                                                    : ('var(--color-surface-container)'),
                                                 transition: 'none'
                                             }}
                                         >
@@ -1214,13 +1214,13 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 // Don't use preventDefault in passive listeners
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = isDark ? '#4F378B' : '#EADDFF';
+                                                const bgColor = 'var(--color-primary-container)';
                                                 target.style.setProperty('background-color', bgColor, 'important');
                                             }}
                                             onTouchEnd={(e) => {
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = isDark ? '#4F378B' : '#EADDFF';
+                                                const bgColor = 'var(--color-primary-container)';
                                                 requestAnimationFrame(() => {
                                                     target.style.setProperty('background-color', bgColor, 'important');
                                                 });
@@ -1229,8 +1229,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 const target = e.currentTarget;
                                                 const isDark = document.documentElement.classList.contains('dark');
                                                 const bgColor = selectedMoveDate === getDayAfterTomorrow()
-                                                    ? (isDark ? '#4F378B' : '#EADDFF')
-                                                    : (isDark ? '#2B2930' : '#F3EDF7');
+                                                    ? ('var(--color-primary-container)')
+                                                    : ('var(--color-surface-container)');
                                                 target.style.setProperty('background-color', bgColor, 'important');
                                             }}
                                             className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${
@@ -1241,8 +1241,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                             style={{ 
                                                 WebkitTapHighlightColor: 'transparent',
                                                 backgroundColor: selectedMoveDate === getDayAfterTomorrow() 
-                                                    ? (document.documentElement.classList.contains('dark') ? '#4F378B' : '#EADDFF')
-                                                    : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7'),
+                                                    ? ('var(--color-primary-container)')
+                                                    : ('var(--color-surface-container)'),
                                                 transition: 'none'
                                             }}
                                         >
@@ -1285,16 +1285,16 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                     const target = e.currentTarget;
                                                     const isDark = document.documentElement.classList.contains('dark');
                                                     const bgColor = isCustomDate
-                                                        ? (isDark ? '#4F378B' : '#EADDFF')
-                                                        : (isDark ? '#2B2930' : '#F3EDF7');
+                                                        ? ('var(--color-primary-container)')
+                                                        : ('var(--color-surface-container)');
                                                     target.style.setProperty('background-color', bgColor, 'important');
                                                 }}
                                                 onTouchEnd={(e) => {
                                                     const target = e.currentTarget;
                                                     const isDark = document.documentElement.classList.contains('dark');
                                                     const bgColor = isCustomDate
-                                                        ? (isDark ? '#4F378B' : '#EADDFF')
-                                                        : (isDark ? '#2B2930' : '#F3EDF7');
+                                                        ? ('var(--color-primary-container)')
+                                                        : ('var(--color-surface-container)');
                                                     requestAnimationFrame(() => {
                                                         target.style.setProperty('background-color', bgColor, 'important');
                                                     });
@@ -1303,8 +1303,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                     const target = e.currentTarget;
                                                     const isDark = document.documentElement.classList.contains('dark');
                                                     const bgColor = isCustomDate
-                                                        ? (isDark ? '#4F378B' : '#EADDFF')
-                                                        : (isDark ? '#2B2930' : '#F3EDF7');
+                                                        ? ('var(--color-primary-container)')
+                                                        : ('var(--color-surface-container)');
                                                     target.style.setProperty('background-color', bgColor, 'important');
                                                 }}
                                                 className={`w-full px-4 py-3 rounded-xl text-body-large flex items-center justify-between group ${
@@ -1315,8 +1315,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                                 style={{ 
                                                     WebkitTapHighlightColor: 'transparent',
                                                     backgroundColor: isCustomDate 
-                                                        ? (document.documentElement.classList.contains('dark') ? '#4F378B' : '#EADDFF')
-                                                        : (document.documentElement.classList.contains('dark') ? '#2B2930' : '#F3EDF7'),
+                                                        ? ('var(--color-primary-container)')
+                                                        : ('var(--color-surface-container)'),
                                                     transition: 'none'
                                                 }}
                                             >

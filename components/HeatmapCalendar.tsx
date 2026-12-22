@@ -17,7 +17,7 @@ interface HeatmapCalendarProps {
 const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
   data,
   color = 'rgb(103, 80, 164)',
-  emptyColor = 'rgb(230, 230, 230)',
+  emptyColor = 'var(--color-heatmap-empty)',
   todayDate,
   onDayClick,
 }) => {
@@ -107,27 +107,29 @@ const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
                 const isToday = day.date === todayDate;
                 const isEmpty = !day.date;
                 const isSelected = selectedDay?.date === day.date;
+                const level = day.value === 0 ? 0 : Math.min(4, Math.ceil(day.value * 4));
                 
                 return (
                   <button
                     key={`${weekIndex}-${dayIndex}`}
+                    data-heatmap-level={level}
                     onClick={() => handleDayClick(day)}
                     disabled={isEmpty}
                     className={`
                       w-8 h-8 rounded-lg transition-all duration-200
                       ${isEmpty ? 'invisible' : 'hover:scale-110 hover:shadow-md'}
-                      ${isToday ? 'ring-2 ring-primary-light dark:ring-primary-dark ring-offset-1' : ''}
+                      ${isToday ? 'ring-2 ring-primary-light dark:ring-primary-dark ring-offset-1 dark:ring-offset-surface-container-dark' : ''}
                       ${isSelected ? 'ring-2 ring-secondary-light dark:ring-secondary-dark' : ''}
                       disabled:cursor-default
                     `}
                     style={{
-                      backgroundColor: isEmpty ? 'transparent' : getColor(day.value),
+                      backgroundColor: isEmpty ? 'transparent' : `var(--heatmap-cell-fill, ${getColor(day.value)})`,
                     }}
                     title={day.label || `${day.date}: ${Math.round(day.value * 100)}%`}
                   >
                     {!isEmpty && (
                       <span className="text-xs font-medium" style={{
-                        color: day.value > 0.5 ? 'white' : 'currentColor'
+                        color: `var(--heatmap-cell-ink, ${day.value > 0.5 ? 'white' : 'currentColor'})`
                       }}>
                         {new Date(day.date).getDate()}
                       </span>
@@ -148,7 +150,8 @@ const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
             <div
               key={i}
               className="w-4 h-4 rounded"
-              style={{ backgroundColor: getColor(value) }}
+              data-heatmap-level={i}
+              style={{ backgroundColor: `var(--heatmap-cell-fill, ${getColor(value)})` }}
             />
           ))}
         </div>

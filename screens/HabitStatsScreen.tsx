@@ -535,7 +535,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
                   </div>
                   <ProgressChart 
                     data={stats.goalStats.dailyProgress}
-                    color="rgb(110, 65, 180)"
+                    color="var(--color-chart-strong)"
                     height={150}
                     type="bar"
                   />
@@ -590,7 +590,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
               </h3>
               <ProgressChart 
                 data={stats.weeklyStats}
-                color="rgb(103, 80, 164)"
+                color="var(--color-chart-primary)"
                 height={180}
                 type="bar"
               />
@@ -635,7 +635,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
               </h3>
               <ProgressChart 
                 data={stats.dayOfWeekStats}
-                color="rgb(103, 80, 164)"
+                color="var(--color-chart-primary)"
                 height={180}
                 type="bar"
               />
@@ -656,7 +656,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
               </h3>
               <ProgressChart 
                 data={stats.weeklyStats}
-                color="rgb(103, 80, 164)"
+                color="var(--color-chart-primary)"
                 height={200}
                 type="line"
               />

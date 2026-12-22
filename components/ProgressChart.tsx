@@ -16,7 +16,7 @@ interface ProgressChartProps {
 
 const ProgressChart: React.FC<ProgressChartProps> = ({ 
   data, 
-  color = 'rgb(103, 80, 164)', 
+  color = 'var(--color-chart-primary)', 
   height = 200,
   showValues = true,
   type = 'bar'

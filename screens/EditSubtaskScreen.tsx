@@ -174,8 +174,8 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
     if (carryOverToggleRef.current) {
       const isDark = document.documentElement.classList.contains('dark');
       const bgColor = carryOverEnabled 
-        ? (isDark ? '#D0BCFF' : '#6750A4')
-        : (isDark ? '#49454F' : '#E7E0EC');
+        ? ('var(--color-primary)')
+        : ('var(--color-surface-variant)');
       carryOverToggleRef.current.style.setProperty('background-color', bgColor, 'important');
     }
   }, [carryOverEnabled]);
@@ -363,8 +363,8 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
                 const _target = e.currentTarget;
                 const isDark = document.documentElement.classList.contains('dark');
                 const bgColor = carryOverEnabled 
-                  ? (isDark ? '#D0BCFF' : '#6750A4')
-                  : (isDark ? '#49454F' : '#E7E0EC');
+                  ? ('var(--color-primary)')
+                  : ('var(--color-surface-variant)');
                 _target.style.setProperty('background-color', bgColor, 'important');
               }}
               onTouchEnd={() => {
@@ -374,15 +374,15 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
                 const _target = e.currentTarget;
                 const isDark = document.documentElement.classList.contains('dark');
                 const bgColor = carryOverEnabled 
-                  ? (isDark ? '#D0BCFF' : '#6750A4')
-                  : (isDark ? '#49454F' : '#E7E0EC');
+                  ? ('var(--color-primary)')
+                  : ('var(--color-surface-variant)');
                 _target.style.setProperty('background-color', bgColor, 'important');
               }}
               style={{
                 WebkitTapHighlightColor: 'transparent',
                 backgroundColor: carryOverEnabled 
-                  ? (document.documentElement.classList.contains('dark') ? '#D0BCFF' : '#6750A4')
-                  : (document.documentElement.classList.contains('dark') ? '#49454F' : '#E7E0EC'),
+                  ? ('var(--color-primary)')
+                  : ('var(--color-surface-variant)'),
                 transition: 'none'
               }}
               className={`relative inline-flex h-6 w-11 items-center rounded-full ${carryOverEnabled ? '' : ''}`}
@@ -390,7 +390,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
               aria-checked={carryOverEnabled}
             >
               <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${carryOverEnabled ? 'translate-x-5' : 'translate-x-1'}`}
+                className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ${carryOverEnabled ? 'translate-x-5 dark:bg-on-primary-dark' : 'translate-x-1 dark:bg-on-surface-variant-dark'}`}
               />
             </button>
           </div>
