@@ -217,3 +217,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 
 ### Android 0.6.8 — dashboard preference sync
 - Owner confirmed applying the additive Supabase migration. Prepare signed production APK, versionName 0.6.8/code 6010. Actual cross-device synchronization remains pending testing on owner devices; no Google Play publication.
+
+- Signed production 0.6.8 build 38.1: [CI #51147984473](https://github.com/romadrugov/todolnik/actions/runs/51147984473) succeeded (regression suite, native release assembly, permanent signing verification, versionCode 6010 and Releases upload). [APK release](https://github.com/romadrugov/todolnik/releases/tag/v0.6.8-build.38.1). Owner device and live cross-device verification remain pending.
