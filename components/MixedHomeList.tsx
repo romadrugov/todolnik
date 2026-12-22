@@ -17,7 +17,9 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
     const target = useRef<string | null>(null);
     const latest = useRef({ fullOrder, visible, completed });
     latest.current = { fullOrder, visible, completed };
-    const touch = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+    const touch = useRef<{ id: string; x: number; y: number; grabY: number; grabX: number; element: HTMLElement; timer: ReturnType<typeof setTimeout> } | null>(null);
+    const suppressClickUntil = useRef(0);
+    const lifted = useRef(false);
     const frame = useRef(0);
     const point = useRef({ x: 0, y: 0 });
     const move = (from: string, to: string) => {
@@ -32,16 +34,67 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
         if (active.current && latest.current.completed.has(active.current) !== latest.current.completed.has(id)) { target.current = active.current; setOver(active.current); return; }
         target.current = id; setOver(id);
     };
+    const cards = () => Array.from(host.current?.children ?? []).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.homeId
+    );
+    const clearTouchPreview = () => {
+        if (host.current) delete host.current.dataset.touchReordering;
+        for (const el of cards()) {
+            el.style.removeProperty('transform');
+            delete el.dataset.touchLifted;
+        }
+        if (touch.current) touch.current.element.draggable = true;
+        lifted.current = false;
+    };
     const finish = (commit: boolean) => {
         if (commit && active.current && target.current) move(active.current, target.current);
-        if (touch.current) clearTimeout(touch.current.timer);
+        if (touch.current) {
+            clearTimeout(touch.current.timer);
+            if (lifted.current) suppressClickUntil.current = Date.now() + 350;
+            clearTouchPreview();
+        }
         touch.current = null; active.current = null; target.current = null;
         cancelAnimationFrame(frame.current); setDragged(null); setOver(null);
         if(host.current) delete host.current.dataset.reordering;
     };
-    const hitTest = () => {
-        const el = document.elementFromPoint(point.current.x, point.current.y)?.closest<HTMLElement>('[data-home-id]');
-        if (el && host.current?.contains(el) && el.dataset.homeId) hover(el.dataset.homeId);
+    // Keep DOM order stable until release (moving the original touch target can
+    // cancel the gesture on mobile browsers). Shift peers into their future slots
+    // and move the actual source card with the finger, using layout coordinates
+    // unaffected by the visual transforms.
+    const previewTouchOrder = () => {
+        const gesture = touch.current;
+        const container = host.current;
+        if (!gesture || !container || !lifted.current) return;
+        const elements = cards();
+        const source = elements.indexOf(gesture.element);
+        if (source < 0) { finish(false); return; }
+        const containerRect = container.getBoundingClientRect();
+        const from = elements[source];
+        const fingerY = point.current.y - containerRect.top;
+        const sameGroup = (el: HTMLElement) => latest.current.completed.has(el.dataset.homeId!) === latest.current.completed.has(gesture.id);
+        let destination = source;
+        for (let i = source + 1; i < elements.length && sameGroup(elements[i]); i++) {
+            if (fingerY >= elements[i].offsetTop + elements[i].offsetHeight / 2) destination = i;
+        }
+        for (let i = source - 1; i >= 0 && sameGroup(elements[i]); i--) {
+            if (fingerY <= elements[i].offsetTop + elements[i].offsetHeight / 2) destination = i;
+        }
+        target.current = elements[destination].dataset.homeId!;
+        const gap = source < elements.length - 1 ? elements[source + 1].offsetTop - from.offsetTop - from.offsetHeight :
+            source > 0 ? from.offsetTop - elements[source - 1].offsetTop - elements[source - 1].offsetHeight : 0;
+        const slot = from.offsetHeight + Math.max(0, gap);
+        for (let i = 0; i < elements.length; i++) {
+            const el = elements[i];
+            if (i === source) {
+                const dx = point.current.x - containerRect.left - from.offsetLeft - gesture.grabX;
+                const dy = fingerY - from.offsetTop - gesture.grabY;
+                el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.02)`;
+            } else {
+                const shift = destination > source && i > source && i <= destination ? -slot :
+                    destination < source && i >= destination && i < source ? slot : 0;
+                el.style.transform = shift ? `translate3d(0, ${shift}px, 0)` : '';
+            }
+        }
     };
     const autoScroll = () => {
         if (!active.current || !touch.current) return;
@@ -49,7 +102,7 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
         if (scroll) {
             const rect = scroll.getBoundingClientRect();
             const delta = point.current.y < rect.top + 44 ? -9 : point.current.y > rect.bottom - 44 ? 9 : 0;
-            if (delta) { scroll.scrollTop += delta; hitTest(); }
+            if (delta) { scroll.scrollTop += delta; previewTouchOrder(); }
         }
         frame.current = requestAnimationFrame(autoScroll);
     };
@@ -63,7 +116,7 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
                 return;
             }
             if (event.cancelable) event.preventDefault();
-            hitTest();
+            previewTouchOrder();
         };
         const onEnd = (event: TouchEvent) => {
             if (!touch.current) return;
@@ -82,12 +135,14 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
             document.removeEventListener('touchend', onEnd, true);
             document.removeEventListener('touchcancel', onCancel, true);
             if (touch.current) clearTimeout(touch.current.timer);
+            clearTouchPreview();
             cancelAnimationFrame(frame.current);
         };
     }, [userId]);
-    return <div ref={host} className="space-y-3" aria-label="today items">
+    return <div ref={host} className="relative space-y-3" aria-label="today items"
+        onClickCapture={e => { if (Date.now() < suppressClickUntil.current) { e.preventDefault(); e.stopPropagation(); } }}>
         {visible.length === 0 ? empty : visible.map((id,index) => <div key={id} data-home-id={id} data-completed={completed.has(id) ? "true" : undefined}
-            draggable tabIndex={0} aria-label="reorder card" className={`relative cursor-grab rounded-2xl outline-offset-2 ${dragged === id ? 'opacity-45' : over === id && dragged ? 'ring-2 ring-primary-light dark:ring-primary-dark' : ''}`}
+            draggable tabIndex={0} aria-label="reorder card" className={`relative cursor-grab rounded-2xl outline-offset-2 ${dragged === id && !lifted.current ? 'opacity-45' : over === id && dragged && !lifted.current ? 'ring-2 ring-primary-light dark:ring-primary-dark' : ''}`}
             style={{userSelect:'none', WebkitTouchCallout:'none'}}
             onContextMenu={e => { if (touch.current) e.preventDefault(); }}
             onDragStart={e => { if(e.target !== e.currentTarget) return; if (!host.current?.contains(e.target as Node) || interactive(e.target) || touch.current) { e.preventDefault(); return; } e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',''); begin(id); }}
@@ -98,7 +153,21 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
                 if (e.touches.length !== 1 || interactive(e.target) || !host.current?.contains(e.target as Node) || (e.target as HTMLElement).closest('[draggable=true]') !== e.currentTarget) return;
                 if (touch.current) clearTimeout(touch.current.timer);
                 const t = e.touches[0]; point.current = {x:t.clientX,y:t.clientY};
-                touch.current = {id, x:t.clientX,y:t.clientY,timer:setTimeout(() => { begin(id); autoScroll(); }, 420)};
+                const element = e.currentTarget;
+                const rect = element.getBoundingClientRect();
+                // Disable native HTML drag only for this touch gesture. Mouse
+                // dragging continues to use exactly the existing handlers.
+                element.draggable = false;
+                touch.current = {id, x:t.clientX,y:t.clientY, grabX:t.clientX-rect.left, grabY:t.clientY-rect.top, element,
+                    timer:setTimeout(() => {
+                        if (!touch.current || !host.current) return;
+                        lifted.current = true;
+                        host.current.dataset.touchReordering = 'true';
+                        element.dataset.touchLifted = 'true';
+                        begin(id);
+                        previewTouchOrder();
+                        autoScroll();
+                    }, 420)};
             }}
             onKeyDown={e => {
                 if (e.target !== e.currentTarget || !e.altKey) return;
