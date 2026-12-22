@@ -134,3 +134,50 @@ describe('unified home', () => {
     expect(task).toHaveBeenCalledOnce();
   });
 });
+
+describe('avoid streak widget',()=>{
+    it('offers streak only for avoid, supports change back, and marks/unmarks from the popup',async()=>{
+        (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+        localStorage.clear();
+        const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
+        const date=getToday();
+        const avoid:Habit={...habits[0],id:'avoid',title:'avoid habit',type:'avoid',startDate:getYesterday()};
+        const doHabit={...habits[0],id:'do'};
+        const toggle=vi.fn();
+        const render=(h:Habit)=> <HabitsScreen embedded habits={[h,doHabit]} currentDate={date} onToggleHabit={toggle} onEditHabit={vi.fn()} onDeleteHabit={vi.fn()} renderMixedItems={items=><MixedHomeList items={items} allIds={['habit:avoid','habit:do']} userId="test"/>}/>;
+        const button=(text:string, parent:ParentNode=document)=>[...parent.querySelectorAll('button')].find(b=>b.textContent?.trim()===text)!;
+        try{
+            await act(async()=>app.render(render(avoid)));
+            const doCard=container.querySelector('[data-habit-id="do"]')!;
+            await act(async()=>doCard.querySelector<HTMLButtonElement>('[aria-label="more actions"]')!.click());
+            await act(async()=>button('display').click());
+            expect(button('streak',document.querySelector('[role="dialog"]')!)).toBeUndefined();
+            await act(async()=>button('cancel').click());
+            await act(async()=>container.querySelector<HTMLButtonElement>('[data-habit-id="avoid"] [aria-label="more actions"]')!.click());
+            await act(async()=>button('display').click());
+            await act(async()=>button('streak').click());
+            await act(async()=>button('save').click());
+            expect(readHabitDisplays('test').avoid.view).toBe('Streak');
+            const widget=()=>container.querySelector<HTMLButtonElement>('[data-avoid-streak-widget]')!;
+            expect(widget().querySelector('[data-streak-count]')?.textContent).toBe('1');
+            expect(container.querySelector('[data-home-id="habit:avoid"]')?.getAttribute('data-home-size')).toBe('square');
+            expect(container.querySelector('[data-home-id="habit:do"]')?.classList.contains('col-span-2')).toBe(true);
+            await act(async()=>widget().click());
+            expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+            await act(async()=>button('mark slip').click());
+            expect(toggle).toHaveBeenCalledWith('avoid',date);
+            await act(async()=>app.render(render({...avoid,completedOn:[date]})));
+            expect(widget().querySelector('[data-streak-count]')?.textContent).toBe('0');
+            await act(async()=>widget().click());
+            await act(async()=>button('unmark slip').click());
+            expect(toggle).toHaveBeenCalledTimes(2);
+            await act(async()=>widget().click());
+            await act(async()=>document.querySelector<HTMLButtonElement>('[role="dialog"] [aria-label="more actions"]')!.click());
+            await act(async()=>button('display',document.querySelector('[role="dialog"]')!).click());
+            await act(async()=>button('today').click());
+            await act(async()=>button('save').click());
+            expect(container.querySelector('[data-avoid-streak-widget]')).toBeNull();
+            expect(readHabitDisplays('test').avoid.view).toBe('Today');
+        }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
+    });
+});

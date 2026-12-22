@@ -83,3 +83,30 @@ it('sorts completed cards after pending cards without rewriting saved order and 
     await act(async()=>root.render(view([])));
     expect(order()).toEqual(['habit:a','list:b','list:d','habit:c']);
 });
+
+it('previews a horizontal swap between square touch widgets and leaves full cards in their row',async()=>{
+    vi.useFakeTimers();
+    const sample=[{id:'habit:a',size:'square' as const,node:<button data-home-drag-surface="true">a</button>},{id:'habit:c',size:'square' as const,node:<button data-home-drag-surface="true">c</button>},{id:'list:b',node:<div>b</div>}];
+    await act(async()=>root.render(<MixedHomeList items={sample} allIds={sample.map(i=>i.id)} userId="test"/>));
+    const list=host.querySelector<HTMLElement>('[data-home-grid]')!;
+    Object.defineProperty(list,'clientWidth',{value:312});
+    const rects=[{id:'habit:a',x:0,y:0,w:150,h:150},{id:'habit:c',x:162,y:0,w:150,h:150},{id:'list:b',x:0,y:162,w:312,h:100}];
+    for(const {id,x,y,w,h} of rects){
+        Object.defineProperties(card(id),{offsetTop:{value:y},offsetLeft:{value:x},offsetWidth:{value:w},offsetHeight:{value:h}});
+        card(id).getBoundingClientRect=()=>({left:x,top:y,right:x+w,bottom:y+h,width:w,height:h,x,y,toJSON(){}} as DOMRect);
+    }
+    const event=(type:string,x:number,y:number)=>{
+        const e=new Event(type,{bubbles:true,cancelable:true});
+        Object.defineProperty(e,'touches',{value:type==='touchend'?[]:[{clientX:x,clientY:y}]});return e;
+    };
+    const trigger=card('habit:a').querySelector('button')!;
+    await act(async()=>trigger.dispatchEvent(event('touchstart',70,70)));
+    await act(async()=>vi.advanceTimersByTime(450));
+    expect(card('habit:a').dataset.touchLifted).toBe('true');
+    await act(async()=>trigger.dispatchEvent(event('touchmove',220,70)));
+    expect(card('habit:c').style.transform).toContain('-162px, 0px');
+    expect(card('list:b').style.transform).toBe('');
+    expect(readHomeOrder('test')).toEqual([]);
+    await act(async()=>trigger.dispatchEvent(event('touchend',220,70)));
+    expect(order()).toEqual(['habit:c','habit:a','list:b']);
+});

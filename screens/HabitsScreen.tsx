@@ -8,6 +8,7 @@ import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 're
 import { createPortal } from 'react-dom';
 import type { View, Habit, HabitView } from '../types';
 import HabitItem from '../components/HabitItem';
+import AvoidStreakWidget from '../components/AvoidStreakWidget';
 import HabitDisplayDialog, { HabitDisplayMenuItem } from '../components/HabitDisplayMenu';
 import { DEFAULT_HABIT_DISPLAY, readHabitDisplays, saveHabitDisplays, type HabitDisplay, type HomeItem } from '../utils/unifiedHome';
 import QuantityGoalModal from '../components/QuantityGoalModal';
@@ -2002,7 +2003,18 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     };
 
     const renderedHabits = localSortedHabits.map(habit => {
-                            const display = embedded ? getDisplay(habit.id) : { view: habitView, weeks: weeklyWeeksCount };
+                            const savedDisplay = embedded ? getDisplay(habit.id) : { view: habitView, weeks: weeklyWeeksCount };
+                            const display = savedDisplay.view === 'Streak' && habit.type !== 'avoid' ? DEFAULT_HABIT_DISPLAY : savedDisplay;
+                            if (display.view === 'Streak') {
+                                if (currentDate < habit.startDate) return null;
+                                return { id: "habit:" + habit.id, size: 'square' as const, completed: completedHabitIds.has(habit.id),
+                                    node: <div data-habit-id={habit.id}><AvoidStreakWidget habit={habit} date={currentDate}
+                                        onToggle={onToggleHabit ? () => onToggleHabit(habit.id, currentDate) : undefined}
+                                        onProgress={onUpdateGoalProgress ? value => onUpdateGoalProgress(habit.id, currentDate, value) : undefined}
+                                        onEdit={onEditHabit ? () => handleEditHabit(habit) : undefined}
+                                        onDisplay={() => openDisplay(habit.id)}
+                                        onDelete={onDeleteHabit ? () => onDeleteHabit(habit.id) : undefined}/></div> };
+                            }
                             if (display.view === 'Today') {
                                 if (currentDate < habit.startDate) return null;
                                 return { id: "habit:" + habit.id, completed: completedHabitIds.has(habit.id), node: renderDailyHabit(habit) };
@@ -2187,7 +2199,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 )}
             </div>
 
-            {displayDialogId && <HabitDisplayDialog key={displayDialogId} display={getDisplay(displayDialogId)}
+            {displayDialogId && <HabitDisplayDialog key={displayDialogId} display={getDisplay(displayDialogId)} allowStreak={habits.find(h => h.id === displayDialogId)?.type === 'avoid'}
                 onClose={() => setDisplayDialogId(null)} onSave={display => { changeDisplay(displayDialogId, display); setDisplayDialogId(null); }}/>}
             {/* Floating Add Habit Button */}
             {!embedded && <button
