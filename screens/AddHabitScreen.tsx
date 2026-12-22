@@ -31,7 +31,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
   const [selectedHealthMetric, setHealthMetric] = useState<HealthHabitMetric | ''>('');
   const allowedMetrics = healthMetricsForHabit(habitType, approach, goalType);
   const healthMetric = selectedHealthMetric && allowedMetrics.includes(selectedHealthMetric) ? selectedHealthMetric : '';
-  const quantityMax = healthMetric === 'water' || healthMetric === 'distance' ? 10000 : healthMetric === 'steps' ? 100000 : 999999;
+  const quantityMax = 999999;
   const [volumeMl, setVolumeMl] = useState('250');
   const [saveError, setSaveError] = useState('');
   const automatic = healthMetric === 'steps' || healthMetric === 'distance';

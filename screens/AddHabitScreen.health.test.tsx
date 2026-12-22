@@ -2,7 +2,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AddHabitScreen from './AddHabitScreen';
-import type { Habit } from '../types';
+import type { Habit, HealthHabitMetric } from '../types';
 
 const mocks = vi.hoisted(() => ({ addHabit: vi.fn(), updateHabit: vi.fn(), getStatus: vi.fn() }));
 vi.mock('../context/AppContext', () => ({ useStore: () => ({ addHabit: mocks.addHabit, updateHabit: mocks.updateHabit, habits: [] }) }));
@@ -20,7 +20,7 @@ describe('habit editor health integration', () => {
   beforeEach(() => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     mocks.updateHabit.mockReset().mockResolvedValue(undefined);
-    mocks.getStatus.mockClear();
+    mocks.getStatus.mockReset().mockResolvedValue({ availability: 'unavailable' });
     host = document.createElement('div'); document.body.append(host); root = createRoot(host);
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); });
@@ -38,6 +38,17 @@ describe('habit editor health integration', () => {
     expect(toggle()).toBeNull();
     await click('do');
     expect(toggle()).not.toBeNull();
+  });
+  it.each([undefined, 'steps', 'distance', 'water'] as (HealthHabitMetric | undefined)[])('accepts and saves 999999 for %s quantity', async (metric) => {
+    const habit: Partial<Habit> = { ...base, goalTarget: 999998,
+      healthConnect: metric ? { metric, sinceDate: '2026-12-21', ...(metric === 'water' ? { volumeMl: 250 } : {}) } : undefined };
+    await act(async () => root.render(<AddHabitScreen onDone={() => {}} habitToEdit={habit}/>));
+    const increase = host.querySelector<HTMLButtonElement>('[aria-label="increase quantity"]')!;
+    await act(async () => increase.click());
+    expect(host.querySelector<HTMLInputElement>('[aria-label="quantity target"]')?.value).toBe('999999');
+    expect(increase.disabled).toBe(true);
+    await click('save');
+    expect(mocks.updateHabit).toHaveBeenCalledWith(expect.objectContaining({ goalTarget: 999999, goalType: 'quantity' }));
   });
   it('clears an incompatible saved link without asking for permissions', async () => {
     await act(async () => root.render(<AddHabitScreen onDone={() => {}} habitToEdit={base}/>));

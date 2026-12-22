@@ -36,12 +36,12 @@ describe('quantity target input', () => {
     expect(input().style.width).toContain('2ch');
   });
   it('supports six-digit step goals and prevents values outside the bounds', async () => {
-    await act(async () => root.render(<Harness initial={99999} max={100000}/>));
+    await act(async () => root.render(<Harness initial={999998} max={999999}/>));
     await act(async () => button('increase').click());
-    expect(input().value).toBe('100000');
+    expect(input().value).toBe('999999');
     expect(button('increase').disabled).toBe(true);
-    await type('100001');
-    expect(input().value).toBe('100000');
+    await type('1000000');
+    expect(input().value).toBe('999999');
     await type('1');
     expect(button('decrease').disabled).toBe(true);
   });
