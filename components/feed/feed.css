@@ -184,8 +184,8 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 .fd-tile .fd-drop { width: 104px; height: 104px; font-size: 1.625rem; line-height: 1.75rem; }
 .fd-streak { position: relative; isolation: isolate; width: 108px; height: 108px; display: grid; place-content: center; color: var(--tone-on-accent); font-size: 2.5rem; line-height: 2.5rem; text-align: center; }
 .fd-streak > i { position: absolute; inset: 0; z-index: -1; background: var(--tone-accent); animation: fd-roll 40s linear infinite; }
-.fd-streak.is-slip { color: var(--color-on-error); }
-.fd-streak.is-slip > i { background: var(--color-error); }
+.fd-streak.is-slip { color: var(--tone-on); }
+.fd-streak.is-slip > i { background: var(--tone-track); }
 /* A square card without a neighbour takes the whole row. */
 [data-home-solo] .fd-tile { aspect-ratio: auto; flex-direction: row; gap: 12px; padding: 12px 16px; }
 [data-home-solo] .fd-tile :is(.fd-cover, .fd-tile-name), [data-home-solo] .fd-tile > h3 { flex: 1; min-width: 0; text-align: left; font-size: 1.125rem; line-height: 1.5rem; }
@@ -201,8 +201,9 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 .fd-day > b > i { position: absolute; inset: auto 0 0; background: color-mix(in srgb, var(--tone-accent) 42%, var(--tone-card)); transition: height .3s; }
 .fd-day.is-done { color: var(--tone-on-accent); }
 .fd-day.is-done > b { background: var(--tone-accent); }
-.fd-day.is-slip { color: var(--color-on-error); }
-.fd-day.is-slip > b { background: var(--color-error); }
+/* A slip is a quiet ring: told from a kept day at a glance, without blame. */
+.fd-day.is-slip { color: var(--tone-muted); }
+.fd-day.is-slip > b { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone-muted) 60%, transparent); }
 .fd-day.is-left > b { left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .fd-day.is-right > b { right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .fd-day.is-current:not(.is-done, .is-slip) > b { box-shadow: inset 0 0 0 2px var(--tone-accent); }
@@ -213,7 +214,7 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 .fd-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px 0; justify-items: center; }
 .fd-month > span { width: 32px; height: 32px; font-size: .8125rem; font-weight: 500; color: var(--tone-muted); font-variant-numeric: tabular-nums; }
 .fd-month > .is-done { background: var(--tone-accent); color: var(--tone-on-accent); }
-.fd-month > .is-slip { background: var(--color-error); color: var(--color-on-error); }
+.fd-month > .is-slip { clip-path: none; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone-muted) 60%, transparent); color: var(--tone-muted); }
 .fd-month > .is-now:not(.is-done, .is-slip) { background: var(--tone-track); color: var(--tone-on); }
 .fd-month > .is-rest { opacity: .4; }
 .fd-month-nav { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 2px; font-size: .875rem; font-weight: 500; }
