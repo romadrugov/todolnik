@@ -1,6 +1,6 @@
 import { useHomePreferences } from '../context/HomePreferencesContext';
 import { Check } from 'lucide-react';
-import { isHabitScheduled, scheduledDates } from '../utils/habitSchedule';
+import { isHabitScheduled, scheduledDates, weeklyHabitDates } from '../utils/habitSchedule';
 import { getHabitDailyFraction, getHabitStreak, isHabitCompletedForDate } from '../utils/dailyHabitProgress';
 import InitialDataState from '../components/InitialDataState';
 import { useStore } from '../context/AppContext';
@@ -866,7 +866,9 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     );
 
     const renderWeeklyHabit = (habit: Habit, weeklyWeeksCount: number) => {
-                            const allWeeks = getMultipleWeeks(weeklyWeeksCount, embedded ? currentDate : undefined);
+                            const weekAnchor = embedded ? currentDate : today;
+                            const allWeeks = getMultipleWeeks(weeklyWeeksCount, weekAnchor);
+                            const visibleWeeks = allWeeks.map(week => weeklyHabitDates(habit,week,weekAnchor));
                             const completedOn = habit.completedOn || [];
                             
                             // Helper to get completion count for a date
@@ -1092,7 +1094,10 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                     {/* Weekly circles - only show if expanded */}
                                     {isExpanded && (
                                         <div className={weeklyWeeksCount > 1 ? 'space-y-4' : ''}>
+                                        {visibleWeeks.every(week => week.length === 0) && <p className="text-body-medium text-center opacity-70">no scheduled days</p>}
                                         {allWeeks.map((weekDays, weekIndex) => {
+                                            const visibleDays = visibleWeeks[weekIndex];
+                                            if (visibleDays.length === 0) return null;
                                             // Format week date range
                                             const getWeekLabel = () => {
                                                 if (weeklyWeeksCount === 1) return null;
@@ -1117,7 +1122,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                 {/* Week label for multi-week view */}
                                                 {weeklyWeeksCount > 1 && (
                                                     <>
-                                                        {weekIndex > 0 && (
+                                                        {visibleWeeks.slice(0,weekIndex).some(week => week.length > 0) && (
                                                             <div className="border-t border-outline-light/20 dark:border-outline-dark/20 my-2" />
                                                         )}
                                                         <div className="text-xs font-semibold text-on-surface-variant-light dark:text-on-surface-variant-dark px-1">
@@ -1126,7 +1131,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                     </>
                                                 )}
                                                 <div className="flex items-center justify-between gap-2">
-                                                {weekDays.map((date) => {
+                                                {visibleDays.map((date) => {
                                             const completionCount = getCompletionCount(date);
                                             const isFullyCompleted = isDayFullyCompleted(date);
                                             const challengeDay = getChallengeDay(date);
@@ -1136,10 +1141,9 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                             const isFuture = date > getToday();
                                             const isBeforeStart = !isHabitScheduled(habit,date);
                                             const isDisabled = isFuture || isBeforeStart;
-                                            if (date >= habit.startDate && !isHabitScheduled(habit,date)) return <div key={date} title="rest day" className={`flex flex-col items-center gap-1.5 flex-1 ${isSelected ? "py-2 rounded-xl bg-black/5 dark:bg-white/5":""}`}><span className={`text-[10px] font-medium opacity-50 ${habit.textColor}`}>{dayAbbr}</span><span aria-label={`${dayAbbr} rest day`} className="w-6 h-6 flex items-center justify-center opacity-40">–</span></div>;
                                             
                                             return (
-                                                <div key={date} className={`flex flex-col items-center gap-1.5 flex-1 ${isSelected ? 'py-2 rounded-xl bg-black/5 dark:bg-white/5' : ''}`}>
+                                                <div key={date} data-weekly-date={date} className={`flex flex-col items-center gap-1.5 flex-1 ${isSelected ? 'py-2 rounded-xl bg-black/5 dark:bg-white/5' : ''}`}>
                                                     {/* Day of week label */}
                                                     <span className={`text-[10px] font-medium ${habit.textColor} ${isSelected ? 'opacity-100' : 'opacity-70'}`}>
                                                         {dayAbbr}

@@ -224,3 +224,7 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 ### Android 0.6.12 — habit schedules (staged)
 - Shared weekly/monthly schedule editor, effective-date history, neutral rest days, scheduled progress, streaks and challenge behavior. Retain native OAuth, Health Connect, Capacitor dependencies, package and signing configuration.
 - 203 Android-branch tests passed locally; signed APK not triggered until owner confirms the additive `schedule` JSONB migration and requests the release. VersionCode 6011 prepared. Physical-device and live cross-device tests remain pending.
+
+
+### Android 0.6.13 — weekly habit display (staged)
+- Weekly cards show only selected recurrence days, preserving historical activity and keeping monthly cards editable in weeks without occurrences. No migration or native integration change; versionCode 6011 is still reserved for the next signed release.

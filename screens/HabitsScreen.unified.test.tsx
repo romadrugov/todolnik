@@ -6,7 +6,7 @@ import CreateItemMenu from '../components/CreateItemMenu';
 import MixedHomeList from '../components/MixedHomeList';
 import { getToday, getYesterday } from '../utils/dateUtils';
 import { readHabitDisplays, saveHabitDisplays, setUnifiedHomeEnabled, unifiedHomeEnabled } from '../utils/unifiedHome';
-import type { Habit } from '../types';
+import { DayOfWeek, type Habit } from '../types';
 vi.mock('../context/AppContext', () => ({ useStore: () => ({ user: { id: 'test' }, initialDataStatus: 'ready' }) }));
 const habits: Habit[] = ['daily','weekly','overall'].map((id, position) => ({
   id, title: id + ' habit', type: 'do', startDate: '2025-01-01', completedOn: [],
@@ -44,6 +44,24 @@ describe('unified home', () => {
     expect(readHabitDisplays('test').daily.view).toBe('Weekly');
     expect(card('daily').querySelectorAll('button').length).toBeGreaterThan(7);
     expect(localStorage.getItem('habitsView')).toBe('Overall');
+  });
+  it('shows only the selected weekdays after an existing daily habit is rescheduled', async () => {
+    saveHabitDisplays('test', { weekly: { view: 'Weekly', weeks: 1 } });
+    const sample: Habit = { ...habits[1], completedOn: ['2026-01-05'],
+      schedule: [{from:'2026-01-07',repeat:{type:'weekly',days:[DayOfWeek.M,DayOfWeek.W,DayOfWeek.F,DayOfWeek.Su]}}] };
+    await act(async () => root.render(<HabitsScreen embedded habits={[sample]} currentDate="2026-01-07"/>));
+    const dates = () => [...card('weekly').querySelectorAll<HTMLElement>('[data-weekly-date]')].map(el=>el.dataset.weeklyDate);
+    expect(dates()).toEqual(['2026-01-05','2026-01-07','2026-01-09','2026-01-11']);
+    await act(async () => root.render(<HabitsScreen embedded habits={[sample]} currentDate="2026-01-06"/>));
+    expect(dates()).toEqual(['2026-01-05','2026-01-06','2026-01-07','2026-01-09','2026-01-11']);
+  });
+  it('keeps a monthly habit editable when no scheduled day falls in the displayed week', async () => {
+    saveHabitDisplays('test', { weekly: { view: 'Weekly', weeks: 1 } });
+    const sample: Habit = { ...habits[1], schedule:[{from:'2025-01-01',repeat:{type:'monthly',days:[31]}}] };
+    await act(async () => root.render(<HabitsScreen embedded habits={[sample]} currentDate="2026-01-07"/>));
+    expect(card('weekly').querySelectorAll('[data-weekly-date]')).toHaveLength(0);
+    expect(card('weekly').textContent).toContain('no scheduled days');
+    expect(card('weekly').querySelector('[aria-label="more actions" i]')).not.toBeNull();
   });
   it('interleaves list cards with habits, persists the order and keeps the edit action', async () => {
     const ids = ['habit:daily','habit:weekly','habit:overall','list:work'];
