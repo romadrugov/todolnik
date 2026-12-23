@@ -1,6 +1,7 @@
 import { useHomePreferences } from '../context/HomePreferencesContext';
 import { Check } from 'lucide-react';
-import { isHabitCompletedForDate } from '../utils/dailyHabitProgress';
+import { isHabitScheduled, scheduledDates } from '../utils/habitSchedule';
+import { getHabitDailyFraction, getHabitStreak, isHabitCompletedForDate } from '../utils/dailyHabitProgress';
 import InitialDataState from '../components/InitialDataState';
 import { useStore } from '../context/AppContext';
 import { isAutomaticHealthHabit } from '../utils/healthHabits';
@@ -871,7 +872,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                             // Helper to get completion count for a date
                             const getCompletionCount = (date: string): number => {
                                 // Future days should never be considered completed for any habit type
-                                if (date > getToday()) {
+                                if (date > getToday() || !isHabitScheduled(habit,date)) {
                                     return 0;
                                 }
                                 
@@ -894,161 +895,19 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                             // For Avoid habits: day is successful (completed) if NOT in completedOn (no slip) AND not today
                             // For Do habits: day is completed if IN completedOn
                             // For goal-based habits: check if currentProgress >= goalTarget
-                            const isDayFullyCompleted = (date: string): boolean => {
-                                // Future days should never be considered completed for any habit type
-                                if (date > getToday()) {
-                                    return false;
+                            const isDayFullyCompleted = (date:string) => isHabitCompletedForDate(habit,date,today);
+                            const getChallengeDay = (date:string):number|null => {
+                                if (!habit.challengeMode || !habit.challengeDays || !isHabitScheduled(habit,date)) return null;
+                                let day=0;
+                                for (const d of scheduledDates(habit,date)) {
+                                    day++;
+                                    if (d === date) break;
+                                    if (habit.resetChallengeOnFailure && d < today && getHabitDailyFraction(habit,d,today)!==1) day=0;
                                 }
-                                
-                                if (habit.type === 'avoid') {
-                                    // For Avoid habits: successful if NOT today AND NOT slipped (not in completedOn) AND date >= startDate
-                                    // Today is not yet completed (will be completed tomorrow if no slip)
-                                    // Days before startDate should not be considered completed
-                                    if (date < habit.startDate) {
-                                        return false;
-                                    }
-                                    return date !== getToday() && !completedOn.includes(date);
-                                }
-                                if (habit.approach === 'goal' && habit.goalTarget) {
-                                    // For goal-based habits: check if goal is met
-                                    // For Do habits: progress >= goalTarget
-                                    // For Avoid habits: progress <= goalTarget (reached or under limit)
-                                    // Future days should not be considered completed
-                                    const progress = habit.currentProgress?.[date] || 0;
-                                    return habit.type === 'do'
-                                      ? progress >= habit.goalTarget
-                                      : progress <= habit.goalTarget;
-                                }
-                                if (habit.type === 'do' && habit.dailyCount && habit.dailyCount > 1) {
-                                    return getCompletionCount(date) >= habit.dailyCount;
-                                } else {
-                                    return completedOn.includes(date);
-                                }
+                                return day>0 && day<=habit.challengeDays ? day : null;
                             };
-                            
-                            // Calculate challenge day number for a date
-                            const getChallengeDay = (date: string): number | null => {
-                                if (!habit.challengeMode || !habit.challengeDays || !habit.startDate) {
-                                    return null;
-                                }
-                                
-                                const startDate = new Date(`${habit.startDate}T12:00:00.000Z`);
-                                const currentDate = new Date(`${date}T12:00:00.000Z`);
-                                const today = getToday();
-                                
-                                // If resetChallengeOnFailure is enabled, find the last failure and start counting from there
-                                if (habit.resetChallengeOnFailure) {
-                                    let effectiveStartDate = startDate;
-                                    
-                                    // Go through all days from startDate to the day before current date
-                                    // to find the last failure
-                                    const checkDate = new Date(startDate);
-                                    while (checkDate < currentDate) {
-                                        const checkDateStr = toLocalISOString(checkDate);
-                                        
-                                        // Check if this day was a failure
-                                        let wasFailure = false;
-                                        if (habit.type === 'avoid') {
-                                            // For avoid habits: failure = slip (in completedOn)
-                                            wasFailure = completedOn.includes(checkDateStr);
-                                        } else if (habit.type === 'do') {
-                                            // For do habits: failure = not completed (only check past days)
-                                            if (checkDateStr < today) {
-                                                wasFailure = !isDayFullyCompleted(checkDateStr);
-                                            }
-                                        }
-                                        
-                                        // If there was a failure, reset the effective start date to the next day
-                                        if (wasFailure) {
-                                            effectiveStartDate = new Date(checkDate);
-                                            effectiveStartDate.setDate(effectiveStartDate.getDate() + 1);
-                                        }
-                                        
-                                        checkDate.setDate(checkDate.getDate() + 1);
-                                    }
-                                    
-                                    // Calculate difference from effective start date
-                                    const diffTime = currentDate.getTime() - effectiveStartDate.getTime();
-                                    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-                                    
-                                    // If we're still before the effective start, return null
-                                    if (diffDays < 0) {
-                                        return null;
-                                    }
-                                    
-                                    // Day must be within challenge period (1 to challengeDays)
-                                    if (diffDays >= habit.challengeDays) {
-                                        return null;
-                                    }
-                                    
-                                    return diffDays + 1; // +1 because day 0 is day 1
-                                } else {
-                                    // Original logic: simple count from startDate
-                                    const diffTime = currentDate.getTime() - startDate.getTime();
-                                    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-                                    
-                                    // Day must be within challenge period (1 to challengeDays)
-                                    if (diffDays < 0 || diffDays >= habit.challengeDays) {
-                                        return null;
-                                    }
-                                    
-                                    return diffDays + 1; // Day 1 is the first day
-                                }
-                            };
-                            
-                            // Calculate streak
-                            let streak = 0;
-                            // Always calculate streak dynamically for accurate results
-                            {
-                                // Calculate streak dynamically
-                                const fullyCompletedDates = habit.type === 'do' && habit.dailyCount && habit.dailyCount > 1
-                                    ? (() => {
-                                        const dateCounts = new Map<string, number>();
-                                        completedOn.forEach(date => {
-                                            dateCounts.set(date, (dateCounts.get(date) || 0) + 1);
-                                        });
-                                        return Array.from(dateCounts.entries())
-                                            .filter(([_, count]) => count >= habit.dailyCount!)
-                                            .map(([date, _]) => date);
-                                    })()
-                                    : Array.from(new Set(completedOn));
-                                
-                                const completedDatesSet = new Set(fullyCompletedDates);
-                                const todayDate = new Date(today + 'T12:00:00.000Z');
-                                let currentDate = new Date(todayDate);
-                                
-                                if (habit.type === 'avoid') {
-                                    // For Avoid habits, count backwards from yesterday (today hasn't passed yet)
-                                    currentDate.setUTCDate(currentDate.getUTCDate() - 1);
-                                    // Parse startDate in local time to avoid timezone issues
-                                    const [startYear, startMonth, startDay] = habit.startDate.split('-').map(Number);
-                                    const startDateObj = new Date(startYear, startMonth - 1, startDay);
-                                    startDateObj.setHours(0, 0, 0, 0);
-                                    const currentDateOnly = new Date(currentDate);
-                                    currentDateOnly.setHours(0, 0, 0, 0);
-                                    
-                                    while (currentDateOnly >= startDateObj) {
-                                        const dateStr = toLocalISOString(currentDate);
-                                        if (!completedOn.includes(dateStr)) {
-                                            streak++;
-                                            currentDate.setUTCDate(currentDate.getUTCDate() - 1);
-                                            currentDateOnly.setUTCDate(currentDateOnly.getUTCDate() - 1);
-                                        } else {
-                                            break;
-                                        }
-                                    }
-                                } else {
-                                    // For Do habits, check if today is completed
-                                    if (!completedDatesSet.has(today)) {
-                                        currentDate.setUTCDate(currentDate.getUTCDate() - 1);
-                                    }
-                                    while (completedDatesSet.has(toLocalISOString(currentDate))) {
-                                        streak++;
-                                        currentDate.setUTCDate(currentDate.getUTCDate() - 1);
-                                    }
-                                }
-                            }
-                            
+                            const streak = getHabitStreak(habit,today);
+
                             const isExpanded = isHabitExpanded(habit.id);
                             const isMenuOpen = menuOpenForHabit === habit.id;
                             const menuPosition = menuPositions[habit.id];
@@ -1275,8 +1134,9 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                             const isToday = date === getToday();
                                             const isSelected = embedded ? date === currentDate : isToday;
                                             const isFuture = date > getToday();
-                                            const isBeforeStart = date < habit.startDate;
+                                            const isBeforeStart = !isHabitScheduled(habit,date);
                                             const isDisabled = isFuture || isBeforeStart;
+                                            if (date >= habit.startDate && !isHabitScheduled(habit,date)) return <div key={date} title="rest day" className={`flex flex-col items-center gap-1.5 flex-1 ${isSelected ? "py-2 rounded-xl bg-black/5 dark:bg-white/5":""}`}><span className={`text-[10px] font-medium opacity-50 ${habit.textColor}`}>{dayAbbr}</span><span aria-label={`${dayAbbr} rest day`} className="w-6 h-6 flex items-center justify-center opacity-40">–</span></div>;
                                             
                                             return (
                                                 <div key={date} className={`flex flex-col items-center gap-1.5 flex-1 ${isSelected ? 'py-2 rounded-xl bg-black/5 dark:bg-white/5' : ''}`}>
@@ -1654,9 +1514,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     };
 
     const renderOverallHabit = (habit: Habit) => {
-                            const completedOn = habit.completedOn || [];
                             const today = getToday();
-                            const todayDate = new Date(`${today}T12:00:00.000Z`);
                             const anchorDate = embedded ? (currentDate > today ? today : currentDate) : today;
                             const anchor = new Date(`${anchorDate}T12:00:00`);
                             const currentDayOfWeek = anchor.getDay(); // 0 = Sunday, 6 = Saturday
@@ -1685,86 +1543,10 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                             }
                             
                             // Helper to check if day is completed
-                            const isDayCompleted = (date: string): boolean => {
-                                if (habit.type === 'avoid') {
-                                    // For Avoid habits: completed if NOT in completedOn (no slip) AND date >= startDate
-                                    // Days before startDate should not be considered completed
-                                    if (date < habit.startDate) {
-                                        return false;
-                                    }
-                                    // For avoid habits: successful day = no slip (not in completedOn)
-                                    // But today is only successful if it has passed (not applicable for heatmap display)
-                                    // We'll handle today's display separately in the render logic
-                                    return !completedOn.includes(date) && date !== today;
-                                }
-                                if (habit.type === 'do' && habit.dailyCount && habit.dailyCount > 1) {
-                                    // For multi-completion habits: check if dailyCount is reached
-                                    const count = completedOn.filter(d => d === date).length;
-                                    return count >= habit.dailyCount;
-                                } else {
-                                    // For single-completion habits: check if date is in completedOn
-                                    return completedOn.includes(date);
-                                }
-                            };
-                            
-                            // Helper to check if day has a slip (for Avoid habits)
-                            const isSlipped = (date: string): boolean => {
-                                return habit.type === 'avoid' && completedOn.includes(date);
-                            };
-                            
-                            // Calculate streak
-                            let streak = 0;
-                            // Always calculate streak dynamically for accurate results
-                            {
-                                // Calculate streak dynamically
-                                const fullyCompletedDates = habit.type === 'do' && habit.dailyCount && habit.dailyCount > 1
-                                    ? (() => {
-                                        const dateCounts = new Map<string, number>();
-                                        completedOn.forEach(date => {
-                                            dateCounts.set(date, (dateCounts.get(date) || 0) + 1);
-                                        });
-                                        return Array.from(dateCounts.entries())
-                                            .filter(([_, count]) => count >= habit.dailyCount!)
-                                            .map(([date, _]) => date);
-                                    })()
-                                    : Array.from(new Set(completedOn));
-                                
-                                const completedDatesSet = new Set(fullyCompletedDates);
-                                const todayDate = new Date(today + 'T12:00:00.000Z');
-                                let currentDate = new Date(todayDate);
-                                
-                                if (habit.type === 'avoid') {
-                                    // For Avoid habits, count backwards from yesterday (today hasn't passed yet)
-                                    currentDate.setUTCDate(currentDate.getUTCDate() - 1);
-                                    // Parse startDate in local time to avoid timezone issues
-                                    const [startYear, startMonth, startDay] = habit.startDate.split('-').map(Number);
-                                    const startDateObj = new Date(startYear, startMonth - 1, startDay);
-                                    startDateObj.setHours(0, 0, 0, 0);
-                                    const currentDateOnly = new Date(currentDate);
-                                    currentDateOnly.setHours(0, 0, 0, 0);
-                                    
-                                    while (currentDateOnly >= startDateObj) {
-                                        const dateStr = toLocalISOString(currentDate);
-                                        if (!completedOn.includes(dateStr)) {
-                                            streak++;
-                                            currentDate.setUTCDate(currentDate.getUTCDate() - 1);
-                                            currentDateOnly.setUTCDate(currentDateOnly.getUTCDate() - 1);
-                                        } else {
-                                            break;
-                                        }
-                                    }
-                                } else {
-                                    // For Do habits, check if today is completed
-                                    if (!completedDatesSet.has(today)) {
-                                        currentDate.setUTCDate(currentDate.getUTCDate() - 1);
-                                    }
-                                    while (completedDatesSet.has(toLocalISOString(currentDate))) {
-                                        streak++;
-                                        currentDate.setUTCDate(currentDate.getUTCDate() - 1);
-                                    }
-                                }
-                            }
-                            
+                            const isDayCompleted = (date:string) => isHabitCompletedForDate(habit,date,today);
+                            const isSlipped = (date:string) => habit.type==='avoid' && isHabitScheduled(habit,date) && date<=today && getHabitDailyFraction(habit,date,today)===0;
+                            const streak = getHabitStreak(habit,today);
+
                             const isExpanded = isHabitExpanded(habit.id);
                             const isMenuOpen = menuOpenForHabit === habit.id;
                             const menuPosition = menuPositions[habit.id];
@@ -1959,7 +1741,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                 const date = week[dayIndex];
                                                                 const isCompleted = isDayCompleted(date);
                                                                 const hasSlip = isSlipped(date);
-                                                                const isMissed = habit.type === 'do' && date < today && date >= habit.startDate && !isCompleted;
+                                                                const isMissed = habit.type === 'do' && date < today && isHabitScheduled(habit,date) && !isCompleted;
                                                                 const isCurrentWeek = weekIndex === weeks.length - 1;
                                                                 
                                                                 // For current week, only show circles up to today
@@ -1990,7 +1772,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                                 ? 'bg-primary-light dark:bg-primary-dark border border-primary-light dark:border-primary-dark'
                                                                                 : 'bg-outline-light/30 dark:bg-white/30 border border-outline-light/30 dark:border-white/30'
                                                                         }`}
-                                                                        title={`${date} - ${hasSlip ? 'Slip' : isMissed ? 'Missed' : isCompleted ? 'Completed' : 'Not completed'}`}
+                                                                        title={`${date} - ${hasSlip ? 'Slip' : isMissed ? 'Missed' : isCompleted ? 'Completed' : !isHabitScheduled(habit,date) ? 'Rest day' : 'Not completed'}`}
                                                                     />
                                                                 );
                                                             })}

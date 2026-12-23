@@ -50,6 +50,19 @@ describe('habit editor health integration', () => {
     await click('save');
     expect(mocks.updateHabit).toHaveBeenCalledWith(expect.objectContaining({ goalTarget: 999999, goalType: 'quantity' }));
   });
+  it('edits the default daily schedule to Monday, Wednesday and Friday', async () => {
+    await act(async () => root.render(<AddHabitScreen onDone={() => {}} habitToEdit={base}/>));
+    const repeat = host.querySelector<HTMLButtonElement>('[aria-label="repeat"]')!;
+    expect(repeat.textContent).toContain('every day');
+    await act(async () => repeat.click());
+    for (const day of ['tue','thu','sat','sun']) {
+      const dayButton = host.querySelector<HTMLButtonElement>(`[aria-label="${day}"]`)!;
+      expect(dayButton.getAttribute('aria-pressed')).toBe('true');
+      await act(async () => dayButton.click());
+    }
+    await click('save');
+    expect(mocks.updateHabit).toHaveBeenCalledWith(expect.objectContaining({schedule:[expect.objectContaining({repeat:{type:'weekly',days:['M','W','F']}})]}));
+  });
   it('clears an incompatible saved link without asking for permissions', async () => {
     await act(async () => root.render(<AddHabitScreen onDone={() => {}} habitToEdit={base}/>));
     await click('time');

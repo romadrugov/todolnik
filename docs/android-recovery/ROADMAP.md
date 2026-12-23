@@ -219,3 +219,8 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Owner confirmed applying the additive Supabase migration. Prepare signed production APK, versionName 0.6.8/code 6010. Actual cross-device synchronization remains pending testing on owner devices; no Google Play publication.
 
 - Signed production 0.6.8 build 38.1: [CI #51147984473](https://github.com/romadrugov/todolnik/actions/runs/51147984473) succeeded (regression suite, native release assembly, permanent signing verification, versionCode 6010 and Releases upload). [APK release](https://github.com/romadrugov/todolnik/releases/tag/v0.6.8-build.38.1). Owner device and live cross-device verification remain pending.
+
+
+### Android 0.6.12 — habit schedules (staged)
+- Shared weekly/monthly schedule editor, effective-date history, neutral rest days, scheduled progress, streaks and challenge behavior. Retain native OAuth, Health Connect, Capacitor dependencies, package and signing configuration.
+- 203 Android-branch tests passed locally; signed APK not triggered until owner confirms the additive `schedule` JSONB migration and requests the release. VersionCode 6011 prepared. Physical-device and live cross-device tests remain pending.
