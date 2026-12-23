@@ -14,7 +14,7 @@ import RepeatChallengeModal from '../RepeatChallengeModal';
 import TimeGoalModal from '../TimeGoalModal';
 import HabitSheet from './HabitSheet';
 import { ChallengePath, HabitDrop, HabitMonth, HabitWeeks } from './HabitParts';
-import { HabitWalk } from './HabitWalk';
+import { ChallengeBadge, HabitWalk } from './HabitWalk';
 import { daysWord, formatAmount, habitDay, habitNote, habitStreak } from './habitDay';
 import { showParty, showSnack } from './snackbar';
 import { Chevron, Fold, Wave } from './ui';
@@ -141,9 +141,11 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
     } else {
         const isToday = view === 'Today';
         const isWalk = isToday && day.isAutomatic && day.isGoal;
-        const details = isToday ? note(status, goal) : view === 'Challenge' ? note(goal || status) : note(goal, inARow);
+        // The walk shows its own numbers and has the challenge in the corner.
+        const isUnderway = day.isScheduled && !day.isDone && habit.currentProgress?.[date] != null;
+        const details = isWalk ? note(isUnderway ? '' : status) : isToday ? note(status, goal) : view === 'Challenge' ? note(goal || status) : note(goal, inARow);
         // Something is always left to mark the day with, collapsed or not.
-        const action = isWalk ? null : !isExpanded ? drop('is-mini') : isToday ? drop() : view === 'Weekly' ? null : pill;
+        const action = isWalk ? goal && <ChallengeBadge completed={challenge!.completed} total={challenge!.total} /> : !isExpanded ? drop('is-mini') : isToday ? drop() : view === 'Weekly' ? null : pill;
         const wave = isToday && !isWalk && habit.type === 'do' && (challenge && !day.isCounted ? !challenge.isCompleted && challenge.completed / challenge.total : day.isCounted && day.fraction);
         card = <div className="fd-habit">
             <div className="fd-line">

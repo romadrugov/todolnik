@@ -148,6 +148,19 @@ describe('unified home', () => {
     await act(async () => root.render(screen(getTomorrow())));
     expect(isLocked('daily')).toBe(true);
   });
+  it('puts the days of a challenge into the corner of the walk and leaves out the steps to go', async () => {
+    const day = getToday();
+    const walk: Habit = {...habits[0], startDate:getYesterday(), approach:'goal', goalType:'quantity', goalTarget:10000, goalUnit:'steps',
+      completedOn:[getYesterday()], currentProgress:{[getYesterday()]:12000,[day]:6342}, challengeMode:true, challengeDays:30, healthConnect:{metric:'steps',sinceDate:getYesterday()}};
+    await act(async () => root.render(<HabitsScreen embedded habits={[walk]} currentDate={day}/>));
+    expect(card('daily').querySelector('.fd-challenge')?.textContent).toBe('1 of 30 days');
+    expect(card('daily').textContent).toContain('6,342 of 10,000 steps');
+    expect(card('daily').textContent).not.toContain('to go');
+    await act(async () => root.render(<HabitsScreen embedded habits={[{...walk, currentProgress:{[day]:0}}]} currentDate={day}/>));
+    expect(card('daily').textContent).not.toContain('to go');
+    await act(async () => root.render(<HabitsScreen embedded habits={[{...walk, currentProgress:{}}]} currentDate={day}/>));
+    expect(card('daily').textContent).toContain('waiting for data');
+  });
   it('draws the way of a challenge and offers to go on after it', async () => {
     const update = vi.fn(async () => {}), day = getToday();
     saveHabitDisplays('test', { daily: { view: 'Challenge', weeks: 1 } });
