@@ -2707,112 +2707,209 @@
           "children": [
             {
               "type": "frame",
-              "id": "desk-controls",
-              "name": "Date, progress, create",
+              "id": "desk-sidebar",
+              "name": "Desktop sidebar",
               "width": 312,
+              "layout": "vertical",
+              "gap": 16,
               "children": [
                 {
                   "type": "frame",
-                  "id": "desk-date",
-                  "name": "Date navigation",
-                  "width": "fill_container",
+                  "id": "desk-controls",
+                  "name": "Date, progress, create",
+                  "width": 312,
                   "children": [
                     {
-                      "type": "text",
-                      "id": "desk-prev",
-                      "content": "‹",
-                      "fontFamily": "Roboto",
-                      "fontSize": 24,
-                      "fontWeight": "400",
-                      "fill": "#1C1B1F"
-                    },
-                    {
                       "type": "frame",
-                      "id": "desk-date-label",
-                      "name": "Selected date",
+                      "id": "desk-date",
+                      "name": "Date navigation",
                       "width": "fill_container",
                       "children": [
                         {
                           "type": "text",
-                          "id": "desk-weekday",
-                          "content": "tuesday",
+                          "id": "desk-prev",
+                          "content": "‹",
                           "fontFamily": "Roboto",
-                          "fontSize": 16,
+                          "fontSize": 24,
+                          "fontWeight": "400",
+                          "fill": "#1C1B1F"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "desk-date-label",
+                          "name": "Selected date",
+                          "width": "fill_container",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "desk-weekday",
+                              "content": "tuesday",
+                              "fontFamily": "Roboto",
+                              "fontSize": 16,
+                              "fontWeight": "500",
+                              "fill": "#1C1B1F"
+                            },
+                            {
+                              "type": "text",
+                              "id": "desk-day",
+                              "content": "december 22, 2026",
+                              "fontFamily": "Roboto",
+                              "fontSize": 14,
+                              "fontWeight": "400",
+                              "fill": "#49454F"
+                            }
+                          ],
+                          "layout": "vertical",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "text",
+                          "id": "desk-next",
+                          "content": "›",
+                          "fontFamily": "Roboto",
+                          "fontSize": 24,
+                          "fontWeight": "400",
+                          "fill": "#1C1B1F"
+                        }
+                      ],
+                      "alignItems": "center",
+                      "gap": 12
+                    },
+                    {
+                      "type": "frame",
+                      "id": "desk-filters",
+                      "name": "Date filters and lists",
+                      "width": "fill_container",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "desk-today",
+                          "content": "today",
+                          "fontFamily": "Roboto",
+                          "fontSize": 14,
                           "fontWeight": "500",
+                          "fill": "#21005D"
+                        },
+                        {
+                          "type": "text",
+                          "id": "desk-tomorrow",
+                          "content": "tomorrow",
+                          "fontFamily": "Roboto",
+                          "fontSize": 14,
+                          "fontWeight": "400",
                           "fill": "#1C1B1F"
                         },
                         {
                           "type": "text",
-                          "id": "desk-day",
-                          "content": "december 22, 2026",
+                          "id": "desk-other",
+                          "content": "other",
                           "fontFamily": "Roboto",
                           "fontSize": 14,
                           "fontWeight": "400",
-                          "fill": "#49454F"
+                          "fill": "#1C1B1F"
                         }
                       ],
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "height": 36
+                    },
+                    {
+                      "type": "frame",
+                      "id": "desk-progress",
+                      "name": "today's progress",
+                      "width": "fill_container",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "desk-progresst",
+                          "content": "today's progress",
+                          "fontFamily": "Roboto",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "fill": "#21005D"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "desk-progress-ring",
+                          "name": "Centered daily progress",
+                          "width": 128,
+                          "height": 128,
+                          "cornerRadius": 64,
+                          "stroke": {
+                            "fill": "#6750A4",
+                            "thickness": 8
+                          },
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "desk-progress-percent",
+                              "content": "42%",
+                              "fontFamily": "Roboto",
+                              "fontSize": 32,
+                              "fontWeight": "700",
+                              "fill": "#21005D"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "desk-progressd",
+                          "content": "2 / 6 tasks · 2 / 5 habits",
+                          "fontFamily": "Roboto",
+                          "fontSize": 14,
+                          "fontWeight": "400",
+                          "fill": "#21005D"
+                        }
+                      ],
+                      "height": 280,
+                      "cornerRadius": 16,
+                      "fill": "#EADDFF",
+                      "padding": 18,
                       "layout": "vertical",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "justifyContent": "space_between"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "desk-create",
+                      "name": "Create",
+                      "width": "fill_container",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "desk-create-t",
+                          "content": "+ create",
+                          "fontFamily": "Roboto",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "fill": "#FFFFFF"
+                        }
+                      ],
+                      "height": 44,
+                      "fill": "#6750A4",
+                      "cornerRadius": 22,
+                      "justifyContent": "center",
                       "alignItems": "center"
-                    },
-                    {
-                      "type": "text",
-                      "id": "desk-next",
-                      "content": "›",
-                      "fontFamily": "Roboto",
-                      "fontSize": 24,
-                      "fontWeight": "400",
-                      "fill": "#1C1B1F"
                     }
                   ],
-                  "alignItems": "center",
-                  "gap": 12
-                },
-                {
-                  "type": "frame",
-                  "id": "desk-filters",
-                  "name": "Date filters and lists",
-                  "width": "fill_container",
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "desk-today",
-                      "content": "today",
-                      "fontFamily": "Roboto",
-                      "fontSize": 14,
-                      "fontWeight": "500",
-                      "fill": "#21005D"
-                    },
-                    {
-                      "type": "text",
-                      "id": "desk-tomorrow",
-                      "content": "tomorrow",
-                      "fontFamily": "Roboto",
-                      "fontSize": 14,
-                      "fontWeight": "400",
-                      "fill": "#1C1B1F"
-                    },
-                    {
-                      "type": "text",
-                      "id": "desk-other",
-                      "content": "other",
-                      "fontFamily": "Roboto",
-                      "fontSize": 14,
-                      "fontWeight": "400",
-                      "fill": "#1C1B1F"
-                    }
-                  ],
-                  "justifyContent": "space_between",
-                  "alignItems": "center",
-                  "height": 36
+                  "height": 460,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 16,
+                  "cornerRadius": 24,
+                  "fill": "#FFFBFE"
                 },
                 {
                   "type": "frame",
                   "id": "desk-lists-button",
                   "name": "Lists",
                   "width": "fill_container",
-                  "height": 44,
-                  "cornerRadius": 22,
-                  "fill": "#F3EDF7",
+                  "height": 48,
+                  "cornerRadius": 16,
+                  "fill": "#FFFBFE",
                   "alignItems": "center",
                   "justifyContent": "center",
                   "children": [
@@ -2835,96 +2932,13 @@
                       "fill": "#49454F"
                     }
                   ],
-                  "gap": 8
-                },
-                {
-                  "type": "frame",
-                  "id": "desk-progress",
-                  "name": "today's progress",
-                  "width": "fill_container",
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "desk-progresst",
-                      "content": "today's progress",
-                      "fontFamily": "Roboto",
-                      "fontSize": 16,
-                      "fontWeight": "500",
-                      "fill": "#21005D"
-                    },
-                    {
-                      "type": "frame",
-                      "id": "desk-progress-ring",
-                      "name": "Centered daily progress",
-                      "width": 128,
-                      "height": 128,
-                      "cornerRadius": 64,
-                      "stroke": {
-                        "fill": "#6750A4",
-                        "thickness": 8
-                      },
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "desk-progress-percent",
-                          "content": "42%",
-                          "fontFamily": "Roboto",
-                          "fontSize": 32,
-                          "fontWeight": "700",
-                          "fill": "#21005D"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "text",
-                      "id": "desk-progressd",
-                      "content": "2 / 6 tasks · 2 / 5 habits",
-                      "fontFamily": "Roboto",
-                      "fontSize": 14,
-                      "fontWeight": "400",
-                      "fill": "#21005D"
-                    }
-                  ],
-                  "height": 280,
-                  "cornerRadius": 16,
-                  "fill": "#EADDFF",
-                  "padding": 18,
-                  "layout": "vertical",
-                  "gap": 12,
-                  "alignItems": "center",
-                  "justifyContent": "space_between"
-                },
-                {
-                  "type": "frame",
-                  "id": "desk-create",
-                  "name": "Create",
-                  "width": "fill_container",
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "desk-create-t",
-                      "content": "+ create",
-                      "fontFamily": "Roboto",
-                      "fontSize": 14,
-                      "fontWeight": "500",
-                      "fill": "#FFFFFF"
-                    }
-                  ],
-                  "height": 44,
-                  "fill": "#6750A4",
-                  "cornerRadius": 22,
-                  "justifyContent": "center",
-                  "alignItems": "center"
+                  "gap": 8,
+                  "padding": [
+                    12,
+                    16
+                  ]
                 }
-              ],
-              "height": 520,
-              "layout": "vertical",
-              "gap": 16,
-              "padding": 16,
-              "cornerRadius": 24,
-              "fill": "#FFFBFE"
+              ]
             },
             {
               "type": "frame",
@@ -2934,9 +2948,11 @@
               "children": [
                 {
                   "type": "frame",
-                  "id": "desk-row1",
-                  "name": "Mixed order row 1",
-                  "width": "fill_container",
+                  "id": "desk-lane-a",
+                  "name": "Left stack",
+                  "width": 440,
+                  "layout": "vertical",
+                  "gap": 16,
                   "children": [
                     {
                       "type": "frame",
@@ -2972,6 +2988,121 @@
                     },
                     {
                       "type": "frame",
+                      "id": "desk-streak-pair",
+                      "name": "Streak pair",
+                      "width": 440,
+                      "gap": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "desk-streak1",
+                          "name": "no smoking",
+                          "width": 212,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "desk-streak1t",
+                              "content": "no smoking",
+                              "fontFamily": "Roboto",
+                              "fontSize": 16,
+                              "fontWeight": "500",
+                              "fill": "#861331"
+                            },
+                            {
+                              "type": "text",
+                              "id": "desk-streak1d",
+                              "content": "530 days",
+                              "fontFamily": "Roboto",
+                              "fontSize": 14,
+                              "fontWeight": "400",
+                              "fill": "#861331"
+                            }
+                          ],
+                          "height": 212,
+                          "cornerRadius": 16,
+                          "fill": "#FCE4E9",
+                          "padding": 16,
+                          "layout": "vertical",
+                          "gap": 12
+                        },
+                        {
+                          "type": "frame",
+                          "id": "desk-streak2",
+                          "name": "no alcohol",
+                          "width": 212,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "desk-streak2t",
+                              "content": "no alcohol",
+                              "fontFamily": "Roboto",
+                              "fontSize": 16,
+                              "fontWeight": "500",
+                              "fill": "#292D71"
+                            },
+                            {
+                              "type": "text",
+                              "id": "desk-streak2d",
+                              "content": "9 days",
+                              "fontFamily": "Roboto",
+                              "fontSize": 14,
+                              "fontWeight": "400",
+                              "fill": "#292D71"
+                            }
+                          ],
+                          "height": 212,
+                          "cornerRadius": 16,
+                          "fill": "#DFE3FF",
+                          "padding": 16,
+                          "layout": "vertical",
+                          "gap": 12
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "desk-shop",
+                      "name": "shopping",
+                      "width": 440,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "desk-shopt",
+                          "content": "shopping",
+                          "fontFamily": "Roboto",
+                          "fontSize": 16,
+                          "fontWeight": "500",
+                          "fill": "#1B3D73"
+                        },
+                        {
+                          "type": "text",
+                          "id": "desk-shopd",
+                          "content": "○ milk\n○ fruit",
+                          "fontFamily": "Roboto",
+                          "fontSize": 14,
+                          "fontWeight": "400",
+                          "fill": "#1B3D73"
+                        }
+                      ],
+                      "height": 124,
+                      "cornerRadius": 16,
+                      "fill": "#D8E6FA",
+                      "padding": 16,
+                      "layout": "vertical",
+                      "gap": 12
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "desk-lane-b",
+                  "name": "Right stack",
+                  "width": 440,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
                       "id": "desk-work",
                       "name": "routine",
                       "width": 440,
@@ -2998,79 +3129,6 @@
                       "height": 154,
                       "cornerRadius": 16,
                       "fill": "#CAFAF1",
-                      "padding": 16,
-                      "layout": "vertical",
-                      "gap": 12
-                    }
-                  ],
-                  "gap": 16
-                },
-                {
-                  "type": "frame",
-                  "id": "desk-row2",
-                  "name": "Mixed order row 2",
-                  "width": "fill_container",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "desk-streak1",
-                      "name": "no smoking",
-                      "width": 212,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "desk-streak1t",
-                          "content": "no smoking",
-                          "fontFamily": "Roboto",
-                          "fontSize": 16,
-                          "fontWeight": "500",
-                          "fill": "#861331"
-                        },
-                        {
-                          "type": "text",
-                          "id": "desk-streak1d",
-                          "content": "530 days",
-                          "fontFamily": "Roboto",
-                          "fontSize": 14,
-                          "fontWeight": "400",
-                          "fill": "#861331"
-                        }
-                      ],
-                      "height": 212,
-                      "cornerRadius": 16,
-                      "fill": "#FCE4E9",
-                      "padding": 16,
-                      "layout": "vertical",
-                      "gap": 12
-                    },
-                    {
-                      "type": "frame",
-                      "id": "desk-streak2",
-                      "name": "no alcohol",
-                      "width": 212,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "desk-streak2t",
-                          "content": "no alcohol",
-                          "fontFamily": "Roboto",
-                          "fontSize": 16,
-                          "fontWeight": "500",
-                          "fill": "#292D71"
-                        },
-                        {
-                          "type": "text",
-                          "id": "desk-streak2d",
-                          "content": "9 days",
-                          "fontFamily": "Roboto",
-                          "fontSize": 14,
-                          "fontWeight": "400",
-                          "fill": "#292D71"
-                        }
-                      ],
-                      "height": 212,
-                      "cornerRadius": 16,
-                      "fill": "#DFE3FF",
                       "padding": 16,
                       "layout": "vertical",
                       "gap": 12
@@ -3103,47 +3161,6 @@
                       "height": 188,
                       "cornerRadius": 16,
                       "fill": "#FFF2C4",
-                      "padding": 16,
-                      "layout": "vertical",
-                      "gap": 12
-                    }
-                  ],
-                  "gap": 16
-                },
-                {
-                  "type": "frame",
-                  "id": "desk-row3",
-                  "name": "Mixed order row 3",
-                  "width": "fill_container",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "desk-shop",
-                      "name": "shopping",
-                      "width": 440,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "desk-shopt",
-                          "content": "shopping",
-                          "fontFamily": "Roboto",
-                          "fontSize": 16,
-                          "fontWeight": "500",
-                          "fill": "#1B3D73"
-                        },
-                        {
-                          "type": "text",
-                          "id": "desk-shopd",
-                          "content": "○ milk\n○ fruit",
-                          "fontFamily": "Roboto",
-                          "fontSize": 14,
-                          "fontWeight": "400",
-                          "fill": "#1B3D73"
-                        }
-                      ],
-                      "height": 124,
-                      "cornerRadius": 16,
-                      "fill": "#D8E6FA",
                       "padding": 16,
                       "layout": "vertical",
                       "gap": 12
@@ -3180,11 +3197,10 @@
                       "layout": "vertical",
                       "gap": 12
                     }
-                  ],
-                  "gap": 16
+                  ]
                 }
               ],
-              "layout": "vertical",
+              "layout": "horizontal",
               "gap": 16
             }
           ],

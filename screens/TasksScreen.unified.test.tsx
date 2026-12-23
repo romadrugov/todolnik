@@ -146,10 +146,12 @@ it('desktop day navigation uses the same selected date and create actions', asyn
 it('keeps date popover and labeled lists action separate from the daily progress',async()=>{
     const navigate=vi.fn();
     await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={vi.fn()} onAddTask={vi.fn()} onAddHabit={vi.fn()} navigateTo={navigate} renderHabits={mix=><HabitsScreen embedded currentDate={today} habits={store.habits} renderMixedItems={mix}/>}/>));
-    const lists=host.querySelector<HTMLButtonElement>('.dashboard-lists-button')!;
+    const lists=host.querySelector<HTMLButtonElement>('.desktop-lists-button')!;
     const dates=host.querySelector('.dashboard-date-options')!;
     expect(lists.textContent?.trim()).toBe('lists');
     expect(dates.contains(lists)).toBe(false);
+    expect(host.querySelector('.dashboard-controls-panel')?.contains(lists)).toBe(false);
+    expect(lists.previousElementSibling?.querySelector('.dashboard-create')).not.toBeNull();
     const other=Array.from(dates.querySelectorAll('button')).find(b=>b.textContent==='other')!;
     await act(async()=>other.click());
     expect(dates.querySelector('.dashboard-calendar-popover')).not.toBeNull();

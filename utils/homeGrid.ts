@@ -18,3 +18,31 @@ export function homeGridPositions(cards: HomeGridCard[], width:number, gap:numbe
     }
     return positions;
 }
+
+/** Stable two-lane desktop masonry. Normal cards occupy a whole lane, consecutive
+ * same-status square cards share a lane. Lane assignment uses the ordered units,
+ * not their height, so expanding a list never moves another card horizontally.
+ * Completed units follow pending units within each lane. */
+export function homeMasonryPositions(cards: HomeGridCard[], width: number, gap: number) {
+    const laneWidth = (width - gap) / 2;
+    const squareWidth = (laneWidth - gap) / 2;
+    const bottoms = [0, 0];
+    const positions = new Map<string, { x: number; y: number; width: number }>();
+    let unit = 0;
+    for (let i = 0; i < cards.length; i++, unit++) {
+        const card = cards[i];
+        const lane = unit % 2;
+        const x = lane * (laneWidth + gap);
+        const y = bottoms[lane];
+        positions.set(card.id, { x, y, width: card.square ? squareWidth : laneWidth });
+        let height = card.height;
+        const next = cards[i + 1];
+        if (card.square && next?.square && !!card.completed === !!next.completed) {
+            positions.set(next.id, { x: x + squareWidth + gap, y, width: squareWidth });
+            height = Math.max(height, next.height);
+            i++;
+        }
+        bottoms[lane] = y + height + gap;
+    }
+    return { positions, height: cards.length ? Math.max(...bottoms) - gap : 0 };
+}

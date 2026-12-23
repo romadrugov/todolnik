@@ -111,11 +111,12 @@
   .desktop-dashboard > .dashboard-controls {
     grid-column: 1; grid-row: 1;
     align-self: start;
-    padding: 16px;
-    background: var(--color-surface);
-    border-radius: 24px;
+    padding: 0;
     position: relative;
     z-index: 10;
+  }
+  .desktop-dashboard .dashboard-controls-panel {
+    padding: 16px; background: var(--color-surface); border-radius: 24px;
   }
   .desktop-day-navigation { display: flex; margin-bottom: 16px; }
   .desktop-dashboard .dashboard-date-filters { flex-direction: column; align-items: stretch; gap: 12px; }
@@ -123,17 +124,20 @@
   .desktop-dashboard .dashboard-date-options > button { flex: 1; padding-inline: 10px; font-weight: 500; white-space: nowrap; }
   /* The popover must cover all subsequent actions, including create's z-30. */
   .desktop-dashboard .dashboard-calendar-popover { z-index: 40; }
-  .desktop-dashboard .dashboard-lists-button {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    width: 100%; min-height: 44px; border-radius: 999px; flex-shrink: 0;
+  .desktop-dashboard .mobile-lists-button { display: none; }
+  .desktop-dashboard .desktop-lists-button {
+    display: grid; grid-template-columns: 24px minmax(0,1fr) 24px;
+    align-items: center; justify-items: center; gap: 12px;
+    width: 100%; min-height: 48px; padding: 12px 16px; margin-top: 16px;
   }
-  .desktop-dashboard .desktop-lists-label { display: inline; }
   .desktop-dashboard .dashboard-progress {
     width: min(100%, max(176px, calc(100dvh - 350px)));
     aspect-ratio: 1;
     margin-inline: auto;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0,1fr) auto minmax(0,1fr);
+    justify-content: stretch;
     grid-template-areas: "title" "ring" "summary";
     justify-items: center;
     align-items: center;
@@ -144,10 +148,10 @@
   }
   .desktop-dashboard .dashboard-progress-copy,
   .desktop-dashboard .dashboard-progress-complete { display: contents; }
-  .desktop-dashboard .dashboard-progress-title { grid-area: title; font-weight: 500; }
-  .desktop-dashboard .dashboard-progress-summary { grid-area: summary; margin: 0; }
+  .desktop-dashboard .dashboard-progress-title { grid-area: title; font-weight: 500; width: 100%; text-align: center; justify-self: center; align-self: start; }
+  .desktop-dashboard .dashboard-progress-summary { grid-area: summary; margin: 0; width: 100%; text-align: center; justify-self: center; align-self: end; }
   .desktop-dashboard .dashboard-progress-ring,
-  .desktop-dashboard .dashboard-progress-check { grid-area: ring; margin: 0; }
+  .desktop-dashboard .dashboard-progress-check { grid-area: ring; margin: 0; justify-self: center; align-self: center; }
   .desktop-dashboard .dashboard-progress-check { width: var(--daily-progress-size); height: var(--daily-progress-size); }
   .desktop-dashboard .dashboard-progress-check > svg { width: 56%; height: 56%; }
   .desktop-dashboard .dashboard-progress-number { font-size: clamp(1.25rem, 3.4dvh, 2rem); line-height: 1; }
@@ -214,4 +218,20 @@
   .desktop-dashboard { overflow-y: auto; grid-template-rows: minmax(min-content, 1fr); scrollbar-width: none; }
   .desktop-dashboard::-webkit-scrollbar { display: none; }
   .desktop-dashboard > .dashboard-feed { overflow-y: visible; }
+}
+
+/* Wide desktop stacks use measured heights instead of shared grid rows.
+   Preserve the actual DOM and saved order, and let each lane end independently. */
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .desktop-dashboard .mixed-home[data-home-masonry="true"] {
+    display: block;
+    height: var(--home-masonry-height);
+  }
+  .desktop-dashboard .mixed-home[data-home-masonry="true"] > [data-home-id] {
+    position: absolute;
+    left: var(--home-card-left);
+    top: var(--home-card-top);
+    width: var(--home-card-width);
+    margin: 0 !important;
+  }
 }

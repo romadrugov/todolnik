@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, List as ListIcon } from 'lucide-react';
 import { getDailyHabitProgress } from '../utils/dailyHabitProgress';
 import MixedHomeList from '../components/MixedHomeList';
 import type { HomeItem } from '../utils/unifiedHome';
@@ -944,6 +944,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         >
             {(unified || lists.length > 0) && (
             <div className="dashboard-controls px-4 pt-0.5 pb-2">
+                <div className="dashboard-controls-panel">
                 {unified && <div className="desktop-day-navigation hidden items-center justify-between gap-2">
                     <button type="button" aria-label="previous day" title="previous day" onClick={() => handleDateSelect(getPreviousDay(currentDate))} className="rounded-full p-2 hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark"><ChevronLeft size={20}/></button>
                     <div className="min-w-0 text-center">
@@ -995,12 +996,11 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             backgroundColor: getInactiveButtonColor(),
                             transition: 'none'
                         }}
-                        className="dashboard-lists-button p-2 rounded-full outline-none text-on-surface-variant-light dark:text-on-surface-variant-dark"
+                        className="dashboard-lists-button mobile-lists-button p-2 rounded-full outline-none text-on-surface-variant-light dark:text-on-surface-variant-dark"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 -960 960 960" fill="currentColor">
                             <path d="M280-600v-80h560v80H280Zm0 160v-80h560v80H280Zm0 160v-80h560v80H280ZM160-600q-17 0-28.5-11.5T120-640q0-17 11.5-28.5T160-680q17 0 28.5 11.5T200-640q0 17-11.5 28.5T160-600Zm0 160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440Zm0 160q-17 0-28.5-11.5T120-320q0-17 11.5-28.5T160-360q17 0 28.5 11.5T200-320q0 17-11.5 28.5T160-280Z"/>
                         </svg>
-                        <span className="desktop-lists-label hidden text-label-large">lists</span>
                     </button>}
                 </div>
                     {(unified ? totalItemsCount > 0 : lists.length > 0) && <div className="dashboard-progress bg-primary-container-light dark:bg-primary-container-dark rounded-2xl p-4 flex items-center justify-between transition-all duration-300 mt-3">
@@ -1034,6 +1034,12 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         )}
                     </div>}
                     {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/>}
+                </div>
+                {unified && <button type="button" aria-label="lists" onClick={() => navigateTo('lists')}
+                    className="dashboard-lists-button desktop-lists-button hidden rounded-2xl bg-surface-light dark:bg-surface-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark">
+                    <ListIcon size={20} aria-hidden="true" />
+                    <span className="text-label-large">lists</span>
+                </button>}
                 </div>
             )}
 

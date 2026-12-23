@@ -1,6 +1,6 @@
 import { useHomePreferences } from '../context/HomePreferencesContext';
-import React, { useEffect, useRef, useState } from 'react';
-import { homeGridPositions } from '../utils/homeGrid';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { homeGridPositions, homeMasonryPositions } from '../utils/homeGrid';
 import { mergeHomeOrder, moveHomeItem, orderVisibleHomeItems, readHomeOrder, saveHomeOrder, type HomeItem } from '../utils/unifiedHome';
 
 type Props = { items: HomeItem[]; allIds: string[]; userId: string; empty?: React.ReactNode; };
@@ -47,6 +47,58 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
     const cards = () => Array.from(host.current?.children ?? []).filter(
         (el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.homeId
     );
+    // Only wide desktop layouts use masonry. ResizeObserver catches opening,
+    // closing, font loading and task edits without remounting any card.
+    const layoutKey = visible.map(id => id + ':' + (itemMap.get(id)?.size ?? 'full') + ':' + completed.has(id)).join('|');
+    useLayoutEffect(() => {
+        const container = host.current;
+        if (!container || typeof window.matchMedia !== 'function') return;
+        const media = window.matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)');
+        const clear = () => {
+            delete container.dataset.homeMasonry;
+            container.style.removeProperty('--home-masonry-height');
+            for (const el of cards()) {
+                el.style.removeProperty('--home-card-left');
+                el.style.removeProperty('--home-card-top');
+                el.style.removeProperty('--home-card-width');
+            }
+        };
+        const layout = () => {
+            const elements = cards();
+            if (!media.matches || !container.closest('.desktop-dashboard') || !elements.length) { clear(); return; }
+            const width = container.clientWidth;
+            if (!width) return;
+            const gap = 16;
+            const lane = (width - gap) / 2;
+            // Fix widths first, then measure their natural heights at that width.
+            for (const el of elements) {
+                el.style.setProperty('--home-card-width', (el.dataset.homeSize === 'square' ? (lane-gap)/2 : lane) + 'px');
+            }
+            container.dataset.homeMasonry = 'true';
+            const result = homeMasonryPositions(elements.map(el => ({
+                id: el.dataset.homeId!, square: el.dataset.homeSize === 'square',
+                height: el.offsetHeight, completed: el.dataset.completed === 'true',
+            })), width, gap);
+            for (const el of elements) {
+                const pos = result.positions.get(el.dataset.homeId!)!;
+                el.style.setProperty('--home-card-left', pos.x + 'px');
+                el.style.setProperty('--home-card-top', pos.y + 'px');
+            }
+            container.style.setProperty('--home-masonry-height', result.height + 'px');
+        };
+        layout();
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(layout) : undefined;
+        observer?.observe(container);
+        for (const el of cards()) observer?.observe(el);
+        media.addEventListener('change', layout);
+        window.addEventListener('resize', layout);
+        return () => {
+            observer?.disconnect();
+            media.removeEventListener('change', layout);
+            window.removeEventListener('resize', layout);
+            clear();
+        };
+    }, [layoutKey]);
     const clearTouchPreview = () => {
         if (host.current) delete host.current.dataset.touchReordering;
         for (const el of cards()) {
@@ -85,7 +137,7 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
         let destination = source;
         const computedGrid = getComputedStyle(container);
         const columns = computedGrid.display === "grid" ? computedGrid.gridTemplateColumns.split(/\s+/).filter(Boolean).length : 0;
-        if (container.dataset.homeGrid === 'true' || columns > 1) {
+        if (container.dataset.homeMasonry === 'true' || container.dataset.homeGrid === 'true' || columns > 1) {
             const fingerX = point.current.x - containerRect.left;
             // Use actual untransformed cells, not moving preview rectangles.
             // Supports horizontal swaps in a shared row and full-width cards.
@@ -103,7 +155,9 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
             const [moving] = order.splice(source,1);
             order.splice(destination,0,moving);
             const gap = parseFloat(getComputedStyle(container).columnGap) || 12;
-            const positions = homeGridPositions(order,container.clientWidth,gap,columns === 4 ? 4 : 2);
+            const positions = container.dataset.homeMasonry === "true"
+                ? homeMasonryPositions(order,container.clientWidth,16).positions
+                : homeGridPositions(order,container.clientWidth,gap,columns === 4 ? 4 : 2);
             for (const el of elements) {
                 if (el === from) {
                     const dx = fingerX - from.offsetLeft - gesture.grabX;
