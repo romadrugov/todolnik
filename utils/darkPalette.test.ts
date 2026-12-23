@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import palette from '../theme/dark-palette.json';
 import tailwindConfig from '../tailwind.config';
-import { listColorOptions } from './listColors';
+import { buildListColorSafelist, listColorOptions } from './listColors';
+import accents from '../theme/accents.json';
+import { ACCENT_ROLES, accentColor, accentStyles, defaultRoleColor } from '../theme/accentStyles';
 
 function luminance(hex: string) {
   const rgb = hex.slice(1).match(/../g)!.map(v => parseInt(v, 16) / 255)
@@ -21,7 +23,10 @@ describe('Material 3 dark theme', () => {
     const tailwindColors = tailwindConfig.theme!.extend!.colors as Record<string,string>;
     for (const [name, value] of Object.entries(colors)) {
       expect(block).toContain(`--color-${name}: ${value};`);
-      expect(tailwindColors[name+'-dark']).toBe(value);
+      if (ACCENT_ROLES.includes(name)) {
+        expect(tailwindColors[name+'-dark']).toBe(accentColor(name,'dark'));
+        expect(defaultRoleColor(name,'dark')).toBe(value);
+      } else expect(tailwindColors[name+'-dark']).toBe(value);
     }
   });
   it('meets 4.5:1 contrast for foreground and background roles', () => {
@@ -50,5 +55,42 @@ describe('Material 3 dark theme', () => {
   it('maintains increasing luminance across dark surface levels', () => {
     const levels = ['surface-container-lowest','surface','surface-container-low','surface-container','surface-container-high','surface-container-highest'] as const;
     for(let i=1;i<levels.length;i++) expect(luminance(colors[levels[i]])).toBeGreaterThan(luminance(colors[levels[i-1]]));
+  });
+});
+
+describe('accent colors', () => {
+  const html = readFileSync('index.html','utf8');
+  const palettes = accents as unknown as Record<string, Record<'light'|'dark', Record<string,string>>>;
+  const names = Object.keys(accents.seeds);
+  const styles = accentStyles();
+  it('keeps the default violet identical to the CSS variables of the page', () => {
+    const light = html.match(/:root\s*\{([\s\S]*?)\n\s*\}/)![1];
+    for (const role of ACCENT_ROLES) {
+      if (light.includes(`--color-${role}:`)) expect(light).toContain(`--color-${role}: ${defaultRoleColor(role,'light')};`);
+    }
+    expect(styles[':root']['--light-primary']).toBe('103 80 164');
+    expect(styles).not.toHaveProperty('html[data-accent="violet"]');
+  });
+  it.each(names)('%s is readable in both themes', name => {
+    for (const mode of ['light','dark'] as const) {
+      const c = palettes[name][mode];
+      for (const role of ['primary','secondary','tertiary']) {
+        expect(contrast(c[role], c[`on-${role}`])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c[`${role}-container`], c[`on-${role}-container`])).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const role of ['surface','surface-container','surface-container-highest']) {
+        expect(contrast(c[role], c['on-surface'])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c[role], c['on-surface-variant'])).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+  it('defines every role for every accent and keeps saved list colors violet-based', () => {
+    for (const name of names) for (const role of ACCENT_ROLES) {
+      expect(palettes[name].light[role]).toMatch(/^#[0-9A-F]{6}$/);
+      expect(palettes[name].dark[role]).toMatch(/^#[0-9A-F]{6}$/);
+    }
+    expect(styles['.list-tone']['--light-primary-container']).toBe('234 221 255');
+    expect(styles['.dark .list-tone']['--color-primary-container']).toBe('#4D3D75');
+    expect(buildListColorSafelist()).toContain('list-tone');
   });
 });

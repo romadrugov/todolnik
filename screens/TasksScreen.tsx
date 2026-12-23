@@ -1,4 +1,6 @@
+import { Check, ChevronLeft, ChevronRight, List as ListIcon } from 'lucide-react';
 import { getDailyHabitProgress } from '../utils/dailyHabitProgress';
+import { getTasksForDate } from '../utils/dayProgress';
 import MixedHomeList from '../components/MixedHomeList';
 import type { HomeItem } from '../utils/unifiedHome';
 import CreateItemMenu from '../components/CreateItemMenu';
@@ -7,9 +9,12 @@ import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 're
 import { useStore } from '../context/AppContext';
 import { type Task, type List, type SubTask, type DateFilter } from '../types';
 import TaskList from '../components/TaskList';
-import CircularProgress from '../components/CircularProgress';
+import DayProgress from '../components/feed/DayProgress';
+import TimeGroup, { TIME_GROUP_IDS, groupByTime } from '../components/feed/TimeGroup';
+import { useLingering } from '../components/feed/motion';
+import { useSettings } from '../context/HomePreferencesContext';
 import Calendar from '../components/Calendar';
-import { getActiveButtonColor, getInactiveButtonColor } from '../utils/themeColors';
+import { getActiveButtonColor } from '../utils/themeColors';
 
 
 import {
@@ -18,8 +23,6 @@ import {
     getDayAfterTomorrow,
     getNextDay,
     getPreviousDay,
-    isTaskForDate,
-    isTaskShownOnRelativeTomorrowView
 } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
@@ -45,13 +48,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     const unified = !!onAddHabit;
     const { lists, tasks, habits, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
-    // CRITICAL DEBUG: Log whenever tasks or lists change
-    useEffect(() => {
-    }, [tasks, lists, user, currentDate]);
+    const [{ group }] = useSettings();
+    const byTime = unified && group === 'time';
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-    const otherButtonRef = useRef<HTMLButtonElement>(null);
     const calendarContainerRef = useRef<HTMLDivElement>(null);
-    const previousIsPastDateRef = useRef<boolean | null>(null);
     const [taskToMove, setTaskToMove] = useState<Task | null>(null);
     const [isMoveDateDialogOpen, setIsMoveDateDialogOpen] = useState(false);
     const [showMoveDateCalendar, setShowMoveDateCalendar] = useState(false);
@@ -252,69 +252,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         return currentDate < today;
     }, [currentDate]);
 
-    // FLIP animation for Other button movement
-    useLayoutEffect(() => {
-        if (previousIsPastDateRef.current === null) {
-            previousIsPastDateRef.current = isPastDate;
-            return;
-        }
-
-        if (previousIsPastDateRef.current === isPastDate) {
-            return;
-        }
-
-        const otherButton = otherButtonRef.current;
-        if (!otherButton) {
-            previousIsPastDateRef.current = isPastDate;
-            return;
-        }
-
-        // Get current position before order change
-        const oldRect = otherButton.getBoundingClientRect();
-        const oldLeft = oldRect.left;
-
-        // Force reflow to get new position after order change
-        void otherButton.offsetHeight;
-
-        requestAnimationFrame(() => {
-            const newRect = otherButton.getBoundingClientRect();
-            const newLeft = newRect.left;
-            const deltaX = oldLeft - newLeft;
-
-            if (Math.abs(deltaX) > 1) {
-                // FLIP: Invert - move back to old position
-                otherButton.style.transition = 'none';
-                otherButton.style.transform = `translateX(${deltaX}px)`;
-
-                // Force reflow
-                void otherButton.offsetHeight;
-
-                // FLIP: Play - animate to new position
-                otherButton.style.transition = 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
-                otherButton.style.transform = 'translateX(0)';
-
-                // Clean up
-                setTimeout(() => {
-                    if (otherButton) {
-                        otherButton.style.transition = '';
-                        otherButton.style.transform = '';
-                    }
-                }, 400);
-            }
-        });
-
-        previousIsPastDateRef.current = isPastDate;
-    }, [isPastDate]);
-
     const { listsWithTasks, completedTasksCount, totalTasksCount } = useMemo(() => {
-        const realToday = getToday();
-        const tomorrowFromNow = getTomorrow();
-        let tasksForPeriod = tasks.filter((t) => isTaskForDate(t, currentDate));
-        if (currentDate === tomorrowFromNow) {
-            tasksForPeriod = tasksForPeriod.filter((t) =>
-                isTaskShownOnRelativeTomorrowView(t, currentDate, realToday)
-            );
-        }
+        const tasksForPeriod = getTasksForDate(tasks, currentDate);
         const total = tasksForPeriod.length;
         const completed = tasksForPeriod.filter(t => isTaskFullyCompletedForDate(t, lists.find(l => l.id === t.listId) ?? null, currentDate, user?.id)).length;
 
@@ -436,35 +375,32 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         });
     }, [expandedLists, localSortedLists]);
 
-    // Auto-collapse lists when all tasks are completed
+    // Cards of the feed that hold tasks: lists or parts of the day.
+    const timeGroups = useMemo(() => !byTime ? [] : groupByTime(listsWithTasks.flatMap(({ list, tasks }) => tasks.map(task => ({ task, list }))))
+        .map(item => ({ ...item, allCompleted: item.items.every(({ task, list }) => isTaskFullyCompletedForDate(task, list, currentDate, user?.id)) })),
+    [byTime, listsWithTasks, currentDate, user?.id]);
+    const taskCards = useMemo(() => byTime ? timeGroups.map(({ id, allCompleted }) => ({ id, allCompleted })) :
+        listsWithTasks.map(({ list, allCompleted }) => ({ id: list.id, allCompleted })), [byTime, timeGroups, listsWithTasks]);
+    // A card that has just been finished is shown finished before it folds and moves down.
+    const justFinished = useLingering(taskCards.map(card => card.id), id => !!taskCards.find(card => card.id === id)?.allCompleted, currentDate, 1100);
+
+    // Auto-collapse cards when all tasks are completed
     const prevAllCompletedRef = useRef<Map<string, boolean>>(new Map());
     useEffect(() => {
-        listsWithTasks.forEach(item => {
-            const wasCompleted = prevAllCompletedRef.current.get(item.list.id) ?? false;
-            const isNowCompleted = item.allCompleted;
-            
-            // If list just became fully completed (was not completed, now is completed)
-            if (!wasCompleted && isNowCompleted && item.tasks.length > 0) {
-                // Collapse the list if it's currently expanded
-                // Check current state without adding to dependencies to avoid infinite loops
-                const isCurrentlyExpanded = uiState.expandedLists[item.list.id] !== false;
-                if (isCurrentlyExpanded) {
-                    toggleListExpanded(item.list.id);
-                }
-            }
-            
-            // Update the ref
-            prevAllCompletedRef.current.set(item.list.id, isNowCompleted);
+        taskCards.forEach(({ id, allCompleted }) => {
+            const settled = allCompleted && !justFinished.has(id);
+            // Expansion is read here without a dependency, so opening a finished card by hand works.
+            if (settled && !prevAllCompletedRef.current.get(id) && uiState.expandedLists[id] !== false) toggleListExpanded(id);
+            prevAllCompletedRef.current.set(id, settled);
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [listsWithTasks, toggleListExpanded]);
+    }, [taskCards, justFinished, toggleListExpanded]);
 
     const progressToday = getToday();
     const habitProgress = useMemo(() => unified ? getDailyHabitProgress(habits, currentDate, progressToday) : { completed: 0, total: 0, progress: 0 }, [unified, habits, currentDate, progressToday]);
     const totalItemsCount = totalTasksCount + habitProgress.total;
     const completedItemsCount = completedTasksCount + habitProgress.progress;
-    const progressPercentage = totalItemsCount > 0 ? (completedItemsCount / totalItemsCount) * 100 : 0;
-
+    const doneItemsCount = completedTasksCount + habitProgress.completed;
 
     const toggleExpanded = (listId: string) => {
         toggleListExpanded(listId);
@@ -483,16 +419,14 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     
     // Expand all lists that have tasks for current date
     const expandAllLists = () => {
-        // Use listsWithTasks to get ALL lists with tasks for current date (not just visible ones)
-        const listIds = listsWithTasks.map(item => item.list.id);
+        const listIds = taskCards.map(card => card.id);
         // Update all lists at once to avoid async state issues
         setAllListsExpanded(listIds, true);
     };
     
     // Collapse all lists that have tasks for current date
     const collapseAllLists = () => {
-        // Use listsWithTasks to get ALL lists with tasks for current date (not just visible ones)
-        const listIds = listsWithTasks.map(item => item.list.id);
+        const listIds = taskCards.map(card => card.id);
         // Update all lists at once to avoid async state issues
         setAllListsExpanded(listIds, false);
     };
@@ -506,7 +440,6 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             const distance = getTouchDistance(e.touches[0], e.touches[1]);
             pinchStartDistance.current = distance;
             // Check current state: determine if all lists are expanded
-            // Use listsWithTasks to check ALL lists with tasks for current date
             // Default state is expanded (true), so we check if any are explicitly collapsed
             // We need to check if ALL lists are actually expanded (not just not collapsed)
             // If user opened only a few lists, we want to detect that and allow collapsing all
@@ -516,8 +449,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             let explicitlyCollapsed = 0;
             let undefinedState = 0;
             
-            listsWithTasks.forEach(item => {
-                const state = expandedLists[item.list.id];
+            taskCards.forEach(card => {
+                const state = expandedLists[card.id];
                 if (state === true) {
                     explicitlyExpanded++;
                 } else if (state === false) {
@@ -531,9 +464,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             // 1. No lists are explicitly collapsed AND
             // 2. Either all lists are explicitly expanded OR all are undefined (default state)
             // This ensures that if user opened only some lists, we can still collapse all
-            const allExpanded = listsWithTasks.length > 0 && 
+            const allExpanded = taskCards.length > 0 && 
                 explicitlyCollapsed === 0 && 
-                (explicitlyExpanded === listsWithTasks.length || undefinedState === listsWithTasks.length);
+                (explicitlyExpanded === taskCards.length || undefinedState === taskCards.length);
             pinchInitialState.current = { allExpanded };
             hasPinchTriggered.current = false;
         } else {
@@ -583,7 +516,6 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     };
 
     const handleToggle = (taskId: string) => {
-        console.log('[TasksScreen:handleToggle]', { taskId, currentDate });
         toggleTaskCompletion(taskId, currentDate);
     };
 
@@ -678,8 +610,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         const clientY = touch?.clientY ?? e.clientY ?? rect.top;
         
         // Find the TaskList container and header section
-        const taskListContainer = dragElement.querySelector('[class*="rounded-2xl"]') as HTMLElement;
-        const headerSection = taskListContainer?.querySelector('div.p-4') as HTMLElement;
+        const taskListContainer = dragElement.querySelector('.fd-tone') as HTMLElement;
+        const headerSection = taskListContainer?.querySelector('.fd-head') as HTMLElement;
         
         let dragGhost: HTMLElement;
         let offsetX: number;
@@ -923,106 +855,79 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                     isSwipeAnimating={isAnimating || swipeOffset !== 0}
                                 />
     );
+    const renderTimeGroup = ({ id, items }: (typeof timeGroups)[number]) => (
+        <TimeGroup id={id} items={items} currentDate={currentDate}
+            isDone={({ task, list }) => isTaskFullyCompletedForDate(task, list, currentDate, user?.id)}
+            expanded={expandedLists[id] ?? true} onToggleExpanded={() => toggleExpanded(id)}
+            showCompleted={hiddenCompletedLists[id] === false} onToggleShowCompleted={() => toggleShowCompleted(id)}
+            onToggle={handleToggle} onEditTask={onEditTask} onEditSubtask={onEditSubtask} onDeleteTask={deleteTask} onSkipTask={skipTask}
+            onMoveDate={handleMoveDateClick} onMoveSubtaskDate={handleMoveSubtaskDateClick} />
+    );
     const renderMixedItems = (habitItems: HomeItem[]) => {
-        const listItems = localSortedLists.map(item => ({ id: "list:" + item.list.id, completed: item.allCompleted, node: renderTaskList(item) }));
+        const listItems = byTime ? timeGroups.map(item => ({ id: item.id, completed: item.allCompleted && !justFinished.has(item.id), node: renderTimeGroup(item) })) :
+            localSortedLists.map(item => ({ id: "list:" + item.list.id, completed: item.allCompleted && !justFinished.has(item.list.id), node: renderTaskList(item) }));
         const habitIds = [...habits].sort((a,b) => a.position-b.position).map(h => "habit:" + h.id);
         const listIds = [...lists].sort((a,b) => a.position-b.position).map(l => "list:" + l.id);
         if (tasks.some(task => !lists.some(list => list.id === task.listId))) listIds.push("list:__uncategorized__");
+        // Ids of both groupings, so that a saved order survives switching between them.
+        listIds.push(...TIME_GROUP_IDS);
         const allIds = localStorage.getItem('todolnik.habitsFirst') === 'false' ? [...listIds, ...habitIds] : [...habitIds, ...listIds];
         const empty = initialDataStatus !== 'ready' ? <InitialDataState status={initialDataStatus}/> :
-            lists.length === 0 ? <button onClick={() => navigateTo("lists")} className="rounded-xl px-4 py-3 text-primary-light dark:text-primary-dark bg-surface-container-light dark:bg-surface-container-dark w-full text-left">create a list</button> :
-            <p className="px-2 py-3 text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">nothing planned for this day</p>;
-        return <MixedHomeList key={user?.id ?? ""} items={[...habitItems, ...listItems]} allIds={allIds} userId={user?.id ?? ""} empty={empty}/>;
+            lists.length === 0 ? <button onClick={() => navigateTo("lists")} className="fd-switch"><span className="w-full rounded-3xl px-5 py-4 text-left font-medium bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark">create a list</span></button> :
+            <div className="fd-empty"><span className="fd-shape shape-sunny"><Check size={36} aria-hidden="true"/></span><p>nothing planned for this day</p></div>;
+        return <MixedHomeList key={user?.id ?? ""} items={[...habitItems, ...listItems]} allIds={allIds} userId={user?.id ?? ""} empty={empty} day={currentDate} isSwiping={swipeOffset !== 0}/>;
     };
+
+    const otherButton = <button key="other" type="button" aria-pressed={dateFilter === 'Other'} aria-expanded={isCalendarOpen} onClick={() => setIsCalendarOpen(!isCalendarOpen)}>
+        {dateFilter === 'Other' ? getFormattedDate(currentDate) : 'other'}
+    </button>;
 
     return (
         <div 
-            className="flex flex-col h-full relative overflow-hidden"
+            className={`flex flex-col h-full relative overflow-hidden ${unified ? "desktop-dashboard" : ""}`}
             ref={screenContainerRef}
             style={{ touchAction: 'pan-y' }}
         >
             {(unified || lists.length > 0) && (
-            <div className="px-4 pt-0.5 pb-2">
-                <div className="relative flex justify-between items-center" ref={calendarContainerRef}>
-                    <div className="flex gap-2 items-center">
-                    {/* Other button - appears first when viewing past dates */}
-                    <button
-                        ref={otherButtonRef}
-                        type="button"
-                        aria-pressed={dateFilter === 'Other'}
-                        aria-expanded={isCalendarOpen}
-                        onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-                        style={{ order: isPastDate ? -1 : 1, transition: 'none' }}
-                        className={`px-4 py-2 rounded-full font-semibold text-sm focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark ${dateFilter === 'Other'
-                            ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
-                            : 'bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
-                    >
-                        {dateFilter === 'Other' ? getFormattedDate(currentDate) : 'other'}
-                    </button>
-                    {(['Today', 'Tomorrow'] as const).map(filter => (
-                        <button
-                            key={filter}
-                            type="button"
-                            aria-pressed={dateFilter === filter}
-                            onClick={() => handleFilterClick(filter)}
-                            className={`px-4 py-2 rounded-full font-semibold text-sm focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark ${dateFilter === filter
-                                ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
-                                : 'bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
-                        >
-                            {filter.toLowerCase()}
-                        </button>
-                    ))}
-                    {isCalendarOpen && (
-                        <div className="absolute top-full left-0 right-0 z-10 mt-2">
-                            <Calendar selectedDate={currentDate} onDateChange={handleDateSelect} />
+            <div className="dashboard-controls px-4 pt-0.5 pb-2">
+                <div className="dashboard-controls-panel">
+                <div className="dashboard-date-filters relative flex items-center gap-2" ref={calendarContainerRef}>
+                    <div className="dashboard-date-options flex-1 min-w-0">
+                        <div className="fd-switch" role="group" aria-label="day">
+                            {/* "other" stands first for past dates */}
+                            {isPastDate && otherButton}
+                            {(['Today', 'Tomorrow'] as const).map(filter => (
+                                <button key={filter} type="button" aria-pressed={dateFilter === filter} onClick={() => handleFilterClick(filter)}>{filter.toLowerCase()}</button>
+                            ))}
+                            {!isPastDate && otherButton}
                         </div>
-                    )}
-                    </div>
-                    {<button
-                        aria-label="lists"
-                        onClick={() => navigateTo('lists')}
-                        style={{
-                            WebkitTapHighlightColor: 'transparent',
-                            backgroundColor: getInactiveButtonColor(),
-                            transition: 'none'
-                        }}
-                        className="p-2 rounded-full outline-none text-on-surface-variant-light dark:text-on-surface-variant-dark"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 -960 960 960" fill="currentColor">
-                            <path d="M280-600v-80h560v80H280Zm0 160v-80h560v80H280Zm0 160v-80h560v80H280ZM160-600q-17 0-28.5-11.5T120-640q0-17 11.5-28.5T160-680q17 0 28.5 11.5T200-640q0 17-11.5 28.5T160-600Zm0 160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440Zm0 160q-17 0-28.5-11.5T120-320q0-17 11.5-28.5T160-360q17 0 28.5 11.5T200-320q0 17-11.5 28.5T160-280Z"/>
-                        </svg>
-                    </button>}
-                </div>
-                    {(unified ? totalItemsCount > 0 : lists.length > 0) && <div className="bg-primary-container-light dark:bg-primary-container-dark rounded-2xl p-4 flex items-center justify-between transition-all duration-300 mt-3">
-                    {progressPercentage === 100 && totalItemsCount > 0 ? (
-                        <div className="flex items-center space-x-4 w-full">
-                            <div className="w-14 h-14 flex-shrink-0 bg-primary-light dark:bg-primary-dark rounded-full flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-on-primary-light dark:text-on-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                        {isCalendarOpen && (
+                            <div className="dashboard-calendar-popover absolute top-full left-0 right-0 z-10 mt-2">
+                                <Calendar selectedDate={currentDate} onDateChange={handleDateSelect} />
                             </div>
-                            <div>
-                                <p className="font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
-                                    all done!
-                                </p>
-                                <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
-                                    great job! ✨
-                                </p>
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            <div>
-                                <p className="font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
-                                    {progressTitle}
-                                </p>
-                                <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
-                                    {(!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`}
-                                    {unified && habitProgress.total > 0 && <>{totalTasksCount > 0 && ' · '}{`${habitProgress.completed} / ${habitProgress.total} habits`}</>}
-                                </p>
-                            </div>
-                            <CircularProgress percentage={progressPercentage} />
-                        </>
                         )}
-                    </div>}
+                    </div>
+                    {unified && <span className="desktop-day-navigation hidden">
+                        <button type="button" aria-label="previous day" title="previous day" onClick={() => handleDateSelect(getPreviousDay(currentDate))} className="fd-icon"><ChevronLeft size={22} aria-hidden="true" /></button>
+                        <button type="button" aria-label="next day" title="next day" onClick={() => handleDateSelect(getNextDay(currentDate))} className="fd-icon"><ChevronRight size={22} aria-hidden="true" /></button>
+                    </span>}
+                    <button type="button" aria-label="lists" onClick={() => navigateTo('lists')} className="dashboard-lists-button mobile-lists-button fd-icon fd-list-button">
+                        <ListIcon size={22} aria-hidden="true" />
+                    </button>
+                </div>
+                {(unified ? totalItemsCount > 0 : lists.length > 0) && <DayProgress day={currentDate} title={progressTitle}
+                    done={doneItemsCount} total={totalItemsCount} value={totalItemsCount ? completedItemsCount / totalItemsCount : 0}
+                    details={[
+                        (!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`,
+                        unified && habitProgress.total > 0 && `${habitProgress.completed} / ${habitProgress.total} habits`,
+                    ].filter(Boolean).join(' · ')} />}
+                    {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/>}
+                </div>
+                {unified && <button type="button" aria-label="lists" onClick={() => navigateTo('lists')}
+                    className="dashboard-lists-button desktop-lists-button hidden rounded-2xl bg-surface-light dark:bg-surface-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark">
+                    <ListIcon size={20} aria-hidden="true" />
+                    <span className="text-label-large">lists</span>
+                </button>}
                 </div>
             )}
 
@@ -1527,7 +1432,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             <div 
                 ref={scrollContainerRef}
                 data-home-scroll={unified ? "true" : undefined}
-                className="px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
+                className="dashboard-feed px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
                 style={{
                     touchAction: 'pan-y',
                     transform: unified && !swipeOffset ? undefined : `translateX(${swipeOffset}px)`,
@@ -1792,9 +1697,9 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </div>
                     )}
                 </div>
-                {unified && <div className="h-24" aria-hidden="true" />}
+                {unified && <div className="dashboard-bottom-space h-24" aria-hidden="true" />}
             </div>
-            {unified && onAddHabit ? <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/> : lists.length > 0 && (
+            {!unified && lists.length > 0 && (
             <button
                 onClick={onAddTask}
                 className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"

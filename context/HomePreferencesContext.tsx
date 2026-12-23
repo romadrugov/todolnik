@@ -2,13 +2,21 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { supabase } from '../supabaseClient';
 import { HomePreferencesSync, type HomePreferences, type HomePreferencesRemote } from '../utils/homePreferencesSync';
 import { readHomeOrder, readHabitDisplays, type HabitDisplay } from '../utils/unifiedHome';
+import { saveLocalSetting, useAppSettings, type AppSettings, type SettingName } from '../utils/appSettings';
 
+export type SetSetting = <K extends SettingName>(name: K, value: AppSettings[K]) => void;
 type PreferencesContext = HomePreferences & {
     setOrder: (order: string[]) => void;
     setDisplay: (habitId: string, display: HabitDisplay) => void;
+    setSetting: SetSetting;
 };
 const Context = createContext<PreferencesContext | undefined>(undefined);
 export const useHomePreferences = () => useContext(Context);
+/** Account settings and their setter. The change applies at once and syncs in the background. */
+export function useSettings(): [AppSettings, SetSetting] {
+    const preferences = useHomePreferences();
+    return [useAppSettings(), preferences?.setSetting ?? saveLocalSetting];
+}
 
 export function HomePreferencesProvider({ userId, children }: { userId: string; children: React.ReactNode }) {
     const [snapshot, setSnapshot] = useState<{ userId: string; state: HomePreferences }>(() => ({
@@ -65,5 +73,6 @@ export function HomePreferencesProvider({ userId, children }: { userId: string; 
         ...state,
         setOrder: order => syncRef.current?.setOrder(order),
         setDisplay: (id, display) => syncRef.current?.setDisplay(id, display),
+        setSetting: (name, value) => syncRef.current?.setSetting(name, value),
     } : undefined}>{children}</Context.Provider>;
 }

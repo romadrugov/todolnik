@@ -10,16 +10,20 @@ import QuantityTargetInput from '../components/QuantityTargetInput';
 import { healthMetricsForHabit } from '../utils/healthHabits';
 import FormSwitch from '../components/FormSwitch';
 import type { HabitType, HabitApproach, HabitGoalType, HealthHabitMetric } from '../types';
-import { listColorOptions } from '../utils/listColors';
+import { listColorOptions, listTone } from '../utils/listColors';
+import ConfirmCloseDialog from '../components/ConfirmCloseDialog';
+import EditorWindow, { EditorCloseButton, EditorWindowTitle } from '../components/EditorWindow';
 import { useStore } from '../context/AppContext';
 import { logger } from '../utils/logger';
 
 interface AddHabitScreenProps {
   onDone: () => void;
   habitToEdit?: Partial<import('../types').Habit> | null;
+  /** Desktop: shown as a window over the current screen. */
+  windowed?: boolean;
 }
 
-const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) => {
+const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, windowed = false }) => {
   const { addHabit, updateHabit, habits } = useStore();
   const [isSaving, setIsSaving] = useState(false);
   const [repeat, setRepeat] = useState<RepeatConfig>(dailyRepeat);
@@ -189,7 +193,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
       const percentage = ((challengeDays - 1) / 364) * 100;
       sliderRef.current.style.background = isDarkMode
         ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-surface-variant) ${percentage}%, var(--color-surface-variant) 100%)`
-        : `linear-gradient(to right, #6750A4 0%, #6750A4 ${percentage}%, #49454F ${percentage}%, #49454F 100%)`;
+        : `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-on-surface-variant) ${percentage}%, var(--color-on-surface-variant) 100%)`;
     }
   }, [challengeDays, isDarkMode]);
 
@@ -199,7 +203,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
       const percentage = ((goalTarget - 1) / 599) * 100;
       timeGoalSliderRef.current.style.background = isDarkMode
         ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-surface-variant) ${percentage}%, var(--color-surface-variant) 100%)`
-        : `linear-gradient(to right, #6750A4 0%, #6750A4 ${percentage}%, #49454F ${percentage}%, #49454F 100%)`;
+        : `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-on-surface-variant) ${percentage}%, var(--color-on-surface-variant) 100%)`;
     }
   }, [goalTarget, isDarkMode]);
 
@@ -284,6 +288,42 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
     }
   };
 
+  // The form fills itself from habitToEdit after mount, so the values to compare
+  // with are taken when it first gets focus or a click.
+  const formValues = JSON.stringify([title, details, repeat, habitType, approach, dailyCount, unit, goalType, goalTarget, goalUnit,
+    healthMetric, volumeMl, selectedColor.color, challengeMode, challengeDays, resetChallengeOnFailure, startDate]);
+  const initialValuesRef = useRef<string | null>(null);
+  const rememberInitialValues = () => { initialValuesRef.current ??= formValues; };
+  const [isConfirmingClose, setIsConfirmingClose] = useState(false);
+
+  // A save can finish after the window was closed: do not navigate a second time.
+  const canCloseRef = useRef(true);
+  useEffect(() => {
+    canCloseRef.current = true;
+    return () => { canCloseRef.current = false; };
+  }, []);
+  const closeEditor = () => {
+    if (!canCloseRef.current) return;
+    canCloseRef.current = false;
+    onDone();
+  };
+
+  const handleRequestClose = () => {
+    if (initialValuesRef.current !== null && initialValuesRef.current !== formValues) setIsConfirmingClose(true);
+    else closeEditor();
+  };
+
+  const closeNestedLayer = (): boolean => {
+    if (isConfirmingClose) setIsConfirmingClose(false);
+    else if (isDatePickerOpen) {
+      setIsDatePickerOpen(false);
+      setShowDateCalendar(false);
+    } else return false;
+    return true;
+  };
+
+  const windowTitle = habitToEdit?.id ? 'edit habit' : 'new habit';
+
   const handleSave = async () => {
     if (!title.trim()) {
       // Highlight title field or show error
@@ -354,7 +394,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
         logger.debug('Habit created successfully', undefined, 'AddHabitScreen');
       }
 
-      onDone();
+      closeEditor();
     } catch (error) {
       logger.error('Failed to save habit', error, 'AddHabitScreen');
       setIsSaving(false);
@@ -363,10 +403,11 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
   };
 
   return (
-    <div className="desktop-panel fixed inset-0 flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden">
+    <EditorWindow windowed={windowed} label={windowTitle} onRequestClose={handleRequestClose} closeNestedLayer={closeNestedLayer}>
       <header className="flex-shrink-0 flex items-center justify-between px-3 py-2">
+        {windowed ? <EditorWindowTitle>{windowTitle}</EditorWindowTitle> : (
         <button 
-          onClick={onDone} 
+          onClick={closeEditor} 
           className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple z-10 flex-shrink-0"
         >
           <svg 
@@ -380,10 +421,14 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
             <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12l7.5-7.5M21 12H3" />
           </svg>
         </button>
+        )}
+        {windowed && <EditorCloseButton onClick={handleRequestClose} />}
       </header>
       
       <div 
         ref={scrollContainerRef}
+        onPointerDownCapture={rememberInitialValues}
+        onFocusCapture={rememberInitialValues}
         className="desktop-panel-body flex-grow overflow-y-auto px-4 min-h-0 pb-32"
       >
         <div className="space-y-4">
@@ -780,7 +825,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         WebkitTapHighlightColor: 'transparent',
                         background: isDarkMode
                           ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((goalTarget - 1) / 599) * 100}%, var(--color-surface-variant) ${((goalTarget - 1) / 599) * 100}%, var(--color-surface-variant) 100%)`
-                          : `linear-gradient(to right, #6750A4 0%, #6750A4 ${((goalTarget - 1) / 599) * 100}%, #49454F ${((goalTarget - 1) / 599) * 100}%, #49454F 100%)`
+                          : `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((goalTarget - 1) / 599) * 100}%, var(--color-on-surface-variant) ${((goalTarget - 1) / 599) * 100}%, var(--color-on-surface-variant) 100%)`
                       }}
                     />
                     <style>{`
@@ -793,9 +838,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         width: 20px;
                         height: 20px;
                         border-radius: 50%;
-                        background: #6750A4;
+                        background: var(--color-primary);
                         cursor: pointer;
-                        border: 2px solid #FFFBFE;
+                        border: 2px solid var(--color-surface);
                         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                         transition: background 0.2s;
                         margin-top: -8px;
@@ -808,9 +853,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         width: 20px;
                         height: 20px;
                         border-radius: 50%;
-                        background: #6750A4;
+                        background: var(--color-primary);
                         cursor: pointer;
-                        border: 2px solid #FFFBFE;
+                        border: 2px solid var(--color-surface);
                         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                         transition: background 0.2s;
                       }
@@ -930,7 +975,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         WebkitTapHighlightColor: 'transparent',
                         background: isDarkMode
                           ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((challengeDays - 1) / 364) * 100}%, var(--color-surface-variant) ${((challengeDays - 1) / 364) * 100}%, var(--color-surface-variant) 100%)`
-                          : `linear-gradient(to right, #6750A4 0%, #6750A4 ${((challengeDays - 1) / 364) * 100}%, #49454F ${((challengeDays - 1) / 364) * 100}%, #49454F 100%)`
+                          : `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((challengeDays - 1) / 364) * 100}%, var(--color-on-surface-variant) ${((challengeDays - 1) / 364) * 100}%, var(--color-on-surface-variant) 100%)`
                       }}
                     />
                     <style>{`
@@ -943,9 +988,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         width: 20px;
                         height: 20px;
                         border-radius: 50%;
-                        background: #6750A4;
+                        background: var(--color-primary);
                         cursor: pointer;
-                        border: 2px solid #FFFBFE;
+                        border: 2px solid var(--color-surface);
                         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                         transition: background 0.2s;
                         margin-top: -8px;
@@ -958,9 +1003,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                         width: 20px;
                         height: 20px;
                         border-radius: 50%;
-                        background: #6750A4;
+                        background: var(--color-primary);
                         cursor: pointer;
-                        border: 2px solid #FFFBFE;
+                        border: 2px solid var(--color-surface);
                         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                         transition: background 0.2s;
                       }
@@ -1044,7 +1089,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
                     key={colorOption.color}
                     type="button"
                     onClick={() => setSelectedColor(colorOption)}
-                    className={`w-8 h-8 rounded-full ${colorOption.color} border-2 flex-shrink-0 transition-all ${
+                    className={`w-8 h-8 rounded-full ${listTone(colorOption.color)} border-2 flex-shrink-0 transition-all ${
                       selectedColor.color === colorOption.color
                         ? 'border-primary-light dark:border-primary-dark ring-2 ring-primary-light/30 dark:ring-primary-dark/30 scale-110'
                         : 'border-transparent hover:scale-105'
@@ -1081,7 +1126,12 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
           {isSaving ? 'saving...' : 'save'}
         </button>
       </footer>
-    </div>
+      <ConfirmCloseDialog
+        isOpen={isConfirmingClose}
+        onClose={() => setIsConfirmingClose(false)}
+        onConfirm={closeEditor}
+      />
+    </EditorWindow>
   );
 };
 

@@ -1,0 +1,190 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Plus, RotateCcw } from 'lucide-react';
+import type { Habit } from '../../types';
+import type { HabitCompletionAction } from '../../utils/habitProgress';
+import type { HabitDisplay } from '../../utils/unifiedHome';
+import { getToday } from '../../utils/dateUtils';
+import { getChallenge } from '../../utils/habitChallenge';
+import { feedTone } from '../../utils/listColors';
+import { logger } from '../../utils/logger';
+import ExtendChallengeModal from '../ExtendChallengeModal';
+import HabitSlipIcon from '../HabitSlipIcon';
+import QuantityGoalModal from '../QuantityGoalModal';
+import RepeatChallengeModal from '../RepeatChallengeModal';
+import TimeGoalModal from '../TimeGoalModal';
+import HabitSheet from './HabitSheet';
+import { ChallengePath, HabitDrop, HabitMonth, HabitWeeks } from './HabitParts';
+import { daysWord, habitDay, habitNote, habitStreak } from './habitDay';
+import { showParty, showSnack } from './snackbar';
+import { Chevron, Fold, Wave } from './ui';
+
+export type HabitHandlers = {
+    onToggle?: (habitId: string, date: string, action?: HabitCompletionAction) => void;
+    onProgress?: (habitId: string, date: string, progress: number) => void;
+    onUpdate?: (habit: Habit) => Promise<void>;
+    onEdit?: (habit: Habit) => void;
+    onDelete?: (habitId: string) => void;
+};
+/** Bigger goals are typed in: nobody taps 8000 steps. */
+const MAX_TAPS = 20;
+
+export default function HabitCard({ habit, display, date, isExpanded: isOpenCard = true, onToggleExpanded, onDisplay, onToggle, onProgress, onUpdate, onEdit, onDelete }: HabitHandlers & {
+    habit: Habit; display: HabitDisplay; date: string; isExpanded?: boolean; onToggleExpanded?: () => void;
+    /** Present where every habit has its own look. */
+    onDisplay?: (display: HabitDisplay) => void;
+}) {
+    const today = getToday();
+    const [isOpen, setIsOpen] = useState(false);
+    /** A day whose goal is being edited, and whether to come back to the sheet. */
+    const [editing, setEditing] = useState<{ date: string; back: boolean } | null>(null);
+    const [dialog, setDialog] = useState<'extend' | 'repeat' | null>(null);
+    const [month, setMonth] = useState((date < today ? date : today).slice(0, 7));
+    useEffect(() => setMonth((date < today ? date : today).slice(0, 7)), [date, today]);
+    const lastTap = useRef(0);
+    const latestValue = useRef({ date: '', value: 0, at: 0 });
+
+    const challenge = getChallenge(habit, today);
+    const tone = feedTone(habit.color);
+    const day = habitDay(habit, date, today);
+    const streak = habitStreak(habit, date, today);
+    const view = display.view === 'Challenge' && !challenge ? 'Today' : display.view;
+    // "Today" is one line anyway, so it does not fold.
+    const isExpanded = isOpenCard || view === 'Today';
+
+    const isWon = !!challenge?.isCompleted;
+    const wasWon = useRef({ target: challenge?.total, isWon });
+    useEffect(() => {
+        if (habit.type === 'do' && isWon && !wasWon.current.isWon && wasWon.current.target === challenge?.total) showParty(tone);
+        wasWon.current = { target: challenge?.total, isWon };
+    }, [isWon, challenge?.total, habit.type, tone]);
+
+    const setProgress = (on: string, value: number) => {
+        latestValue.current = { date: on, value, at: Date.now() };
+        onProgress?.(habit.id, on, value);
+    };
+    /** Quick taps go one after another, even when the previous one has not come back from the store yet. */
+    const addProgress = (on: string, by: number) => {
+        const latest = latestValue.current;
+        const current = latest.date === on && Date.now() - latest.at < 1000 ? latest.value : habitDay(habit, on, today).value;
+        const next = Math.max(0, current + by);
+        setProgress(on, habit.type === 'do' ? Math.min(habit.goalTarget!, next) : next);
+    };
+    const toggle = (on: string) => {
+        const state = habitDay(habit, on, today);
+        if (state.isCounted) { onToggle?.(habit.id, on, state.isDone ? -1 : 'increment'); return; }
+        // A second tap right after the first is an accident, not a change of mind.
+        if (Date.now() - lastTap.current < 350) return;
+        lastTap.current = Date.now();
+        onToggle?.(habit.id, on);
+        if (canOpen && habit.type === 'avoid' && !state.isSlip) showSnack('slip recorded', store =>
+            store.habits.find(item => item.id === habit.id)?.completedOn.includes(on) ? store.toggleHabitCompletion(habit.id, on) : undefined);
+    };
+    const canOpen = !!(onEdit || onDelete || onDisplay);
+    const canMark = day.isGoal ? !!onProgress : !!onToggle;
+    const tap = () => {
+        if (!day.isGoal) toggle(date);
+        else if (day.isDone && habit.type === 'do' && canOpen) setIsOpen(true);
+        else if (habit.goalType === 'quantity' && day.target <= MAX_TAPS && !day.isDone) addProgress(date, 1);
+        else setEditing({ date, back: false });
+    };
+    const tapDay = (back: boolean) => (on: string) => {
+        if (!habitDay(habit, on, today).isGoal) { toggle(on); return; }
+        setIsOpen(false);
+        setEditing({ date: on, back });
+    };
+    const update = (changes: Partial<Habit>) => {
+        onUpdate?.({ ...habit, ...changes }).catch(error => {
+            logger.error('Failed to update habit', error, 'HabitCard');
+            showSnack('could not save the habit');
+        });
+        setDialog(null);
+    };
+
+    const name = canOpen
+        ? <button type="button" className="fd-cover user-text" data-home-drag-surface="true" aria-haspopup="dialog" onClick={() => setIsOpen(true)}><span>{habit.title}</span></button>
+        : <span className="block text-lg font-medium user-text">{habit.title}</span>;
+    const drop = (size?: 'is-mini') => <HabitDrop habit={habit} date={date} size={size} onTap={canMark ? tap : undefined} />;
+    const goal = challenge && !challenge.isCompleted ? `${challenge.completed} of ${challenge.total} days` : '';
+    const inARow = streak > 0 ? `${streak} ${daysWord(streak)} in a row` : today === habit.startDate ? 'first day' : '';
+    const note = (...parts: string[]) => {
+        const text = parts.filter(Boolean).join(' · ');
+        return text ? <p className="fd-note user-text">{text}</p> : null;
+    };
+    const status = habitNote(habit, date, today);
+    const chevron = onToggleExpanded && view !== 'Today' && <button type="button" className="fd-icon" aria-expanded={isExpanded}
+        aria-label={isExpanded ? 'collapse habit details' : 'expand habit details'} onClick={onToggleExpanded}><Chevron open={isExpanded} /></button>;
+    const won = challenge?.isCompleted && <div className="fd-won">
+        <p>{challenge.total}-day challenge completed!</p>
+        <p className="fd-note">{challenge.total} successful, {challenge.missed} missed</p>
+        {onUpdate && <div className="flex gap-2 mt-2">
+            <button type="button" className="fd-pill" onClick={() => setDialog('extend')}><Plus size={18} aria-hidden="true" />extend</button>
+            <button type="button" className="fd-pill" onClick={() => setDialog('repeat')}><RotateCcw size={18} aria-hidden="true" />repeat</button>
+        </div>}
+    </div>;
+    const isAvoidToggle = habit.type === 'avoid' && !day.isGoal;
+    const pill = <button type="button" className={`fd-pill ${day.isDone ? 'is-on' : ''} ${day.isSlip ? 'is-slip' : ''}`} disabled={!day.canEdit || !canMark} onClick={tap}>
+        {isAvoidToggle ? day.isSlip ? 'unmark slip' : <><HabitSlipIcon />mark slip</>
+            : day.isDone ? <><Check size={18} aria-hidden="true" />done</> : day.isCounted ? `${day.value} of ${day.target}` : 'mark done'}
+    </button>;
+
+    let card: React.ReactNode;
+    if (view === 'Tile' || view === 'Streak') {
+        card = <div className="fd-tile">
+            <h3 className="w-full">{name}</h3>
+            <div className="fd-tile-mid">
+                {view === 'Tile' ? drop() : <div className={`fd-streak fd-num ${day.isSlip ? 'is-slip' : ''}`}>
+                    <i className="shape-sunny" aria-hidden="true" /><span data-streak-count>{streak}</span><small>{daysWord(streak)}</small>
+                </div>}
+            </div>
+        </div>;
+    } else {
+        const isToday = view === 'Today';
+        const details = isToday ? note(status, goal) : view === 'Challenge' ? note(goal || status) : note(goal, inARow);
+        // Something is always left to mark the day with, collapsed or not.
+        const action = !isExpanded ? drop('is-mini') : isToday ? drop() : view === 'Weekly' ? null : pill;
+        const wave = isToday && habit.type === 'do' && (challenge && !day.isCounted ? !challenge.isCompleted && challenge.completed / challenge.total : day.isCounted && day.fraction);
+        card = <div className="fd-habit">
+            <div className="fd-line">
+                <div className="is-grow">
+                    <h3>{name}</h3>
+                    {isExpanded && details}
+                    {isToday && habit.details && <p className="fd-note user-text line-clamp-2">{habit.details}</p>}
+                </div>
+                {action}
+                {chevron}
+            </div>
+            {typeof wave === 'number' && <Wave value={wave} label={day.isCounted ? `${habit.title}: ${day.value} of ${day.target}` : `${habit.title}: ${goal}`} />}
+            {isToday ? won : <Fold open={isExpanded}>{isExpanded && <div className="fd-body">
+                {view === 'Weekly' ? <HabitWeeks habit={habit} count={display.weeks} date={date} onDay={canMark ? tapDay(false) : undefined} />
+                    : view === 'Overall' ? <HabitMonth habit={habit} month={month} onMonth={setMonth} />
+                        : won || <ChallengePath completed={challenge!.completed} total={challenge!.total} />}
+            </div>}</Fold>}
+        </div>;
+    }
+
+    const goalProps = editing && {
+        isOpen: true, habitTitle: habit.title, habitType: habit.type, goalTarget: habit.goalTarget ?? 1,
+        currentProgress: habit.currentProgress?.[editing.date] ?? 0,
+        onSave: (value: number) => setProgress(editing.date, value),
+        onClose: () => { setIsOpen(editing.back); setEditing(null); },
+    };
+    return <>
+        <div className={tone} data-habit-view={view} data-habit-completed={day.isDone || undefined}>{card}</div>
+        {isOpen && <HabitSheet habit={habit} date={date} tone={tone} display={{ ...display, view }} challenge={challenge} won={won}
+            onClose={() => setIsOpen(false)} onDisplay={onDisplay}
+            onTap={!canMark ? undefined : () => (day.isGoal ? setEditing({ date, back: true }) : toggle(date))}
+            onStep={!canMark ? undefined : by => {
+                if (day.isGoal) addProgress(date, by);
+                // Index 0 takes one repetition away.
+                else onToggle?.(habit.id, date, by > 0 ? 'increment' : 0);
+            }}
+            onDay={canMark ? tapDay(true) : undefined}
+            onEdit={onEdit && (() => onEdit(habit))} onDelete={onDelete && (() => onDelete(habit.id))} />}
+        {goalProps && (habit.goalType === 'time' ? <TimeGoalModal {...goalProps} /> : <QuantityGoalModal {...goalProps} goalUnit={habit.goalUnit || 'units'} />)}
+        {dialog === 'extend' && <ExtendChallengeModal isOpen onClose={() => setDialog(null)} habitTitle={habit.title} currentChallengeDays={challenge?.total ?? 30}
+            onConfirm={days => update({ challengeDays: Math.min(365, Math.max(1, days)) })} />}
+        {/* The history stays, only the start of the challenge moves. */}
+        {dialog === 'repeat' && <RepeatChallengeModal isOpen onClose={() => setDialog(null)} habitTitle={habit.title} currentChallengeDays={challenge?.total ?? 30}
+            onConfirm={days => update({ startDate: today, challengeDays: days >= 1 && days <= 365 ? days : 30 })} />}
+    </>;
+}

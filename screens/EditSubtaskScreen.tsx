@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import type { SubTask, RepeatConfig } from '../types';
 import { DayOfWeek } from '../types';
+import { orderWeekdays } from '../utils/dateUtils';
+import { WEEKDAYS } from '../utils/habitSchedule';
 import { useStore } from '../context/AppContext';
 import { isEqual } from 'lodash-es';
 import Calendar from '../components/Calendar';
@@ -266,7 +268,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
   };
 
   return (
-    <div className="relative flex flex-col h-full bg-surface-light dark:bg-surface-dark">
+    <div className="desktop-panel relative flex flex-col h-full bg-surface-light dark:bg-surface-dark">
       <header className="flex-shrink-0 flex items-center justify-between p-2">
         <button onClick={handleRequestClose} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple">
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -304,7 +306,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
       </header>
       
       <div 
-        className="flex-grow overflow-y-auto px-4"
+        className="desktop-panel-body flex-grow overflow-y-auto px-4"
         style={{ paddingBottom: `${footerHeight}px` }}
       >
         <div className="space-y-4">
@@ -414,7 +416,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
 
               {activeRepeatView === 'weekly' && (
                 <div className="mt-4 flex justify-between">
-                  {[DayOfWeek.M, DayOfWeek.T, DayOfWeek.W, DayOfWeek.Th, DayOfWeek.F, DayOfWeek.S, DayOfWeek.Su].map(day => (
+                  {orderWeekdays(WEEKDAYS).map(day => (
                     <button
                       key={day}
                       onClick={() => toggleWeeklyDay(day)}

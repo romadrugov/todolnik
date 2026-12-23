@@ -27,6 +27,7 @@ import { defaultUiState } from '../types/uiStateTypes';
 import { toLocalISOString, doesDateMatchRepeatPattern, isPlainDueSatisfiedByCompletions, isRepeatCycleSkipped, isRepeatOccurrenceClearedForDay } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { isHabitCompletionOperation } from '../../utils/habitProgress';
+import { applyPendingOperations, mergeQueueSnapshots } from '../services/pendingOperations';
 import { saveLocalListCollaborators, saveLocalUserProfiles, getSyncQueue } from '../../db';
 
 function maxCompletedOnDate(completedOn: string[] | undefined): string | null {
@@ -102,6 +103,9 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       }
       return { data: null, error: { message: 'All retries exhausted' } };
     };
+
+    // Edits that may be sent while the requests below are in flight.
+    const queueBeforeLoad = await getSyncQueue();
 
     // Load lists (own + shared)
     const listsPromise = (async () => {
@@ -185,8 +189,9 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
     const promiseAllStartTime = Date.now();
 
     // Add timeout for Promise.all (increased to 30 seconds, as each attempt can take up to 10 sec)
+    let dataTimeoutId: ReturnType<typeof setTimeout> | undefined;
     const dataTimeout = new Promise<never>((_, reject) => {
-      setTimeout(() => {
+      dataTimeoutId = setTimeout(() => {
         const elapsed = Date.now() - promiseAllStartTime;
         logger.error(`loadUserData: Data loading timeout after ${elapsed}ms`, undefined, 'useDataLoading', {
           fingerprint: 'load_user_data_parallel_timeout',
@@ -216,6 +221,7 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
         { data: SupabaseListRow[] | null; error: { message: string } | null },
         { data: SupabaseHabitRow[] | null; error: { message: string } | null }
       ];
+      clearTimeout(dataTimeoutId);
     } catch (timeoutError) {
       logger.error('loadUserData: Promise.all timeout or error', timeoutError, 'useDataLoading', {
         fingerprint: 'load_user_data_promise_all_failed',
@@ -294,8 +300,11 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       throw new Error('Unable to load a complete user data snapshot');
     }
 
-    const loadedLists = (listsResult?.data || []).map(mapSupabaseListToAppList);
-    const loadedTasks = (tasksResult?.data || []).map(mapSupabaseTaskToAppTask).map(ensureTaskDefaults);
+    const pendingOperations = mergeQueueSnapshots(queueBeforeLoad, await getSyncQueue());
+    const loadedLists = applyPendingOperations(listsResult.data || [], pendingOperations, 'lists')
+      .map(mapSupabaseListToAppList);
+    const loadedTasks = applyPendingOperations(tasksResult.data || [], pendingOperations, 'tasks')
+      .map(mapSupabaseTaskToAppTask).map(ensureTaskDefaults);
     const loadedHabits = (habitsResult?.data || []).map(mapSupabaseHabitToAppHabit);
 
     let listsWithShared: List[] = loadedLists;

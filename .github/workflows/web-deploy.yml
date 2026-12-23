@@ -1,0 +1,73 @@
+name: Deploy Todolnik Web
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: todolnik-web-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Run web regression tests
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder-not-a-real-token
+        run: npm run test:run
+      - name: Build production web bundle
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          : "${VITE_SUPABASE_URL:?Missing Supabase URL}"
+          : "${VITE_SUPABASE_ANON_KEY:?Missing Supabase anon key}"
+          npm run build
+          test -s dist/index.html
+          test -s dist/service-worker.js
+          test -s dist/chgk_new.html
+          test -s dist/chgk-redirect.js
+      - name: Deploy to VPS (assets first, no deletions)
+        env:
+          WEB_DEPLOY_SSH_KEY: ${{ secrets.WEB_DEPLOY_SSH_KEY }}
+          WEB_DEPLOY_KNOWN_HOSTS: ${{ secrets.WEB_DEPLOY_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${WEB_DEPLOY_SSH_KEY:?Run scripts/setup-web-deploy.sh once}"
+          : "${WEB_DEPLOY_KNOWN_HOSTS:?Missing pinned SSH host key}"
+          umask 077
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          printf '%s\n' "$WEB_DEPLOY_SSH_KEY" > "$temp/key"
+          printf '%s\n' "$WEB_DEPLOY_KNOWN_HOSTS" > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          export RSYNC_RSH="ssh -i $temp/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$temp/known_hosts -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=20"
+          target='romka@46.243.6.135:.'
+          # The deployment key is restricted server-side to /var/www/todolnik.
+          # Keep old hashed bundles for currently open or cached clients.
+          rsync -rtz --delay-updates --omit-dir-times --exclude='/index.html' --exclude='/service-worker.js' --exclude='*.map' dist/ "$target/"
+          rsync -rtz --delay-updates dist/index.html "$target/"
+          rsync -rtz --delay-updates dist/service-worker.js "$target/"
+      - name: Verify the live production site
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 30 -H 'Cache-Control: no-cache' "https://todolnik.com/?deploy=$GITHUB_SHA" -o /tmp/todolnik-live-index.html
+          cmp dist/index.html /tmp/todolnik-live-index.html
+          curl -fsSL --retry 3 --max-time 30 -H 'Cache-Control: no-cache' "https://todolnik.com/service-worker.js?deploy=$GITHUB_SHA" -o /tmp/todolnik-live-sw.js
+          cmp dist/service-worker.js /tmp/todolnik-live-sw.js
+          echo "Production HTML and service worker match this commit."

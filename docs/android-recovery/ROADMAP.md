@@ -236,3 +236,11 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Owner requested the signed 0.6.14 APK (versionCode 6011). Trigger release CI for the staged branch; verify regression tests, production package, certificate, alignment and release asset before reporting success. Device and database synchronization tests remain pending.
 
 - Signed production 0.6.14 build 43.1: [CI #51352128023](https://github.com/romadrugov/todolnik/actions/runs/51352128023) succeeded (regression tests, Gradle assembly, certificate and alignment checks, production package/name/versionCode 6011, release asset upload). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.6.14-build.43.1). Physical-device regression and Supabase schedule synchronization remain unverified.
+
+
+### Android 0.8.1 — web 0.8.1 parity
+- Merged `main` (`a74a16a`) into the Android branch: offline fixes, desktop editor window, new profile and settings, new lists/tasks/habits design. From here on the branches share history, so later web changes come in with `git merge origin/main` instead of a manual port. `main` itself is unchanged.
+- Kept Android-only: PKCE sign-in and post-login hydration, Health Connect bridge, release signing and package. Still left out of the APK: AdSense tag and the ChGK page.
+- Adapted for the APK: export goes through the system share sheet (`@capacitor/filesystem`, `@capacitor/share`), privacy and terms open on todolnik.com, notification settings say that the app cannot show them yet.
+- 267 tests and the Vite build passed locally. versionName 0.8.1, versionCode 6012. Signed build requested by the owner.
+- Not verified: anything on a physical device; `delete_account` and `invite_to_list` from the APK (their default allowed origins do not include the app origin `https://localhost`).

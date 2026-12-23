@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/AppContext';
 import type { View } from '../types';
+import LegalNote from '../components/LegalNote';
 
 const appLogoUrl = new URL('../icons/Logo.png', import.meta.url).href;
 const iconListUrl = new URL('../icons/list.svg', import.meta.url).href;
@@ -207,6 +208,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ navigateTo: _navigateTo }
                             </p>
                         </div>
                     )}
+                    <LegalNote />
                 </div>
             </div>
 

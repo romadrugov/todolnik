@@ -11,7 +11,8 @@ const task: Task = {id:'task',title:'task',listId:list.id,dueDate:today,complete
 const habit: Habit = {id:'water',title:'water',type:'do',startDate:today,completedOn:[],dailyCount:2,approach:'yes_no',color:'bg-purple-100',textColor:'text-purple-800',challengeMode:false,position:0};
 const store = {
     lists:[list], tasks:[task], habits:[habit], user:{id:'test'}, initialDataStatus:'ready',
-    uiState:{expandedLists:{},hiddenCompletedLists:{}}, toggleTaskCompletion:vi.fn(),deleteTask:vi.fn(),skipTask:vi.fn(),updateListOrder:vi.fn(),updateTask:vi.fn(),updateSubtask:vi.fn(),toggleListExpanded:vi.fn(),setAllListsExpanded:vi.fn(),toggleHiddenCompleted:vi.fn()
+    uiState:{hiddenSubtasks:{},expandedLists:{},hiddenCompletedLists:{}}, toggleTaskCompletion:vi.fn(),deleteTask:vi.fn(),skipTask:vi.fn(),updateListOrder:vi.fn(),updateTask:vi.fn(),updateSubtask:vi.fn(),toggleListExpanded:vi.fn(),setAllListsExpanded:vi.fn(),toggleHiddenCompleted:vi.fn(),
+    getListRole:vi.fn(async()=>null),toggleSubtaskCompletion:vi.fn(),deleteSubtask:vi.fn(),updateSubtaskOrder:vi.fn(),addSubtask:vi.fn(),setSubtasksHidden:vi.fn()
 };
 vi.mock('../context/AppContext',()=>({useStore:()=>store}));
 vi.mock('../components/TaskList',()=>({default:({list}: {list:List})=><div>{list.name}</div>}));
@@ -22,16 +23,17 @@ beforeEach(()=>{
     host=document.createElement('div');document.body.append(host);root=createRoot(host);
 });
 afterEach(()=>{act(()=>root.unmount());host.remove();localStorage.clear();});
+const progress = () => host.querySelector('.fd-progress [role="progressbar"]')!;
 const render = () => <TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={vi.fn()} onAddTask={vi.fn()} onAddHabit={vi.fn()} navigateTo={vi.fn()} renderHabits={mix=><HabitsScreen embedded currentDate={today} habits={store.habits} renderMixedItems={mix}/>}/>;
 it('counts tasks and habits equally, excludes future habits and moves finished list cards below open habits',async()=>{
     store.habits=[{...habit,completedOn:[today]}, {...habit,id:'future',startDate:getTomorrow()}];
     await act(async()=>root.render(render()));
-    expect(host.textContent).toContain('0 / 1 tasks · 0 / 1 habits');
-    expect(host.textContent).toContain('25%');
+    expect(progress().getAttribute('aria-label')).toContain('0 / 1 tasks · 0 / 1 habits');
+    expect(progress().getAttribute('aria-valuenow')).toBe('25');
     store.tasks=[{...task,completedOn:[today]}];
     await act(async()=>root.render(render()));
-    expect(host.textContent).toContain('1 / 1 tasks · 0 / 1 habits');
-    expect(host.textContent).toContain('75%');
+    expect(progress().getAttribute('aria-label')).toContain('1 / 1 tasks · 0 / 1 habits');
+    expect(progress().getAttribute('aria-valuenow')).toBe('75');
     expect(host.querySelector('[data-home-id="list:list"]')?.getAttribute('data-completed')).toBe('true');
     store.habits=[{...habit,completedOn:[today,today]}];
     await act(async()=>root.render(render()));
@@ -40,9 +42,9 @@ it('counts tasks and habits equally, excludes future habits and moves finished l
 it('shows habit progress with no task lists',async()=>{
     store.lists=[];store.tasks=[];
     await act(async()=>root.render(render()));
-    expect(host.textContent).toContain("today's progress");
-    expect(host.textContent).toContain('0 / 1 habits');
-    expect(host.textContent).not.toContain('0 / 0 tasks');
+    expect(progress().getAttribute('aria-label')).toContain("today's progress");
+    expect(progress().getAttribute('aria-label')).toContain('0 / 1 habits');
+    expect(progress().getAttribute('aria-label')).not.toContain('0 / 0 tasks');
 });
 
 it('counts a current avoid habit until a slip is registered, without closing the habit', async()=>{
@@ -51,11 +53,11 @@ it('counts a current avoid habit until a slip is registered, without closing the
     await act(async()=>root.render(render()));
     expect(host.textContent).toContain('all done!');
     expect(host.querySelector('[data-home-id="habit:avoid"]')?.getAttribute('data-completed')).toBeNull();
-    expect(host.querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
+    expect(host.querySelector('.fd-drop.is-mini')).toBeNull();
     store.habits=[{...avoid,completedOn:[today]}];
     await act(async()=>root.render(render()));
-    expect(host.textContent).toContain('0 / 1 habits');
-    expect(host.textContent).toContain('0%');
+    expect(progress().getAttribute('aria-label')).toContain('0 / 1 habits');
+    expect(progress().getAttribute('aria-valuenow')).toBe('0');
     store.habits=[avoid];
     await act(async()=>root.render(render()));
     expect(host.textContent).toContain('all done!');
@@ -64,7 +66,7 @@ it('counts a partial quantity goal and never displays 100% until actually comple
     store.tasks=[];store.lists=[];
     store.habits=[{...habit,approach:'goal',goalType:'quantity',goalTarget:10000,currentProgress:{[today]:9999}}];
     await act(async()=>root.render(render()));
-    expect(host.textContent).toContain('99%');
+    expect(progress().getAttribute('aria-valuenow')).toBe('99');
     expect(host.textContent).not.toContain('all done!');
 });
 
@@ -129,4 +131,43 @@ it('cancels partial swipe on touchcancel, vertical scroll, pinch, or an active r
         expect(change).not.toHaveBeenCalled();
         expect(scroll.style.transform).toBe('');
     } finally { vi.useRealTimers(); }
+});
+
+it('desktop day navigation uses the same selected date and create actions', async()=>{
+    const change=vi.fn(), addTask=vi.fn(), addHabit=vi.fn();
+    await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={change} onAddTask={addTask} onAddHabit={addHabit} navigateTo={vi.fn()} renderHabits={mix=><HabitsScreen embedded currentDate={today} habits={store.habits} renderMixedItems={mix}/>}/>));
+    await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="next day"]')!.click());
+    expect(change).toHaveBeenCalledWith(getTomorrow());
+    await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="create task or habit"]')!.click());
+    const menu=host.querySelector('[aria-label="create item"]')!;
+    await act(async()=>[...menu.querySelectorAll('button')].find(b=>b.textContent?.trim()==='habit')!.click());
+    expect(addHabit).toHaveBeenCalledOnce();
+    expect(addTask).not.toHaveBeenCalled();
+});
+
+it('keeps date popover and labeled lists action separate from the daily progress',async()=>{
+    const navigate=vi.fn();
+    await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={vi.fn()} onAddTask={vi.fn()} onAddHabit={vi.fn()} navigateTo={navigate} renderHabits={mix=><HabitsScreen embedded currentDate={today} habits={store.habits} renderMixedItems={mix}/>}/>));
+    const lists=host.querySelector<HTMLButtonElement>('.desktop-lists-button')!;
+    const dates=host.querySelector('.dashboard-date-options')!;
+    expect(lists.textContent?.trim()).toBe('lists');
+    expect(dates.contains(lists)).toBe(false);
+    expect(host.querySelector('.dashboard-controls-panel')?.contains(lists)).toBe(false);
+    expect(lists.previousElementSibling?.querySelector('.dashboard-create')).not.toBeNull();
+    const other=Array.from(dates.querySelectorAll('button')).find(b=>b.textContent==='other')!;
+    await act(async()=>other.click());
+    expect(dates.querySelector('.dashboard-calendar-popover')).not.toBeNull();
+    expect(progress()).not.toBeNull();
+    await act(async()=>lists.click());
+    expect(navigate).toHaveBeenCalledWith('lists');
+});
+
+it('groups the tasks of the day by the time of their reminder',async()=>{
+    localStorage.setItem('todolnik.settings',JSON.stringify({values:{group:'time'}}));
+    store.tasks=[{...task,reminder:'09:30'},{...task,id:'late',title:'late task',reminder:'19:00'},{...task,id:'any',title:'any task'}];
+    await act(async()=>root.render(render()));
+    expect([...host.querySelectorAll<HTMLElement>('[data-home-id]')].map(el=>el.dataset.homeId)).toEqual(['habit:water','time:morning','time:evening','time:any']);
+    expect(host.querySelector('[data-home-id="time:evening"]')?.textContent).toContain('late task');
+    await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="mark task as complete: late task"]')!.click());
+    expect(store.toggleTaskCompletion.mock.calls.at(-1)?.slice(0,2)).toEqual(['late',today]);
 });

@@ -1,10 +1,13 @@
 import './index.css';
+import './components/feed/generated.css';
+import './components/feed/feed.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { StoreProvider } from './context/AppContext';
 import { ErrorProvider } from './context/ErrorContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import { watchAppearance } from './utils/appearance';
 import { registerNativeOAuthCallbacks, isNativeTodolnik } from './utils/nativeOAuth';
 
 // Capture Android OAuth deep links before the React auth store initializes.
@@ -42,6 +45,8 @@ window.addEventListener('unhandledrejection', (event) => {
   // You could also show a user-friendly notification here
   event.preventDefault();
 });
+
+watchAppearance();
 
 const root = ReactDOM.createRoot(rootElement);
 root.render(

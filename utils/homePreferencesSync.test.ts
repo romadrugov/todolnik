@@ -1,5 +1,6 @@
 import {beforeEach, expect, it} from 'vitest';
 import {HomePreferencesSync, type HomePreferencesRemote, type PreferenceRow} from './homePreferencesSync';
+import {SETTINGS_KEY, saveSettings} from './appSettings';
 import {saveHomeOrder, saveHabitDisplays, readHomeOrder} from './unifiedHome';
 
 class MemoryStorage implements Storage {
@@ -69,4 +70,60 @@ it('does not roll back an edit during an in-flight write', async () => {
     release(); await a.sync();
     expect(a.snapshot().order).toEqual(['habit:a','list:b']);
     expect(rows.get('order')).toEqual(['habit:a','list:b']);
+});
+
+const settings = (storage: Storage) => JSON.parse(storage.getItem(SETTINGS_KEY)!).values;
+it('shares account settings between devices without touching the rest', async () => {
+    const a = new MemoryStorage(), b = new MemoryStorage();
+    const first = new HomePreferencesSync('u',a,remote,()=>{});
+    const second = new HomePreferencesSync('u',b,remote,()=>{});
+    first.setSetting('accent','teal'); first.setSetting('unified',false);
+    await first.sync(); await second.sync();
+    expect(settings(b)).toEqual({accent:'teal',unified:false});
+    expect(b.getItem('todolnik.unifiedHome')).toBe('false');
+    second.setSetting('accent','pink');
+    await second.sync(); await first.sync();
+    expect(settings(a)).toEqual({accent:'pink',unified:false});
+    expect(first.snapshot()).toEqual({order:[],displays:{}});
+});
+it('seeds the layout chosen before settings were synced, never over a cloud value', async () => {
+    const old = new MemoryStorage();
+    old.setItem('todolnik.unifiedHome','false');
+    await new HomePreferencesSync('u',old,remote,()=>{}).sync();
+    expect(rows.get('setting:unified')).toBe(false);
+    const other = new MemoryStorage();
+    other.setItem('todolnik.unifiedHome','true');
+    await new HomePreferencesSync('u',other,remote,()=>{}).sync();
+    expect(rows.get('setting:unified')).toBe(false);
+    expect(other.getItem('todolnik.unifiedHome')).toBe('false');
+});
+it('does not hand settings of one account to the next one on the same device', async () => {
+    const storage = new MemoryStorage();
+    saveSettings('first',{accent:'orange',unified:false},storage);
+    const next = new HomePreferencesSync('second',storage,remote,()=>{});
+    await next.sync();
+    expect(settings(storage)).toEqual({});
+    expect(storage.getItem('todolnik.unifiedHome')).toBeNull();
+    expect(rows.size).toBe(0);
+});
+it('keeps syncing order and displays when the server rejects settings', async () => {
+    const strict: HomePreferencesRemote = {...remote, async write(items, seed) {
+        if (items.some(row => row.key.startsWith('setting:'))) throw Error('check constraint');
+        await remote.write(items, seed);
+    }};
+    const storage = new MemoryStorage();
+    const a = new HomePreferencesSync('u',storage,strict,()=>{});
+    a.setSetting('weekStart','sun'); a.setOrder(['habit:a']);
+    await a.sync();
+    expect(rows.get('order')).toEqual(['habit:a']);
+    expect(settings(storage)).toEqual({weekStart:'sun'});
+    a.stop();
+    await new HomePreferencesSync('u',storage,remote,()=>{}).sync();
+    expect(rows.get('setting:weekStart')).toBe('sun');
+});
+it('ignores settings and values it does not know', async () => {
+    rows.set('setting:accent','neon'); rows.set('setting:shadow','deep'); rows.set('setting:density','compact'); rows.set('setting:carryForward',false);
+    const storage = new MemoryStorage();
+    await new HomePreferencesSync('u',storage,remote,()=>{}).sync();
+    expect(settings(storage)).toEqual({density:'compact',carryForward:false});
 });

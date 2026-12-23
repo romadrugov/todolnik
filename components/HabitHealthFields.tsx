@@ -76,7 +76,7 @@ export default function HabitHealthFields({ metric, allowedMetrics, onMetricChan
               </svg>
             </button>
             {open && (
-              <div ref={menuRef} role="group" aria-label="health connect metrics" className="absolute top-full left-0 right-0 mt-2 bg-surface-light dark:bg-surface-dark rounded-2xl shadow-lg ring-1 ring-black/5 dark:ring-white/5 z-30 p-4 space-y-2 animate-scale-in">
+              <div ref={menuRef} data-editor-layer role="group" aria-label="health connect metrics" className="absolute top-full left-0 right-0 mt-2 bg-surface-light dark:bg-surface-dark rounded-2xl shadow-lg ring-1 ring-black/5 dark:ring-white/5 z-30 p-4 space-y-2 animate-scale-in">
                 {availableOptions.map(option => (
                   <button key={option.value} type="button" aria-pressed={metric === option.value}
                     onClick={() => { onMetricChange(option.value); setOpen(false); triggerRef.current?.focus({ preventScroll: true }); }}

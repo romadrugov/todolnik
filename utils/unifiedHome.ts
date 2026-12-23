@@ -7,7 +7,9 @@ export function unifiedHomeEnabled(storage = localStorage): boolean {
 export function setUnifiedHomeEnabled(value: boolean, storage = localStorage) {
     storage.setItem(UNIFIED_HOME_KEY, String(value));
 }
-export type HabitDisplay = { view: HabitView | 'Streak'; weeks: 1 | 2 | 3 | 4 };
+/** 'Tile' is a small square card, 'Challenge' draws the way to the goal of a challenge. */
+export const HABIT_VIEWS = ['Today', 'Tile', 'Weekly', 'Overall', 'Streak', 'Challenge'] as const satisfies readonly (HabitView | 'Tile' | 'Streak' | 'Challenge')[];
+export type HabitDisplay = { view: typeof HABIT_VIEWS[number]; weeks: 1 | 2 | 3 | 4 };
 export const DEFAULT_HABIT_DISPLAY: HabitDisplay = { view: 'Today', weeks: 1 };
 const displayKey = (userId: string) => `todolnik.habitDisplay.${userId}`;
 export function readHabitDisplays(userId: string, storage = localStorage): Record<string, HabitDisplay> {
@@ -15,7 +17,7 @@ export function readHabitDisplays(userId: string, storage = localStorage): Recor
         const records = JSON.parse(storage.getItem(displayKey(userId)) || '{}');
         return Object.fromEntries(Object.entries(records).filter(([, value]) => {
             const display = value as HabitDisplay;
-            return display && ['Today', 'Weekly', 'Overall', 'Streak'].includes(display.view) && [1,2,3,4].includes(display.weeks);
+            return display && HABIT_VIEWS.includes(display.view) && [1,2,3,4].includes(display.weeks);
         })) as Record<string, HabitDisplay>;
     } catch { return {}; }
 }
@@ -38,7 +40,12 @@ export function mergeHomeOrder(saved: string[], all: string[]): string[] {
     const valid = new Set(all);
     const retained = saved.filter(id => valid.has(id));
     const seen = new Set(retained);
-    return [...retained, ...all.filter(id => !seen.has(id))];
+    const missing = all.filter(id => !seen.has(id));
+    // Cards of the grouping by time stand where the lists stand until they are moved.
+    const firstList = retained.findIndex(id => id.startsWith('list:'));
+    if (firstList < 0) return [...retained, ...missing];
+    const isTime = (id: string) => id.startsWith('time:');
+    return [...retained.slice(0, firstList), ...missing.filter(isTime), ...retained.slice(firstList), ...missing.filter(id => !isTime(id))];
 }
 // Keep the positions of currently hidden cards, swapping only the visible slots.
 export function moveHomeItem(order: string[], visible: string[], from: string, to: string): string[] {

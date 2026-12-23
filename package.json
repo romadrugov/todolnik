@@ -1,7 +1,7 @@
 {
   "name": "todolnik",
   "private": true,
-  "version": "0.6.14",
+  "version": "0.8.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,6 +23,8 @@
     "@capacitor/app": "8.0.0",
     "@capacitor/browser": "8.0.0",
     "@capacitor/core": "8.6.0",
+    "@capacitor/filesystem": "8.1.7",
+    "@capacitor/share": "8.0.4",
     "@supabase/supabase-js": "^2.105.4",
     "dexie": "3.2.7",
     "framer-motion": "^12.26.2",

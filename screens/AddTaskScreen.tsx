@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import type { Task, RepeatConfig, SubTask, Urgency, TaskImage, List } from '../types';
 import { DayOfWeek } from '../types';
+import ConfirmCloseDialog from '../components/ConfirmCloseDialog';
+import EditorWindow, { EditorCloseButton, EditorWindowTitle } from '../components/EditorWindow';
 import { useStore } from '../context/AppContext';
 import Calendar from '../components/Calendar';
 import ImageUploader from '../components/ImageUploader';
@@ -9,7 +11,10 @@ import { isEqual } from 'lodash-es';
 import { v4 as uuidv4 } from 'uuid';
 // import { getActiveButtonColor, getInactiveButtonColor } from '../utils/themeColors'; // Зарезервировано на будущее
 import { saveScrollPosition } from '../utils/scrollPosition';
-import { migrateOldColorFormat } from '../utils/listColors';
+import { migrateOldColorFormat, listTone } from '../utils/listColors';
+import { getAppSettings } from '../utils/appSettings';
+import { orderWeekdays } from '../utils/dateUtils';
+import { WEEKDAYS } from '../utils/habitSchedule';
 import { logger } from '../utils/logger';
 
 // "Technological" hook to measure the keyboard's intrusion into the viewport.
@@ -75,35 +80,9 @@ interface AddTaskScreenProps {
   onDone: () => void;
   taskToEdit?: Partial<Task> | null;
   currentDate?: string;
+  /** Desktop: shown as a window over the current screen. */
+  windowed?: boolean;
 }
-
-const ConfirmCloseDialog = ({
-    isOpen,
-    onClose,
-    onConfirm,
-} : {
-    isOpen: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-}) => {
-    if (!isOpen) return null;
-    return (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300 ease-in-out">
-            <div className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 shadow-xl max-w-sm w-full space-y-4 animate-scale-in">
-                <h2 className="text-headline-small text-on-surface-light dark:text-on-surface-dark">unsaved changes</h2>
-                <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                    you have unsaved changes. leave without saving?
-                </p>
-                <div className="flex justify-end space-x-3 pt-4">
-                    <button onClick={onClose} className="px-4 py-2 rounded-full font-medium bg-transparent text-primary-light dark:text-primary-dark hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors ripple">keep editing</button>
-                    <button onClick={onConfirm} className="px-6 py-2 rounded-full font-medium bg-error-container-light dark:bg-error-container-dark text-on-error-container-light dark:text-on-error-container-dark hover:opacity-90 transition-opacity ripple">
-                        discard
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-};
 
 const DeleteTaskDialog = ({
     isOpen,
@@ -314,7 +293,7 @@ const normalizeImages = (images: any): TaskImage[] => {
   });
 };
 
-const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentDate }) => {
+const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentDate, windowed = false }) => {
   const { lists, addTask, updateTask, deleteTask, addList, defaultListId, uploadTaskImages, user, getListRole } = useStore();
 
   const [canManageTasksForList, setCanManageTasksForList] = useState<boolean | null>(null); // null = loading or no list
@@ -326,7 +305,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
   const [dueDate, setDueDate] = useState(new Date().toISOString().split('T')[0]);
   const [repeatConfig, setRepeatConfig] = useState<RepeatConfig | null>(null);
   const [isRepeatEnabled, setIsRepeatEnabled] = useState(false);
-  const [carryOverEnabled, setCarryOverEnabled] = useState(true);
+  const [carryOverEnabled, setCarryOverEnabled] = useState(() => getAppSettings().carryForward);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState('09:00'); // Default to 9:00 AM
   const [isReminderTimePickerOpen, setIsReminderTimePickerOpen] = useState(false);
@@ -388,6 +367,17 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
   const [isTitleVisible, setIsTitleVisible] = useState(true);
   
   const isNavigatingAway = useRef(false);
+  // Closing goes back in history, so it must happen once and only while the editor is open.
+  const canCloseRef = useRef(true);
+  useEffect(() => {
+    canCloseRef.current = true;
+    return () => { canCloseRef.current = false; };
+  }, []);
+  const closeEditor = () => {
+    if (!canCloseRef.current) return;
+    canCloseRef.current = false;
+    onDone();
+  };
 
   // Refs for toggle switches to sync styles
   const carryOverToggleRef = useRef<HTMLButtonElement>(null);
@@ -577,7 +567,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         listId: defaultListIdValue,
         dueDate: defaultDueDate,
         repeatConfig: null,
-        carryOver: true,
+        carryOver: getAppSettings().carryForward,
         subtasks: [],
         reminder: null,
         urgency: null,
@@ -1043,8 +1033,31 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       setIsConfirmingClose(true);
     } else {
       setPendingLists([]);
-      onDone();
+      closeEditor();
     }
+  };
+
+  const closeNestedLayer = (): boolean => {
+    if (isConfirmingClose) setIsConfirmingClose(false);
+    else if (isDeleteDialogOpen) setIsDeleteDialogOpen(false);
+    else if (previewOpen) setPreviewOpen(false);
+    else if (isHoursDropdownOpen || isMinutesDropdownOpen) {
+      setIsHoursDropdownOpen(false);
+      setIsMinutesDropdownOpen(false);
+    } else if (showNewListInput) {
+      setShowNewListInput(false);
+      setNewListName('');
+    } else if (isListSelectorOpen || isUrgencySelectorOpen || isDatePickerOpen || isReminderTimePickerOpen || isMenuOpen) {
+      setIsListSelectorOpen(false);
+      setIsUrgencySelectorOpen(false);
+      setIsDatePickerOpen(false);
+      setShowDateCalendar(false);
+      setIsReminderTimePickerOpen(false);
+      setIsMenuOpen(false);
+    } else if (Object.values(tooltipOpen).some(Boolean)) {
+      setTooltipOpen({ carryForward: false, reminder: false, repeat: false, urgency: false });
+    } else return false;
+    return true;
   };
 
   const handleDiscardChanges = () => {
@@ -1053,7 +1066,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
     setIsConfirmingClose(false);
     // onDone will trigger history.back() in App.tsx
     // The flag will prevent the dialog from showing when popstate fires
-    onDone();
+    closeEditor();
   };
   
   useEffect(() => {
@@ -1925,7 +1938,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       
       logger.debug('Calling onDone() to close screen', undefined, 'AddTaskScreen');
     setPendingLists([]);
-    onDone();
+    closeEditor();
       logger.debug('onDone() called', undefined, 'AddTaskScreen');
     } catch (error) {
       logger.error('Failed to save task', error, 'AddTaskScreen');
@@ -1962,7 +1975,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         isNavigatingAway.current = true;
         await deleteTask(taskToEdit.id);
         setIsDeleteDialogOpen(false);
-        onDone();
+        closeEditor();
         } catch (error) {
             logger.error('Failed to delete task', error, 'AddTaskScreen');
             isNavigatingAway.current = false;
@@ -2217,22 +2230,25 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
     );
   };
 
+  const windowTitle = taskToEdit?.id ? 'edit task' : 'new task';
   const selectedListName =
     lists.find(list => list.id === listId)?.name ??
     pendingLists.find(list => list.id === listId)?.name ??
     'select a list';
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden">
+    <EditorWindow windowed={windowed} label={windowTitle} onRequestClose={handleRequestClose} closeNestedLayer={closeNestedLayer}>
       <header className="flex-shrink-0 flex items-center justify-between px-3 py-2 relative">
+        {windowed ? <EditorWindowTitle>{windowTitle}</EditorWindowTitle> : (
         <button onClick={handleRequestClose} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple z-10 flex-shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12l7.5-7.5M21 12H3" />
           </svg>
         </button>
+        )}
 
         {/* Title in header when scrolled */}
-        {!isTitleVisible && title.trim() && (
+        {!windowed && !isTitleVisible && title.trim() && (
           <div className="absolute left-1/2 -translate-x-1/2 text-center pointer-events-none z-0">
             <span className="text-body-medium text-on-surface-light dark:text-on-surface-dark font-medium truncate max-w-[200px] block">
               {title.trim()}
@@ -2241,7 +2257,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         )}
 
         <div className="relative flex items-center gap-1 z-10 flex-shrink-0" ref={menuRef}>
-            {taskToEdit && canDeleteTasksForList !== false && (
+            {taskToEdit && (!windowed || taskToEdit.id) && canDeleteTasksForList !== false && (
                 <>
                     <button
                         onClick={() => setIsMenuOpen(prev => !prev)}
@@ -2270,12 +2286,13 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                     )}
                 </>
             )}
+            {windowed && <EditorCloseButton onClick={handleRequestClose} />}
         </div>
       </header>
       
       <div 
         ref={scrollContainerRef}
-        className="flex-grow overflow-y-auto px-4 min-h-0"
+        className="desktop-panel-body flex-grow overflow-y-auto px-4 min-h-0"
       >
         <div className="space-y-4">
             <div className={highlightTitle ? 'field-highlight-glow rounded-lg px-2 py-1' : ''}>
@@ -2404,7 +2421,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         setListId(list.id); 
                                         setIsListSelectorOpen(false); 
                                     }}
-                                    className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${migratedColors.textColor} ${migratedColors.color} hover:opacity-90 transition-opacity`}
+                                    className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${migratedColors.textColor} ${listTone(migratedColors.color)} hover:opacity-90 transition-opacity`}
                                     style={{
                                         WebkitTapHighlightColor: 'transparent'
                                     }}
@@ -2428,7 +2445,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         setListId(pending.id); 
                                         setIsListSelectorOpen(false); 
                                     }}
-                                    className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${migratedColors.textColor} ${migratedColors.color} hover:opacity-90 transition-opacity`}
+                                    className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${migratedColors.textColor} ${listTone(migratedColors.color)} hover:opacity-90 transition-opacity`}
                                     style={{
                                         WebkitTapHighlightColor: 'transparent'
                                     }}
@@ -3324,13 +3341,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         <div className="pt-4 border-t border-outline-light/20 dark:border-outline-dark/20">
                                             <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mb-2">select days</div>
                                             <div className="flex justify-between gap-2">
-                                <DayButton day={DayOfWeek.M} />
-                                <DayButton day={DayOfWeek.T} />
-                                <DayButton day={DayOfWeek.W} />
-                                <DayButton day={DayOfWeek.Th} />
-                                <DayButton day={DayOfWeek.F} />
-                                <DayButton day={DayOfWeek.S} />
-                                <DayButton day={DayOfWeek.Su} />
+                                {orderWeekdays(WEEKDAYS).map(day => <DayButton key={day} day={day} />)}
                             </div>
                                         </div>
                                     </>
@@ -3671,7 +3682,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
       </div>
       
       {listId && !listId.startsWith('temp-') && canManageTasksForList === false && (
-        <div className="fixed left-0 right-0 bottom-[5.5rem] z-10 px-4 py-2 bg-error-container-light/90 dark:bg-error-container-dark/90 text-on-error-container-light dark:text-on-error-container-dark text-body-small text-center">
+        <div className="desktop-panel-permission fixed left-0 right-0 bottom-[5.5rem] z-10 px-4 py-2 bg-error-container-light/90 dark:bg-error-container-dark/90 text-on-error-container-light dark:text-on-error-container-dark text-body-small text-center">
           View-only access to this list. You cannot add or edit tasks here.
         </div>
       )}
@@ -3751,7 +3762,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         onClose={() => setIsConfirmingClose(false)}
         onConfirm={handleDiscardChanges}
       />
-    </div>
+    </EditorWindow>
   );
 };
 

@@ -209,3 +209,18 @@ Vercel автоматически деплоит изменения при ка�
 - Проверьте, что DNS записи правильные
 - В Vercel должно быть "Valid Configuration" для домена
 
+
+## Production: web-first workflow (todolnik.com)
+
+The production VPS serves `/var/www/todolnik`. On the owner's Mac, run
+`bash scripts/setup-web-deploy.sh` once using the existing trusted personal SSH
+connection. It creates a separate GitHub Actions key restricted to write-only
+rsync in the web root, pins the VPS host key and stores the key in GitHub
+Secrets. Keep your personal SSH key private. The CI key is not an Android
+signing key.
+
+On pushes to `main`, GitHub Actions runs web tests, builds with the existing
+Supabase client configuration, uploads assets before HTML and service worker,
+and compares the live HTML and service worker with the built files. It does
+not delete previously deployed assets or build any Android APK. Android builds
+remain separate and manual. The first setup dispatches the workflow manually.

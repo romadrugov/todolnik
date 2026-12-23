@@ -9,7 +9,10 @@ function isValidEmail(value: string): boolean {
     const t = value.trim();
     return t.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 }
-import { migrateOldColorFormat, listColorOptions } from '../utils/listColors';
+import { ArrowLeft, Pencil, Plus } from 'lucide-react';
+import { badgeShape, People } from '../components/feed/ui';
+import { isPlainDueSatisfiedByCompletions } from '../utils/dateUtils';
+import { feedTone, listColorOptions, listTone } from '../utils/listColors';
 import { getScrollPosition } from '../utils/scrollPosition';
 
 const EditListDialog: React.FC<{
@@ -154,7 +157,7 @@ const EditListDialog: React.FC<{
                                 key={colorOption.color}
                 onClick={canEdit ? () => setSelectedColor(colorOption) : undefined}
                 disabled={!canEdit}
-                className={`w-full aspect-square rounded-xl ${colorOption.color} border-2 transition-all ${
+                className={`w-full aspect-square rounded-xl ${listTone(colorOption.color)} border-2 transition-all ${
                   selectedColor.color === colorOption.color
                     ? 'border-primary-light dark:border-primary-dark ring-2 ring-primary-light/30 dark:ring-primary-dark/30 scale-110'
                     : 'border-transparent hover:scale-105'
@@ -174,7 +177,7 @@ const EditListDialog: React.FC<{
                 </div>
 
                 {/* Preview */}
-                <div className={`${selectedColor.color} rounded-2xl p-4 transition-all duration-200`}>
+                <div className={`${listTone(selectedColor.color)} rounded-2xl p-4 transition-all duration-200`}>
                     <div className="flex items-baseline">
                         <span className={`font-bold text-title-medium ${selectedColor.textColor}`}>
                             {listName.trim() ? (
@@ -360,7 +363,7 @@ const AddListDialog: React.FC<{
                             <button
                                 key={colorOption.color}
                                 onClick={() => setSelectedColor(colorOption)}
-                                className={`w-full aspect-square rounded-xl ${colorOption.color} border-2 transition-all ${
+                                className={`w-full aspect-square rounded-xl ${listTone(colorOption.color)} border-2 transition-all ${
                                     selectedColor.color === colorOption.color
                                         ? 'border-primary-light dark:border-primary-dark ring-2 ring-primary-light/30 dark:ring-primary-dark/30 scale-110'
                                         : 'border-transparent hover:scale-105'
@@ -380,7 +383,7 @@ const AddListDialog: React.FC<{
                 </div>
 
                 {/* Preview */}
-                <div className={`${selectedColor.color} rounded-2xl p-4 transition-all duration-200`}>
+                <div className={`${listTone(selectedColor.color)} rounded-2xl p-4 transition-all duration-200`}>
                     <div className="flex items-baseline">
                         <span className={`font-bold text-title-medium ${selectedColor.textColor}`}>
                             {listName.trim() ? (
@@ -525,6 +528,8 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
     const getTaskCountForList = (listId: string) => {
         return tasks.filter(task => task.listId === listId).length;
     };
+    const countOpenTasks = (listId: string) => tasks.filter(task =>
+        task.listId === listId && (task.repeat || !isPlainDueSatisfiedByCompletions(task.dueDate, task.completedOn))).length;
     
     const handleDialogClose = () => {
         setIsEditDialogOpen(false);
@@ -596,17 +601,11 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
 
     return (
         <div className="relative">
-            <header className="sticky top-0 z-20 flex-shrink-0 flex items-center justify-between px-3 py-2 bg-surface-light dark:bg-surface-dark relative">
-                <button onClick={onBack} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 ripple z-10 flex-shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-on-surface-variant-light dark:text-on-surface-variant-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12l7.5-7.5M21 12H3" />
-                    </svg>
-                </button>
-                <h1 className="absolute left-1/2 -translate-x-1/2 text-title-large font-medium text-on-surface-light dark:text-on-surface-dark">
-                    Lists
-                </h1>
+            <header className="sticky top-0 z-20 flex items-center gap-1 px-2 py-2 bg-surface-light dark:bg-surface-dark">
+                <button type="button" onClick={onBack} className="fd-icon" aria-label="back"><ArrowLeft size={24} aria-hidden="true" /></button>
+                <h1 className="fd-title">lists</h1>
             </header>
-            <div className="px-4 pt-4">
+            <div className="px-4 pt-2">
                 <div className="space-y-3 pb-24">
                     {sortedLists.length === 0 && initialDataStatus !== 'ready' ? (
                         <InitialDataState status={initialDataStatus} />
@@ -673,64 +672,28 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                             </div>
                         </div>
                     ) : (
-                        sortedLists.map(list => {
-                        // Migrate old color format to new one if needed
-                        const migratedColors = migrateOldColorFormat(list.color, list.textColor);
-                        const displayColor = migratedColors.color;
-                        const displayTextColor = migratedColors.textColor;
-                        const showAvatars = list.sharedWithAvatars && list.sharedWithAvatars.some((a) => a.userId !== user?.id);
-
-                        return (
-                        <div 
-                            key={list.id} 
-                            className={`relative p-4 rounded-2xl flex justify-between items-center transition-all duration-200 active:scale-[0.98] ${displayColor} ripple cursor-pointer`}
-                            onClick={() => onSelectList(list.id)}
-                        >
-                           <div className="relative flex-grow flex items-center gap-2 pr-2 min-w-0">
-                                {showAvatars && (
-                                    <div className="flex flex-shrink-0" aria-hidden>
-                                        {list.sharedWithAvatars!.slice(0, 4).map((a, i) => {
-                                            const isCurrentUser = a.userId === user?.id;
-                                            const avatarUrl = isCurrentUser ? user?.picture : a.avatarUrl;
-                                            return (
-                                                <div
-                                                    key={a.userId}
-                                                    className={`rounded-full overflow-hidden ring-2 flex-shrink-0 w-6 h-6 -ml-3 first:ml-0 ${displayColor.replace(/\bbg-/g, 'ring-')}`}
-                                                    style={{ zIndex: i }}
-                                                    title="People & access"
-                                                >
-                                                    {avatarUrl ? (
-                                                        <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
-                                                    ) : (
-                                                        <div className="w-full h-full bg-on-surface-light/20 dark:bg-on-surface-dark/20 flex items-center justify-center text-[10px] font-medium text-on-surface-light dark:text-on-surface-dark">
-                                                            ?
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                                <span className={`font-bold text-title-medium truncate user-text ${displayTextColor}`}>{list.name}</span>
-                                <span className={`ml-0.5 flex-shrink-0 text-sm font-normal ${displayTextColor} opacity-70`}>({getTaskCountForList(list.id)})</span>
-                           </div>
-                            <div className="relative flex items-center">
-                                <button 
-                                    onClick={(e) => { 
-                                        e.stopPropagation(); 
-                                        handleEditList(list);
-                                    }} 
-                                    className={`${displayTextColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity relative`}
-                                    aria-label={`Edit ${list.name}`}
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.5L15.232 5.232z" />
-                                    </svg>
-                                </button>
-                            </div>
+                        <div className="fd-lists">
+                            {sortedLists.map((list, i) => {
+                                const open = countOpenTasks(list.id);
+                                const total = getTaskCountForList(list.id);
+                                const people = (list.sharedWithAvatars ?? []).map(person => person.userId === user?.id ? { ...person, avatarUrl: user?.picture } : person);
+                                return <section key={list.id} className={`${feedTone(list.color)} fd-list-card`} style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
+                                    <span className={`fd-shape fd-num ${open ? badgeShape(list.id) : 'shape-burst'}`} aria-hidden="true">{open}</span>
+                                    <button type="button" className="fd-icon" aria-label={`Edit ${list.name}`} onClick={() => handleEditList(list)}><Pencil size={20} aria-hidden="true" /></button>
+                                    <h2><button type="button" className="fd-cover user-text" onClick={() => onSelectList(list.id)}><span>{list.name}</span></button></h2>
+                                    <p className="fd-note flex items-center">
+                                        {open ? `${open} open` : total ? 'all done' : 'no tasks yet'}
+                                        {people.some(person => person.userId !== user?.id) && <People people={people} title="people with access" />}
+                                    </p>
+                                </section>;
+                            })}
+                            <button type="button" className="fd-list-card is-new" aria-label="create new list" onClick={() => setIsAddDialogOpen(true)}
+                                style={{ animationDelay: `${Math.min(sortedLists.length, 8) * 45}ms` }}>
+                                <span className="fd-shape shape-circle"><Plus size={32} aria-hidden="true" /></span>
+                                <span className="text-lg font-medium">new list</span>
+                            </button>
                         </div>
-                    );
-                    }))}
+                    )}
                     
                     {/* Show hint to create first task if lists exist but no tasks */}
                     {sortedLists.length > 0 && tasks.length === 0 && (
@@ -763,18 +726,6 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                     )}
                 </div>
             </div>
-            {sortedLists.length > 0 && (
-             <button
-                onClick={() => setIsAddDialogOpen(true)}
-                className={`fixed ${unified ? "bottom-[max(1.5rem,env(safe-area-inset-bottom))]" : "bottom-24"} right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-10 ripple text-label-large`}
-                aria-label="create new list"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
-                </svg>
-                <span>create list</span>
-            </button>
-            )}
             <AddListDialog
                 isOpen={isAddDialogOpen}
                 onClose={handleDialogClose}

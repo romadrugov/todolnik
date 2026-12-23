@@ -3,6 +3,8 @@
 import { RepeatConfig } from '../types';
 import { doesDateMatchRepeatPattern, toLocalISOString, createLocalDateTimeFromDateAndTime } from './dateUtils';
 import { logger } from './logger';
+import { remindersAllowed } from './notificationSettings';
+import type { CheckinRecord } from './eveningCheckin';
 
 export interface NotificationData {
   taskId: string;
@@ -32,6 +34,8 @@ export async function scheduleTaskReminder(
 ): Promise<void> {
   logger.debug('scheduleTaskReminder called', { taskId, taskTitle, dueDate, reminderTime }, 'notifications');
   
+  if (!remindersAllowed()) return;
+
   if (!('Notification' in window)) {
     logger.warn('Notifications API not available in this browser', undefined, 'notifications');
     return;
@@ -439,8 +443,12 @@ export async function updateAllTaskReminders(
   logger.debug('updateAllTaskReminders: Found existing notifications to cancel', { count: allNotifications.length }, 'notifications');
   
   for (const notification of allNotifications) {
+    if (notification.type === 'checkin') continue;
     await cancelTaskReminder(notification.taskId, notification.dueDate, notification.reminderTime);
   }
+
+  // Turned off on this device: everything scheduled earlier is cancelled above.
+  if (!remindersAllowed()) return;
 
   // Schedule new notifications for ближайший горизонт (например, 30 дней)
   const HORIZON_DAYS = 30;
@@ -521,6 +529,49 @@ export async function updateAllTaskReminders(
     } catch (error) {
       logger.warn('Could not request notification check', error, 'notifications');
     }
+  }
+}
+
+let checkinWrite: Promise<void> = Promise.resolve();
+/** Replaces the scheduled evening check-ins; an empty list turns them off. Calls run one after another. */
+export function replaceCheckins(records: CheckinRecord[]): Promise<void> {
+  checkinWrite = checkinWrite.then(async () => {
+    const db = await openNotificationDB();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction(['scheduledNotifications'], 'readwrite');
+        const store = transaction.objectStore('scheduledNotifications');
+        const request = store.getAll();
+        request.onsuccess = () => {
+          for (const record of request.result) if (record.type === 'checkin') store.delete(record.id);
+          for (const record of records) store.put(record);
+        };
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } finally {
+      db.close();
+    }
+  }).catch(error => logger.error('Error updating evening check-ins', error, 'notifications'));
+  return checkinWrite;
+}
+
+/** Shows a notification right away. Returns false when the browser cannot show it. */
+export async function showTestNotification(): Promise<boolean> {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return false;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration?.active) return false;
+    await registration.showNotification('todolnik', {
+      body: 'Notifications work on this device',
+      icon: '/icon-192.png',
+      tag: 'test',
+      data: { type: 'test' },
+    });
+    return true;
+  } catch (error) {
+    logger.error('Error showing test notification', error, 'notifications');
+    return false;
   }
 }
 
