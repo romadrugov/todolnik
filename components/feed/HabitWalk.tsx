@@ -4,6 +4,15 @@ import type { Habit } from '../../types';
 import { getToday } from '../../utils/dateUtils';
 import { habitDay, formatAmount } from './habitDay';
 
+/** Days of a challenge in the corner of a card: a ring that closes, and the numbers. */
+export const ChallengeBadge = ({ completed, total }: { completed: number; total: number }) => <span className="fd-challenge">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        {completed > 0 && <circle cx="12" cy="12" r="9" pathLength={total} strokeDasharray={`${completed} ${total}`} />}
+    </svg>
+    <span><b className="fd-num">{completed}</b> of {total} days</span>
+</span>;
+
 /** Steps or kilometres that come from the phone: the way to the goal, with somebody walking it. */
 export function HabitWalk({ habit, date }: { habit: Habit; date: string }) {
     const day = habitDay(habit, date);

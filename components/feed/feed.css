@@ -139,6 +139,11 @@ html[data-look="calm"] .fd-drop:not(.is-full, .is-slip) { background: color-mix(
 @keyframes fd-wave { to { transform: translateX(calc(-100% / 11)); } }
 @keyframes fd-wave-end { from { transform: translateY(3px); } to { transform: translateY(-3px); } }
 .fd-habit .fd-wave { --wave: var(--tone-accent); margin-top: 10px; }
+.fd-challenge { align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: -4px -4px 0 0; padding: 0 12px 0 5px; border-radius: 16px; background: var(--tone-track); color: var(--tone-on); font-size: .8125rem; font-weight: 500; white-space: nowrap; }
+html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone-accent) 14%, var(--fd-calm-card)); }
+.fd-challenge > svg { width: 24px; height: 24px; transform: rotate(-90deg); }
+.fd-challenge circle { fill: none; stroke: var(--tone-accent); stroke-width: 4; stroke-linecap: round; opacity: .25; }
+.fd-challenge circle + circle { opacity: 1; transition: stroke-dasharray var(--spring-slow-time) var(--spring-slow); }
 .fd-walk-count { padding-top: 8px; font-size: 1rem; line-height: 2.25rem; }
 .fd-walk-count > b { margin-right: 2px; font-size: 2.25rem; letter-spacing: -.03em; }
 .fd-walk { position: relative; height: 66px; margin-top: 4px; color: var(--tone-accent); }
