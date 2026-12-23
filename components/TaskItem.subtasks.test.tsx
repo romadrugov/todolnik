@@ -58,3 +58,21 @@ it('opens a sheet by a tap on a subtask and deletes only after a second tap', as
   await act(async () => button('move').click());
   expect(move).toHaveBeenCalledWith(task.subtasks![0], 'task');
 });
+
+it('opens the subtasks of a done task while completed ones are hidden', async () => {
+  const day = '2026-12-23';
+  const sub = (id: string, completedOn: string[]) => ({ ...task.subtasks![0], id, title: id, completedOn });
+  const render = (subtasks: unknown[], completedOn: string[]) => act(async () => root.render(
+    <TaskItem task={{ ...task, completedOn, subtasks } as Task} currentDate={day} showCompleted={false} />));
+  const rows = () => host.querySelectorAll('.fd-subtasks [role="button"]').length;
+  const more = () => host.querySelector<HTMLButtonElement>('.fd-more')!;
+  await render([sub('one', [day]), sub('two', [])], []);
+  expect(rows()).toBe(1);
+  await render([sub('one', [day]), sub('two', [day])], [day]);
+  expect(rows()).toBe(0);
+  expect(more().getAttribute('aria-expanded')).toBe('false');
+  await act(async () => more().click());
+  expect(rows()).toBe(2);
+  await act(async () => more().click());
+  expect(rows()).toBe(0);
+});

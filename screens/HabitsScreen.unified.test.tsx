@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HabitsScreen from './HabitsScreen';
+import HabitCard from '../components/feed/HabitCard';
 import CreateItemMenu from '../components/CreateItemMenu';
 import MixedHomeList from '../components/MixedHomeList';
 import { getToday, getTomorrow, getYesterday } from '../utils/dateUtils';
@@ -259,6 +260,26 @@ describe('avoid streak widget',()=>{
             expect(document.querySelector('[role="dialog"][aria-label="avoid goal"]')).not.toBeNull();
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
         }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
+    });
+    it('has a slip button and a flame with the streak on a collapsed challenge',async()=>{
+        (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+        const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
+        const date=getToday();
+        const avoid:Habit={...habits[0],id:'avoid',title:'avoid habit',type:'avoid',startDate:getYesterday(),challengeMode:true,challengeDays:30};
+        const toggle=vi.fn();
+        const render=(habit:Habit)=>act(async()=>app.render(<HabitCard habit={habit} display={{view:'Challenge',weeks:1}} date={date} isExpanded={false} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
+        const slip=()=>button('slip',container);
+        try{
+            await render(avoid);
+            expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toMatch(/^\d+ days? in a row$/);
+            expect(container.querySelector('.fd-drop')).toBeNull();
+            expect(slip().getAttribute('aria-pressed')).toBe('false');
+            await act(async()=>slip().click());
+            expect(toggle).toHaveBeenCalledWith('avoid',date);
+            await render({...avoid,completedOn:[date]});
+            expect(slip().getAttribute('aria-pressed')).toBe('true');
+            expect(container.querySelector('.fd-flame')).toBeNull();
+        }finally{act(()=>app.unmount());container.remove();}
     });
     it('shows the streak as a square, marks and unmarks a slip and changes back',async()=>{
         (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;

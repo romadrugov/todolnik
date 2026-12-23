@@ -106,7 +106,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         : <span className="block text-lg font-medium user-text">{habit.title}</span>;
     const drop = (size?: 'is-mini') => <HabitDrop habit={habit} date={date} size={size} onTap={canMark ? tap : undefined} />;
     const goal = challenge && !challenge.isCompleted ? `${challenge.completed} of ${challenge.total} days` : '';
-    const inARow = streak > 0 ? `${streak} ${daysWord(streak)} in a row` : today === habit.startDate ? 'first day' : '';
+    const firstDay = streak === 0 && today === habit.startDate ? 'first day' : '';
     const note = (...parts: string[]) => {
         const text = parts.filter(Boolean).join(' · ');
         return text ? <p className="fd-note user-text">{text}</p> : null;
@@ -124,8 +124,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
     </div>;
     const isAvoidToggle = habit.type === 'avoid' && !day.isGoal;
     const pill = <button type="button" className={`fd-pill ${day.isDone ? 'is-on' : ''} ${day.isSlip ? 'is-slip' : ''}`} disabled={!day.canEdit || !canMark} onClick={tap}>
-        {isAvoidToggle ? day.isSlip ? 'unmark slip' : <><HabitSlipIcon />mark slip</>
-            : day.isDone ? <><Check size={18} aria-hidden="true" />done</> : day.isCounted ? `${formatAmount(day.value)} of ${formatAmount(day.target)}` : 'mark done'}
+        {day.isDone ? <><Check size={18} aria-hidden="true" />done</> : day.isCounted ? `${formatAmount(day.value)} of ${formatAmount(day.target)}` : 'mark done'}
     </button>;
 
     let card: React.ReactNode;
@@ -143,14 +142,20 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         const isWalk = isToday && day.isAutomatic && day.isGoal;
         // The walk shows its own numbers and has the challenge in the corner.
         const isUnderway = day.isScheduled && !day.isDone && habit.currentProgress?.[date] != null;
-        const details = isWalk ? note(isUnderway ? '' : status) : isToday ? note(status, goal) : view === 'Challenge' ? note(goal || status) : note(goal, inARow);
+        const details = isWalk ? note(isUnderway ? '' : status) : isToday ? note(status, goal) : view === 'Challenge' ? note(goal || status) : note(goal, firstDay);
+        // A slip is not a success to tick off, so its button says what it records.
+        const slip = <button type="button" className={`fd-slip ${day.isSlip ? 'is-slip' : ''}`} disabled={!day.canEdit || !canMark} aria-pressed={day.isSlip}
+            aria-label={`${day.isSlip ? 'unmark slip' : 'mark slip'}: ${habit.title}`} onClick={tap}><HabitSlipIcon />slip</button>;
         // Something is always left to mark the day with, collapsed or not.
-        const action = isWalk ? goal && <ChallengeBadge completed={challenge!.completed} total={challenge!.total} /> : !isExpanded ? drop('is-mini') : isToday ? drop() : view === 'Weekly' ? null : pill;
+        const action = isWalk ? goal && <ChallengeBadge completed={challenge!.completed} total={challenge!.total} /> : isToday ? drop() : isExpanded && view === 'Weekly' ? null : isAvoidToggle && day.isScheduled ? slip : isExpanded ? pill : drop('is-mini');
         const wave = isToday && !isWalk && habit.type === 'do' && (challenge && !day.isCounted ? !challenge.isCompleted && challenge.completed / challenge.total : day.isCounted && day.fraction);
         card = <div className="fd-habit">
             <div className="fd-line">
                 <div className="is-grow">
-                    <h3>{name}</h3>
+                    <div className="fd-habit-name">
+                        <h3>{name}</h3>
+                        {!isToday && streak > 0 && <span className="fd-flame fd-num" role="img" aria-label={`${streak} ${daysWord(streak)} in a row`}>🔥 {streak}</span>}
+                    </div>
                     {isExpanded && details}
                     {isToday && habit.details && <p className="fd-note user-text line-clamp-2">{habit.details}</p>}
                 </div>
