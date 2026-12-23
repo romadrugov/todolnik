@@ -244,3 +244,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Adapted for the APK: export goes through the system share sheet (`@capacitor/filesystem`, `@capacitor/share`), privacy and terms open on todolnik.com, notification settings say that the app cannot show them yet.
 - 267 tests and the Vite build passed locally. versionName 0.8.1, versionCode 6012. Signed build requested by the owner.
 - Not verified: anything on a physical device; `delete_account` and `invite_to_list` from the APK (their default allowed origins do not include the app origin `https://localhost`).
+
+- Signed production 0.8.1 build 45.1: [CI #51438529929](https://github.com/romadrugov/todolnik/actions/runs/51438529929) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6012). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.8.1-build.45.1). Physical-device check by the owner remains pending.
