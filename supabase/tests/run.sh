@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the schema in a throwaway local Postgres and runs the access tests.
 # Usage: supabase/tests/run.sh   (needs initdb/pg_ctl/psql; PG_BIN overrides their folder)
+# ROLLBACK=<file in supabase/rollback> undoes a migration before the tests.
 # STOP_BEFORE=<migration version> applies only earlier migrations; SKIP_TESTS=1 only builds the schema.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -25,6 +26,7 @@ for f in "$root"/supabase/migrations/2*.sql; do
   run -1 -f "$f"
   if [[ "$version" == 20260204000000 ]]; then run -f "$root/supabase/tests/baseline_live_only.sql"; fi
 done
+if [[ -n "${ROLLBACK:-}" ]]; then run -1 -f "$root/supabase/rollback/$ROLLBACK"; fi
 if [[ -n "${HASHES:-}" ]]; then run -At -F $'\t' -f "$HASHES"; fi
 if [[ -z "${SKIP_TESTS:-}" ]]; then
   shopt -s nullglob
