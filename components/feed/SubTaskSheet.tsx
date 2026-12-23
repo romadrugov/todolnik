@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { CalendarDays, Pencil, Repeat, Trash2 } from 'lucide-react';
+import React from 'react';
+import { CalendarDays, Repeat } from 'lucide-react';
 import type { SubTask } from '../../types';
+import EditDelete from './EditDelete';
 import Sheet from './Sheet';
 import { TaskCheck } from './ui';
 
@@ -9,8 +10,8 @@ export default function SubTaskSheet({ subtask, taskTitle, tone, checked, onClos
     subtask: SubTask; taskTitle: string; tone: string; checked: boolean; onClose: () => void;
     onToggle?: () => void; onMoveDate?: () => void; onEdit?: () => void; onDelete?: () => void;
 }) {
-    const [sure, setSure] = useState(false);
-    return <Sheet label={subtask.title} className={tone} onClose={onClose}>{close => <>
+    return <Sheet label={subtask.title} className={tone} onClose={onClose}
+        footer={(onEdit || onDelete) && (close => <EditDelete close={close} onEdit={onEdit} onDelete={onDelete} />)}>{close => <>
         <div className="flex items-start gap-1 -ml-2">
             <TaskCheck checked={checked} onToggle={onToggle}
                 label={checked ? `mark subtask as incomplete: ${subtask.title}` : `mark subtask as complete: ${subtask.title}`} />
@@ -23,12 +24,8 @@ export default function SubTaskSheet({ subtask, taskTitle, tone, checked, onClos
             </div>
         </div>
         {subtask.details && <p className="user-text whitespace-pre-line break-words">{subtask.details}</p>}
-        {(onMoveDate || onEdit || onDelete) && <div className="fd-group is-actions" role="group" aria-label="actions">
-            {onMoveDate && <button type="button" onClick={() => close(onMoveDate)}><CalendarDays size={22} aria-hidden="true" />move</button>}
-            {onEdit && <button type="button" onClick={() => close(onEdit)}><Pencil size={22} aria-hidden="true" />edit</button>}
-            {onDelete && <button type="button" className="is-danger" onClick={() => (sure ? close(onDelete) : setSure(true))}>
-                <Trash2 size={22} aria-hidden="true" />{sure ? 'delete for good?' : 'delete'}
-            </button>}
+        {onMoveDate && <div className="fd-group is-actions" role="group" aria-label="actions">
+            <button type="button" onClick={() => close(onMoveDate)}><CalendarDays size={22} aria-hidden="true" />move</button>
         </div>}
     </>}</Sheet>;
 }

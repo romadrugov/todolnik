@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import type { Habit, List, Task } from '../types';
+import { motionAllowed } from '../components/feed/motion';
 import { applyAppearance, getTheme, setTheme } from './appearance';
 import { claimSettings, getAppSettings, parseSettings, saveLocalSetting } from './appSettings';
 import { getMultipleWeeks, orderWeekdays } from './dateUtils';
@@ -24,7 +25,18 @@ describe('account settings', () => {
         expect(parseSettings({ accent: 'plaid', weekStart: 'sun', unified: 'yes', carryForward: false, look: 'calm', density: 'huge', group: 'time', toString: true }))
             .toEqual({ weekStart: 'sun', carryForward: false, look: 'calm', group: 'time' });
         localStorage.setItem('todolnik.settings', 'broken');
-        expect(getAppSettings()).toEqual({ accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists' });
+        expect(getAppSettings()).toEqual({ accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists', motion: true });
+    });
+    it('turns animations off for the whole page', () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
+        expect(motionAllowed()).toBe(true);
+        saveLocalSetting('motion', false);
+        applyAppearance();
+        expect(motionAllowed()).toBe(false);
+        expect(document.documentElement.hasAttribute('data-still')).toBe(true);
+        saveLocalSetting('motion', true);
+        applyAppearance();
+        expect(document.documentElement.hasAttribute('data-still')).toBe(false);
     });
     it('keeps the layout chosen before the update and does not hand settings to another account', () => {
         localStorage.setItem('todolnik.unifiedHome', 'false');

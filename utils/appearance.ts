@@ -15,12 +15,13 @@ export function getTheme(): Theme {
 export function applyAppearance() {
     const root = document.documentElement;
     const theme = getTheme();
-    const { accent, look, density } = getAppSettings();
+    const { accent, look, density, motion } = getAppSettings();
     root.classList.toggle('dark', theme === 'dark' || (theme === 'system' && !!systemDark()?.matches));
     if (accent === 'violet') root.removeAttribute('data-accent');
     else root.setAttribute('data-accent', accent);
     root.setAttribute('data-look', look);
     root.setAttribute('data-density', density);
+    root.toggleAttribute('data-still', !motion);
     const surface = getComputedStyle(root).getPropertyValue('--color-surface').trim();
     if (surface) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface);
 }

@@ -1,10 +1,10 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
 import accents from '../../theme/accents.json';
 import { useSettings } from '../../context/HomePreferencesContext';
 import { ACCENTS } from '../../utils/appSettings';
 import { setTheme, useTheme, type Theme } from '../../utils/appearance';
-import { SettingsChoice, SettingsHeading, SettingsHint, SettingsTitle } from '../../components/settings/ui';
+import { SettingsChoice, SettingsGroup, SettingsHeading, SettingsHint, SettingsRow, SettingsSwitch, SettingsTitle } from '../../components/settings/ui';
 
 const THEMES: { value: Theme; label: string }[] = [{ value: 'system', label: 'system' }, { value: 'light', label: 'light' }, { value: 'dark', label: 'dark' }];
 
@@ -17,7 +17,7 @@ const LOOKS = [
 
 export default function AppearanceSection() {
     const theme = useTheme();
-    const [{ accent, look, density }, setSetting] = useSettings();
+    const [{ accent, look, density, motion }, setSetting] = useSettings();
     return <>
         <SettingsTitle>appearance</SettingsTitle>
         <SettingsHeading>theme</SettingsHeading>
@@ -47,6 +47,11 @@ export default function AppearanceSection() {
         <SettingsHeading>size</SettingsHeading>
         <SettingsChoice label="size" value={density} options={DENSITIES} onChange={value => setSetting('density', value)} />
         <SettingsHint>{density === 'compact' ? 'smaller rows without details: more fits on the screen.' : 'roomy rows with details.'}</SettingsHint>
+        <SettingsHeading>motion</SettingsHeading>
+        <SettingsGroup>
+            <SettingsRow icon={Sparkles} tone="primary" title="animations" subtitle="waves, smooth moves and celebrations"
+                end={<SettingsSwitch label="animations" checked={motion} onChange={value => setSetting('motion', value)} />} />
+        </SettingsGroup>
         <SettingsHeading>preview</SettingsHeading>
         <div className="set-preview" aria-hidden="true">
             <div>morning run<i className="is-done"><Check size={18} /></i></div>

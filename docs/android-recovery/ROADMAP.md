@@ -246,3 +246,8 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device; `delete_account` and `invite_to_list` from the APK (their default allowed origins do not include the app origin `https://localhost`).
 
 - Signed production 0.8.1 build 45.1: [CI #51438529929](https://github.com/romadrugov/todolnik/actions/runs/51438529929) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6012). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.8.1-build.45.1). Physical-device check by the owner remains pending.
+
+### Android 0.9.0 — web 0.9.0 parity
+- Merged `main` (`9a06f77`): walking "today" card for Health Connect steps and distance, streaks that ignore days left out by a changed schedule, animations switch, pinned edit and delete.
+- Tests and the Vite build passed locally. versionName 0.9.0, versionCode 6013. Signed build requested by the owner.
+- Not verified: anything on a physical device, including the new card with real Health Connect data.

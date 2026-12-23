@@ -126,7 +126,10 @@ html[data-look="calm"] .fd-drop:not(.is-full, .is-slip) { background: color-mix(
 .fd-drop.is-slip { background: var(--color-error); color: var(--color-on-error); }
 .fd-drop:is(.is-full, .is-slip) .fd-liquid { opacity: 0; }
 .fd-drop.is-mini { width: 44px; height: 44px; font-size: 1rem; line-height: 1.25rem; }
+.fd-drop.is-mini.is-long { font-size: .8125rem; }
+.fd-open-mark { opacity: .55; }
 .fd-drop.is-big { width: 132px; height: 132px; font-size: 2.25rem; line-height: 2.375rem; }
+.fd-drop.is-big.is-long { font-size: 1.625rem; line-height: 1.875rem; }
 .fd-wave { --fd-wave-time: 1.8s; position: relative; height: 16px; color: var(--wave, var(--color-primary)); }
 .fd-wave > div { position: absolute; inset: 0; overflow: hidden; }
 .fd-wave svg { display: block; width: 110%; height: 100%; animation: fd-wave var(--fd-wave-time) linear infinite; }
@@ -136,6 +139,34 @@ html[data-look="calm"] .fd-drop:not(.is-full, .is-slip) { background: color-mix(
 @keyframes fd-wave { to { transform: translateX(calc(-100% / 11)); } }
 @keyframes fd-wave-end { from { transform: translateY(3px); } to { transform: translateY(-3px); } }
 .fd-habit .fd-wave { --wave: var(--tone-accent); margin-top: 10px; }
+.fd-walk-count { padding-top: 8px; font-size: 1rem; line-height: 2.25rem; }
+.fd-walk-count > b { margin-right: 2px; font-size: 2.25rem; letter-spacing: -.03em; }
+.fd-walk { position: relative; height: 66px; margin-top: 4px; color: var(--tone-accent); }
+.fd-walk-hills { position: absolute; left: 0; bottom: 6px; width: 100%; height: 42px; }
+.fd-walk-hills path { fill: var(--tone-track); opacity: .6; }
+.fd-walk > i, .fd-walk > b { position: absolute; bottom: 2px; left: 0; height: 6px; border-radius: 3px; }
+.fd-walk > i { width: 100%; background: var(--tone-track); }
+.fd-walk > b { width: calc(18px + (100% - 48px) * var(--way)); background: currentColor; transition: width var(--spring-slow-time) var(--spring-slow); }
+.fd-walk-goal { position: absolute; right: -4px; bottom: 7px; }
+.fd-walker { position: absolute; bottom: 7px; left: calc((100% - 48px) * var(--way)); width: 36px; height: 46px; overflow: visible; transition: left var(--spring-slow-time) var(--spring-slow); }
+.fd-walker path { fill: none; stroke: currentColor; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.fd-walker .is-body { stroke-width: 7; }
+.fd-walker .is-back { opacity: .55; }
+.fd-walker circle { fill: currentColor; }
+.fd-walker .is-leg { transform-origin: 17px 27px; transform: rotate(-22deg); }
+.fd-walker .is-leg.is-back { transform: rotate(24deg); }
+.fd-walker .is-arm { transform-origin: 18px 16px; transform: rotate(22deg); }
+.fd-walker .is-arm.is-back { transform: rotate(-30deg); }
+.is-walking .fd-walker g { animation: fd-bob .45s ease-in-out infinite alternate; }
+.is-walking .fd-walker :is(.is-leg, .is-arm.is-back) { animation: fd-stride .9s ease-in-out infinite alternate; }
+.is-walking .fd-walker :is(.is-leg.is-back, .is-arm:not(.is-back)) { animation: fd-stride .9s ease-in-out infinite alternate-reverse; }
+@keyframes fd-stride { from { transform: rotate(-28deg); } to { transform: rotate(30deg); } }
+@keyframes fd-bob { from { transform: translateY(1.5px); } to { transform: translateY(-1px); } }
+/* The goal is reached: both arms up. */
+.fd-walk.is-done .is-leg { transform: rotate(-10deg); }
+.fd-walk.is-done .is-leg.is-back { transform: rotate(14deg); }
+.fd-walk.is-done .is-arm { transform: rotate(-120deg); }
+.fd-walk.is-done .is-arm.is-back { transform: rotate(130deg); }
 .fd-tile { position: relative; width: 100%; aspect-ratio: 1; padding: 14px; display: flex; flex-direction: column; align-items: center; border-radius: 28px; background: var(--tone-card); text-align: center; transition: border-radius var(--spring-fast-time) var(--spring-fast); }
 .fd-tile:is(button):active, .fd-tile:has(.fd-cover:active) { border-radius: 18px; }
 .fd-tile .fd-cover, .fd-tile-name { text-align: center; font-size: 1rem; line-height: 1.25rem; font-weight: 500; }
@@ -203,6 +234,8 @@ html[data-look="calm"]:not(.dark) .fd-switch > button:not([aria-pressed="true"])
 .fd-switch > button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); border-radius: 22px; }
 .fd-switch > button:active { flex-grow: 1.18; }
 .fd-progress { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-radius: 28px; background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.dashboard-controls .fd-progress { margin-top: 12px; }
+.dashboard-feed > .fd-progress { margin-bottom: 12px; }
 .fd-progress-count { font-size: 2.5rem; line-height: 2.75rem; font-stretch: 118%; letter-spacing: -1px; }
 .fd-progress > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .fd-progress p { font-size: .875rem; line-height: 1.25rem; }
@@ -223,6 +256,8 @@ html[data-look="calm"]:not(.dark) .fd-switch > button:not([aria-pressed="true"])
 .fd-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; padding: 4px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
 .fd-sheet-body::-webkit-scrollbar { display: none; }
 .fd-sheet-body > * { flex: none; }
+.fd-sheet-body:not(:last-child) { padding-bottom: 16px; }
+.fd-sheet-foot { flex: none; padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid color-mix(in srgb, var(--color-outline) 24%, transparent); }
 .fd-sheet.is-leaving { transform: translateY(105%); transition: transform .2s cubic-bezier(.3, 0, .8, .15); }
 @keyframes fd-up { from { transform: translateY(70%); } }
 /* Stays in place above the scrolled content; the whole strip can be pulled. */
@@ -306,6 +341,7 @@ html[data-density="compact"] .fd-habit .fd-wave { display: none; }
   @keyframes fd-dialog { from { transform: translate(-50%, -46%) scale(.86); opacity: 0; } }
   .fd-grab { display: none; }
   .fd-sheet-body { padding: 24px; }
+  .fd-sheet-foot { padding: 12px 24px 20px; }
   .fd-snack { left: 50%; right: auto; bottom: 24px; width: 400px; margin-left: -200px; }
   .fd-lists { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
 }

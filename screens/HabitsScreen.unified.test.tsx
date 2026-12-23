@@ -49,7 +49,7 @@ describe('unified home', () => {
     const dates = () => [...card('weekly').querySelectorAll<HTMLElement>('[data-weekly-date]')].map(el=>el.dataset.weeklyDate);
     expect(dates()).toEqual(['2026-01-05','2026-01-07','2026-01-09','2026-01-11']);
     await act(async () => root.render(<HabitsScreen embedded habits={[sample]} currentDate="2026-01-06"/>));
-    expect(dates()).toEqual(['2026-01-05','2026-01-06','2026-01-07','2026-01-09','2026-01-11']);
+    expect(dates()).toEqual(['2026-01-05','2026-01-07','2026-01-09','2026-01-11']);
   });
   it('keeps a monthly habit editable when no scheduled day falls in the displayed week', async () => {
     saveHabitDisplays('test', { weekly: { view: 'Weekly', weeks: 1 } });
@@ -140,7 +140,9 @@ describe('unified home', () => {
     const isLocked = (id: string) => card(id).querySelector<HTMLButtonElement>('.fd-drop')!.disabled;
     const screen = (date: string) => <HabitsScreen embedded habits={[habits[0],steps,rest]} currentDate={date} onToggleHabit={vi.fn()} onUpdateGoalProgress={vi.fn()}/>;
     await act(async () => root.render(screen(day)));
-    expect(['daily','steps','rest'].map(isLocked)).toEqual([false,true,true]);
+    expect(['daily','rest'].map(isLocked)).toEqual([false,true]);
+    expect(card('steps').querySelector('.fd-walk')?.getAttribute('aria-label')).toBe(`${steps.title}: 0 of 10`);
+    expect(card('steps').querySelector('.fd-drop')).toBeNull();
     expect(card('steps').textContent).toContain('waiting for data');
     expect(card('rest').textContent).toContain('rest day');
     await act(async () => root.render(screen(getTomorrow())));

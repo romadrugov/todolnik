@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { getAppSettings } from '../../utils/appSettings';
 
-/** False for people who asked for less motion and where the browser cannot tell (tests). */
+/** False for people who asked for less motion, here or in their system, and where the browser cannot tell (tests). */
 export const motionAllowed = (): boolean =>
-    typeof window.matchMedia === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    getAppSettings().motion && typeof window.matchMedia === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const NONE: ReadonlySet<string> = new Set();
 
