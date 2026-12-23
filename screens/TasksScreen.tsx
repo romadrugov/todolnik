@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, List as ListIcon } from 'lucide-react';
 import { getDailyHabitProgress } from '../utils/dailyHabitProgress';
+import { getTasksForDate } from '../utils/dayProgress';
 import MixedHomeList from '../components/MixedHomeList';
 import type { HomeItem } from '../utils/unifiedHome';
 import CreateItemMenu from '../components/CreateItemMenu';
@@ -19,8 +20,6 @@ import {
     getDayAfterTomorrow,
     getNextDay,
     getPreviousDay,
-    isTaskForDate,
-    isTaskShownOnRelativeTomorrowView
 } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
@@ -308,14 +307,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     }, [isPastDate]);
 
     const { listsWithTasks, completedTasksCount, totalTasksCount } = useMemo(() => {
-        const realToday = getToday();
-        const tomorrowFromNow = getTomorrow();
-        let tasksForPeriod = tasks.filter((t) => isTaskForDate(t, currentDate));
-        if (currentDate === tomorrowFromNow) {
-            tasksForPeriod = tasksForPeriod.filter((t) =>
-                isTaskShownOnRelativeTomorrowView(t, currentDate, realToday)
-            );
-        }
+        const tasksForPeriod = getTasksForDate(tasks, currentDate);
         const total = tasksForPeriod.length;
         const completed = tasksForPeriod.filter(t => isTaskFullyCompletedForDate(t, lists.find(l => l.id === t.listId) ?? null, currentDate, user?.id)).length;
 

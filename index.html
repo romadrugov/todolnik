@@ -13,19 +13,21 @@
     <title>todolnik</title>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" onerror="console.error('Failed to load Google Fonts. The app will use system fonts.');">
     <script>
-      const themeColorMeta = document.getElementById('theme-color-meta');
-      // Set dark mode and theme color based on localStorage before page load to prevent FOUC
-      if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
-        if (themeColorMeta) {
-          themeColorMeta.content = '#141218'; // surface-dark color
-        }
-      } else {
-        document.documentElement.classList.remove('dark');
-        if (themeColorMeta) {
-          themeColorMeta.content = '#FFFBFE'; // surface-light color
-        }
-      }
+      // Set the theme and accent before the first paint; utils/appearance.ts keeps them up to date.
+      (function () {
+        var root = document.documentElement;
+        var theme = null;
+        var accent = null;
+        try {
+          theme = localStorage.getItem('theme');
+          accent = (JSON.parse(localStorage.getItem('todolnik.settings') || '{}').values || {}).accent;
+        } catch (e) { /* storage is blocked or corrupt: use the defaults */ }
+        var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.toggle('dark', dark);
+        if (typeof accent === 'string' && accent !== 'violet') root.setAttribute('data-accent', accent);
+        var meta = document.getElementById('theme-color-meta');
+        if (meta) meta.content = dark ? '#141218' : '#FFFBFE';
+      })();
     </script>
     <style>
       /* Prevent zoom globally */
@@ -77,6 +79,7 @@
         --color-surface-variant: #E7E0EC;
         --color-on-surface-variant: #49454F;
         --color-outline: #79747E;
+        --color-outline-variant: #CAC4D0;
       }
       
       .dark {

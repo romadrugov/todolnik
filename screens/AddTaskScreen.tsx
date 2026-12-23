@@ -11,7 +11,10 @@ import { isEqual } from 'lodash-es';
 import { v4 as uuidv4 } from 'uuid';
 // import { getActiveButtonColor, getInactiveButtonColor } from '../utils/themeColors'; // Зарезервировано на будущее
 import { saveScrollPosition } from '../utils/scrollPosition';
-import { migrateOldColorFormat } from '../utils/listColors';
+import { migrateOldColorFormat, listTone } from '../utils/listColors';
+import { getAppSettings } from '../utils/appSettings';
+import { orderWeekdays } from '../utils/dateUtils';
+import { WEEKDAYS } from '../utils/habitSchedule';
 import { logger } from '../utils/logger';
 
 // "Technological" hook to measure the keyboard's intrusion into the viewport.
@@ -302,7 +305,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
   const [dueDate, setDueDate] = useState(new Date().toISOString().split('T')[0]);
   const [repeatConfig, setRepeatConfig] = useState<RepeatConfig | null>(null);
   const [isRepeatEnabled, setIsRepeatEnabled] = useState(false);
-  const [carryOverEnabled, setCarryOverEnabled] = useState(true);
+  const [carryOverEnabled, setCarryOverEnabled] = useState(() => getAppSettings().carryForward);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState('09:00'); // Default to 9:00 AM
   const [isReminderTimePickerOpen, setIsReminderTimePickerOpen] = useState(false);
@@ -564,7 +567,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
         listId: defaultListIdValue,
         dueDate: defaultDueDate,
         repeatConfig: null,
-        carryOver: true,
+        carryOver: getAppSettings().carryForward,
         subtasks: [],
         reminder: null,
         urgency: null,
@@ -2418,7 +2421,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         setListId(list.id); 
                                         setIsListSelectorOpen(false); 
                                     }}
-                                    className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${migratedColors.textColor} ${migratedColors.color} hover:opacity-90 transition-opacity`}
+                                    className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${migratedColors.textColor} ${listTone(migratedColors.color)} hover:opacity-90 transition-opacity`}
                                     style={{
                                         WebkitTapHighlightColor: 'transparent'
                                     }}
@@ -2442,7 +2445,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         setListId(pending.id); 
                                         setIsListSelectorOpen(false); 
                                     }}
-                                    className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${migratedColors.textColor} ${migratedColors.color} hover:opacity-90 transition-opacity`}
+                                    className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${migratedColors.textColor} ${listTone(migratedColors.color)} hover:opacity-90 transition-opacity`}
                                     style={{
                                         WebkitTapHighlightColor: 'transparent'
                                     }}
@@ -3338,13 +3341,7 @@ const AddTaskScreen: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, curre
                                         <div className="pt-4 border-t border-outline-light/20 dark:border-outline-dark/20">
                                             <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark mb-2">select days</div>
                                             <div className="flex justify-between gap-2">
-                                <DayButton day={DayOfWeek.M} />
-                                <DayButton day={DayOfWeek.T} />
-                                <DayButton day={DayOfWeek.W} />
-                                <DayButton day={DayOfWeek.Th} />
-                                <DayButton day={DayOfWeek.F} />
-                                <DayButton day={DayOfWeek.S} />
-                                <DayButton day={DayOfWeek.Su} />
+                                {orderWeekdays(WEEKDAYS).map(day => <DayButton key={day} day={day} />)}
                             </div>
                                         </div>
                                     </>

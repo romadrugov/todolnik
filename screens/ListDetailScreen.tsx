@@ -4,6 +4,7 @@ import type { Task, SubTask, ListRole } from '../types';
 import TaskItem from '../components/TaskItem';
 import QuickAddTaskItem from '../components/QuickAddTaskItem';
 import { migrateOldColorFormat } from '../utils/listColors';
+import { getAppSettings } from '../utils/appSettings';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
 import { isPlainDueSatisfiedByCompletions } from '../utils/dateUtils';
 
@@ -175,7 +176,7 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
         listId,
         dueDate: today,
         repeat: null,
-        carryOver: true,
+        carryOver: getAppSettings().carryForward,
     }, { quickAdd: true });
     // Force React to create a new QuickAddTaskItem instance with clean state
     setQuickAddKey(prev => prev + 1);

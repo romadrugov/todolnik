@@ -1,6 +1,8 @@
 import type { Config } from 'tailwindcss';
 import { buildListColorSafelist } from './utils/listColors';
 import darkPalette from './theme/dark-palette.json';
+import { ACCENT_ROLES, accentColor, accentStyles } from './theme/accentStyles';
+import plugin from 'tailwindcss/plugin';
 
 export default {
   content: [
@@ -18,41 +20,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        'primary-light': '#6750A4',
-        'on-primary-light': '#FFFFFF',
-        'primary-container-light': '#EADDFF',
-        'on-primary-container-light': '#21005D',
-        'secondary-light': '#625B71',
-        'on-secondary-light': '#FFFFFF',
-        'secondary-container-light': '#E8DEF8',
-        'on-secondary-container-light': '#1D192B',
-        'tertiary-light': '#7D5260',
-        'on-tertiary-light': '#FFFFFF',
-        'tertiary-container-light': '#FFD8E4',
-        'on-tertiary-container-light': '#31111D',
         'error-light': '#B3261E',
         'on-error-light': '#FFFFFF',
         'error-container-light': '#F9DEDC',
         'on-error-container-light': '#410E0B',
-        'background-light': '#FFFBFE',
-        'on-background-light': '#1C1B1F',
-        'surface-light': '#FFFBFE',
-        'on-surface-light': '#1C1B1F',
-        'surface-container-lowest-light': '#FFFBFE',
-        'surface-container-low-light': '#F7F2FA',
-        'surface-container-light': '#F3EDF7',
-        'surface-container-high-light': '#ECE6F0',
-        'surface-container-highest-light': '#E7E0EC',
-        'surface-variant-light': '#E7E0EC',
-        'on-surface-variant-light': '#49454F',
-        'outline-light': '#79747E',
         'shadow-light': '#000000',
-        'surface-tint-light': '#6750A4',
-        'inverse-surface-light': '#313033',
-        'inverse-on-surface-light': '#F4EFF4',
-        'inverse-primary-light': '#D0BCFF',
 
         ...Object.fromEntries(Object.entries(darkPalette.colors).map(([role, value]) => [role + '-dark', value])),
+        // Values live in theme/accents.json; violet is the default.
+        ...Object.fromEntries(ACCENT_ROLES.flatMap(role => (['light', 'dark'] as const).map(mode => [`${role}-${mode}`, accentColor(role, mode)]))),
       },
       fontSize: {
         'display-large': ['3.5625rem', { lineHeight: '4rem', fontWeight: '400' }],
@@ -73,5 +49,5 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [plugin(({ addBase }) => addBase(accentStyles()))],
 } satisfies Config;

@@ -81,6 +81,10 @@ export const listColorOptions = [
     { color: 'bg-teal-100 dark:bg-teal-700', textColor: 'text-teal-900 dark:text-white' },
 ];
 
+/** Classes for painting a saved color. Some saved colors reuse Material roles;
+ * `list-tone` pins those roles inside the card, so the app accent does not repaint lists and habits. */
+export const listTone = (color: string): string => color.includes('-container') ? `${color} list-tone` : color;
+
 const addClassTokens = (tokens: Set<string>, classString: string) => {
     for (const token of classString.split(/\s+/)) {
         if (token) tokens.add(token);
@@ -107,6 +111,9 @@ export const buildListColorSafelist = (): string[] => {
     for (const option of listColorOptions) {
         addColorPair(option.color, option.textColor);
     }
+
+    // `utils/` is not scanned for class names, so the class from listTone is kept here too.
+    tokens.add('list-tone');
 
     return [...tokens];
 };

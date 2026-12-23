@@ -5,7 +5,7 @@ import type { Habit } from '../types';
 import { getAvoidStreak } from '../utils/avoidStreak';
 import { getMultipleWeeks, getToday } from '../utils/dateUtils';
 import { weeklyHabitDates } from '../utils/habitSchedule';
-import { migrateOldColorFormat } from '../utils/listColors';
+import { migrateOldColorFormat, listTone } from '../utils/listColors';
 import QuantityGoalModal from './QuantityGoalModal';
 import TimeGoalModal from './TimeGoalModal';
 import HabitWeekRow from './HabitWeekRow';
@@ -118,7 +118,7 @@ export default function AvoidStreakWidget({habit,date,onToggle,onProgress,onEdit
         </div>,document.body);
     return <>
         <button ref={trigger} type="button" data-home-drag-surface="true" data-avoid-streak-widget="true" onClick={()=>{setWeekAnchor(date);setOpen(true);}} aria-label={`${habit.title}: ${streak.count} ${streak.count===1?'day':'days'} without slips`}
-            className={`aspect-square w-full min-w-0 rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] transition-transform ${colors.color} ${colors.textColor}`}>
+            className={`aspect-square w-full min-w-0 rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] transition-transform ${listTone(colors.color)} ${colors.textColor}`}>
             <h3 className="w-full text-title-medium font-medium line-clamp-2 leading-tight break-words text-center user-text">{habit.title}</h3>
             <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-center text-center">
                 <span data-streak-count className="font-medium leading-none tracking-tight tabular-nums text-[clamp(2rem,10vw,4.25rem)]">{streak.count}</span>

@@ -5,7 +5,7 @@ import SubTaskItem from './SubTaskItem';
 import QuickAddTaskItem from './QuickAddTaskItem';
 import ImagePreview from './ImagePreview';
 import { isSubtaskForDate } from '../utils/dateUtils';
-import { migrateOldColorFormat } from '../utils/listColors';
+import { migrateOldColorFormat, listTone } from '../utils/listColors';
 import { useStore } from '../context/AppContext';
 import { logger } from '../utils/logger';
 
@@ -178,7 +178,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
   const showCompleterAvatarUnderCheckbox = completerUserIdsToShow.length > 0;
 
   // List (sheet) color for checkbox background so it matches the list card
-  const listBgClass = list ? migrateOldColorFormat(list.color, list.textColor).color : '';
+  const listBgClass = list ? listTone(migrateOldColorFormat(list.color, list.textColor).color) : '';
   const listTextColorClass = list ? migrateOldColorFormat(list.color, list.textColor).textColor : '';
 
   // Улучшенная система анимации с защитой от race conditions
@@ -707,7 +707,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
                   : completionMode === 'all'
                     ? Array.from(new Set([...completedByArr, ...acknowledgedArr]))
                     : (completedByArr.length > 0 ? completedByArr : (completerUserId ? [completerUserId] : []));
-              const listRingClass = list ? migrateOldColorFormat(list.color, list.textColor).color.replace(/\bbg-/g, 'ring-') : '';
+              const listRingClass = list ? listTone(migrateOldColorFormat(list.color, list.textColor).color).replace(/\bbg-/g, 'ring-') : '';
               return (
                 <div
                   data-task-checkbox-area
@@ -758,13 +758,13 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 {completerUserIdsToShow.map((uid, i) => {
                   const avatarUrl = uid === user?.id ? user?.picture : (list?.sharedWithAvatars?.find((a) => a.userId === uid)?.avatarUrl ?? null);
                   return (
-                    <div key={uid} className={`w-6 h-6 rounded-full overflow-hidden flex-shrink-0 ring-2 bg-on-surface-light/20 dark:bg-on-surface-dark/20 ${list ? migrateOldColorFormat(list.color, list.textColor).color.replace(/\bbg-/g, 'ring-') : ''} ${i > 0 ? '-ml-3' : ''}`} style={{ zIndex: i + 1 }}>
+                    <div key={uid} className={`w-6 h-6 rounded-full overflow-hidden flex-shrink-0 ring-2 bg-on-surface-light/20 dark:bg-on-surface-dark/20 ${list ? listTone(migrateOldColorFormat(list.color, list.textColor).color).replace(/\bbg-/g, 'ring-') : ''} ${i > 0 ? '-ml-3' : ''}`} style={{ zIndex: i + 1 }}>
                       {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-[10px] font-medium text-on-surface-light dark:text-on-surface-dark">?</div>}
                     </div>
                   );
                 })}
               </div>
-              <div className={`w-6 h-6 rounded-full ring-2 flex-shrink-0 -ml-3 border-2 border-outline-light dark:border-outline-dark ${listBgClass || 'bg-surface-light dark:bg-surface-dark'} task-checkbox ${task.urgency ? `task-checkbox-urgency-${task.urgency}` : ''} ${list ? migrateOldColorFormat(list.color, list.textColor).color.replace(/\bbg-/g, 'ring-') : ''}`} style={{ zIndex: completerUserIdsToShow.length + 1 }} />
+              <div className={`w-6 h-6 rounded-full ring-2 flex-shrink-0 -ml-3 border-2 border-outline-light dark:border-outline-dark ${listBgClass || 'bg-surface-light dark:bg-surface-dark'} task-checkbox ${task.urgency ? `task-checkbox-urgency-${task.urgency}` : ''} ${list ? listTone(migrateOldColorFormat(list.color, list.textColor).color).replace(/\bbg-/g, 'ring-') : ''}`} style={{ zIndex: completerUserIdsToShow.length + 1 }} />
             </div>
           ) : (
             <div className={`w-6 h-6 rounded-full border-2 border-outline-light dark:border-outline-dark ${listBgClass || 'bg-surface-light dark:bg-surface-dark'} hover:bg-black/5 dark:hover:bg-white/5 transition-colors task-checkbox pointer-events-none ${task.urgency ? `task-checkbox-urgency-${task.urgency}` : ''} ${isCompleting ? 'task-checkbox-uncompleting' : ''}`} />

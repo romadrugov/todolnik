@@ -1,3 +1,4 @@
+import { listTone } from '../utils/listColors';
 import { isAutomaticHealthHabit } from '../utils/healthHabits';
 import { Activity, Check } from 'lucide-react';
 import type { HabitCompletionAction } from '../utils/habitProgress';
@@ -314,7 +315,7 @@ const HabitItem: React.FC<HabitItemProps> = ({
         />
       )}
     <div
-      className={`relative rounded-2xl ${habit.color} p-4 ${inMixedHome ? "" : "mb-3"}`}
+      className={`relative rounded-2xl ${listTone(habit.color)} p-4 ${inMixedHome ? "" : "mb-3"}`}
     >
       {/* Header with title and type badge */}
       <div

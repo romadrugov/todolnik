@@ -587,6 +587,13 @@ export interface ClearLocalDataOptions {
 
 // --- UTILITY ---
 // Clears cached user content from IndexedDB. Sync queues are preserved by default.
+/** Drops unsent changes of a deleted account; other accounts on this device keep theirs. */
+export const discardPendingSyncForUser = async (userId: string): Promise<void> => {
+  if (!isDbAvailable()) return;
+  await clearSyncQueue();
+  await db.syncFailedQueue.filter(operation => operation.userId === userId).delete();
+};
+
 export const clearLocalData = async (options: ClearLocalDataOptions = {}): Promise<void> => {
   const preserveSync = options.preserveSync ?? true;
   if (!isDbAvailable()) return;

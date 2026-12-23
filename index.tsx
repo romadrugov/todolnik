@@ -5,6 +5,7 @@ import App from './App';
 import { StoreProvider } from './context/AppContext';
 import { ErrorProvider } from './context/ErrorContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import { watchAppearance } from './utils/appearance';
 
 // Debug logs removed - use logger.ts for logging
 
@@ -38,6 +39,8 @@ window.addEventListener('unhandledrejection', (event) => {
   // You could also show a user-friendly notification here
   event.preventDefault();
 });
+
+watchAppearance();
 
 const root = ReactDOM.createRoot(rootElement);
 root.render(

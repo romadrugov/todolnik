@@ -23,7 +23,9 @@ import { supabase } from '../supabaseClient';
 import { Session } from '@supabase/supabase-js';
 import { v4 as uuidv4 } from 'uuid';
 import type { Task, List, Habit, User, SubTask, ListCollaborator, UserProfile, ListRole, SyncOperation } from '../types';
-import { addToSyncQueue } from '../db';
+import { addToSyncQueue, discardPendingSyncForUser } from '../db';
+import { SETTINGS_KEY } from '../utils/appSettings';
+import { UNIFIED_HOME_KEY } from '../utils/unifiedHome';
 import {
   buildTaskCompletionPatch,
   mergeTaskCompletionOnServer,
@@ -81,6 +83,7 @@ interface StoreContextType {
     failedSyncCount: number;
     lastSyncSuccessAt: number | null;
     retryFailedSyncOperations: () => Promise<void>;
+    syncNow: () => Promise<void>;
     signInWithGoogle: () => Promise<{ error: { message: string } | null }>;
     logout: () => Promise<void>;
     addList: (list: Omit<List, 'id' | 'position' | 'userId'> & { color?: string; textColor?: string }) => Promise<List | undefined>;
@@ -1094,21 +1097,27 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const deleteAccount = async () => {
-        logger.debug('deleteAccount', undefined, 'AppContext');
-        
-        try {
-            if (userRef.current) {
-                await supabase.from('tasks').delete().eq('user_id', userRef.current.id);
-                await supabase.from('lists').delete().eq('user_id', userRef.current.id);
-            }
-            
-            await logout();
-            
-            return { error: null };
-        } catch (err) {
-            logger.error('deleteAccount failed', err, 'AppContext');
-            return { error: err };
+        const userId = userRef.current?.id;
+        if (!userId) return { error: { message: 'Please sign in again.' } };
+        // The server function removes files, lists, habits and the sign-in itself; a client cannot.
+        const { data, error } = await supabase.functions.invoke('delete_account', { method: 'POST' });
+        if (error || !data?.ok) {
+            logger.error('deleteAccount failed', error, 'AppContext');
+            return { error: { message: 'Could not finish deleting the account. Please try again.' } };
         }
+        await discardPendingSyncForUser(userId).catch(err => logger.error('deleteAccount: local cleanup failed', err, 'AppContext'));
+        await logout();
+        for (const key of Object.keys(localStorage)) {
+            if (key.includes(userId) || key === SETTINGS_KEY || key === UNIFIED_HOME_KEY) localStorage.removeItem(key);
+        }
+        return { error: null };
+    };
+
+    /** Sends queued changes and reloads everything from the server. */
+    const syncNow = async () => {
+        await syncPendingOperations();
+        await refreshUserData();
+        updateLastSyncSuccessAt();
     };
 
     // ========================================================================
@@ -1268,6 +1277,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         failedSyncCount,
         lastSyncSuccessAt,
         retryFailedSyncOperations,
+        syncNow,
         signInWithGoogle,
         logout,
         addList,

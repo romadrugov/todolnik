@@ -8,12 +8,14 @@ interface EditorWindowProps {
     onRequestClose: () => void;
     /** Closes the topmost open menu or dialog of the editor. Returns false when nothing was open. */
     closeNestedLayer: () => boolean;
+    /** Size of the desktop window. */
+    windowClassName?: string;
     children: React.ReactNode;
 }
 
-/** Frame of the task and habit editors. The element tree is the same in both
+/** Frame of the task and habit editors and of settings. The element tree is the same in both
  * modes, so resizing the browser does not remount the form and lose a draft. */
-export default function EditorWindow({ windowed, label, onRequestClose, closeNestedLayer, children }: EditorWindowProps) {
+export default function EditorWindow({ windowed, label, onRequestClose, closeNestedLayer, windowClassName = 'editor-window', children }: EditorWindowProps) {
     const pressedBackdropRef = useRef(false);
     const escapeRef = useRef<() => void>(() => {});
     escapeRef.current = () => { if (!closeNestedLayer()) onRequestClose(); };
@@ -46,7 +48,7 @@ export default function EditorWindow({ windowed, label, onRequestClose, closeNes
                 role={windowed ? 'dialog' : undefined}
                 aria-modal={windowed || undefined}
                 aria-label={windowed ? label : undefined}
-                className={`${windowed ? 'editor-window relative shadow-xl' : 'desktop-panel fixed inset-0'} flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden`}
+                className={`${windowed ? `${windowClassName} relative shadow-xl` : 'desktop-panel fixed inset-0'} flex flex-col bg-surface-light dark:bg-surface-dark overflow-hidden`}
             >
                 {children}
             </div>

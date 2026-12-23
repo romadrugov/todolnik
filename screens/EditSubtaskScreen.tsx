@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import type { SubTask, RepeatConfig } from '../types';
 import { DayOfWeek } from '../types';
+import { orderWeekdays } from '../utils/dateUtils';
+import { WEEKDAYS } from '../utils/habitSchedule';
 import { useStore } from '../context/AppContext';
 import { isEqual } from 'lodash-es';
 import Calendar from '../components/Calendar';
@@ -414,7 +416,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
 
               {activeRepeatView === 'weekly' && (
                 <div className="mt-4 flex justify-between">
-                  {[DayOfWeek.M, DayOfWeek.T, DayOfWeek.W, DayOfWeek.Th, DayOfWeek.F, DayOfWeek.S, DayOfWeek.Su].map(day => (
+                  {orderWeekdays(WEEKDAYS).map(day => (
                     <button
                       key={day}
                       onClick={() => toggleWeeklyDay(day)}

@@ -1,5 +1,6 @@
 import type { HomeItem } from './utils/unifiedHome';
-import { unifiedHomeEnabled, setUnifiedHomeEnabled } from './utils/unifiedHome';
+import { useAppSettings } from './utils/appSettings';
+import { useEveningCheckin } from './utils/useEveningCheckin';
 import { normalizeHomeView, persistentView, readLocationView, readRestorableView, resolveStartupView, viewUrl } from './utils/navigation';
 import { useDesktopLayout } from './utils/useDesktopLayout';
 import type { HabitCompletionAction } from './utils/habitProgress';
@@ -203,7 +204,10 @@ const isOAuthCallbackActive = (): boolean => {
 
 const isEditorView = (view: View): boolean => view === 'addTask' || view === 'addHabit';
 
-/** The screen that stays visible behind the desktop editor window. */
+/** Screens that open over another one on desktop. */
+const isOverlayView = (view: View): boolean => isEditorView(view) || view === 'profile';
+
+/** The screen that stays visible behind a desktop window (editor or settings). */
 const readEditorBase = (state: { editorBase?: unknown } | null): View => {
     const base = state?.editorBase;
     return base === 'lists' || base === 'habits' || base === 'listDetail' ? base : 'tasks';
@@ -220,12 +224,10 @@ const isAuthProtectedView = (currentView: View, detailListId: string | null): bo
 type AuthGateState = 'ok' | 'wait' | View;
 
 function App() {
-    const { user, isFetching, tasks, habits, toggleHabitCompletion, updateGoalProgress, deleteHabit, updateHabitOrder, updateHabit } = useStore();
-    const [unified, setUnified] = useState(() => unifiedHomeEnabled());
-    const changeUnified = (value: boolean) => {
-        setUnifiedHomeEnabled(value);
-        setUnified(value);
-    };
+    const { user, isFetching, tasks, lists, habits, toggleHabitCompletion, updateGoalProgress, deleteHabit, updateHabitOrder, updateHabit } = useStore();
+    // Subscribing here also redraws the home screen when the week start changes.
+    const { unified } = useAppSettings();
+    useEveningCheckin(tasks, habits, lists, user?.id, !isFetching);
     const [view, setView] = useState<View>(() =>
         resolveStartupView(window.location.hash, localStorage.getItem('lastView'), unified)
     );
@@ -307,6 +309,8 @@ function App() {
     const pendingScrollRestoreRef = useRef<{ view: View; position: { scrollTop: number; scrollLeft?: number } } | null>(null);
     // OAuth grace period: do not redirect to login for 20s after page load if URL had tokens (fixes "redirect back to login" after Google OAuth on mobile)
     const oauthGracePeriodEndRef = useRef(0);
+    /** The signed-out profile page (a sign-in form) was on screen. */
+    const signInPageShownRef = useRef(false);
 
     // Disable browser's automatic scroll restoration to use our custom logic
     useEffect(() => {
@@ -593,7 +597,7 @@ function App() {
                 localStorage.setItem('lastView', persistentView(newView, unified));
                 setHabitToEdit(null);
                 setView(newView);
-                if (isEditorView(newView)) setEditorBase(readEditorBase(restoredState));
+                if (isOverlayView(newView)) setEditorBase(readEditorBase(restoredState));
                 setListDetailId(restoredState?.listDetailId || null);
                 setTaskToEdit(restoredState?.taskToEdit || null);
                 // Restore subtaskToEdit if present in state
@@ -745,12 +749,18 @@ function App() {
             listDetailId: string | null;
             taskToEdit: Partial<Task> | null;
             subtaskToEdit: null;
+            editorBase?: View;
         } = {
             view: newView,
             listDetailId: null,
             taskToEdit: null,
             subtaskToEdit: null,
         };
+        // Settings open over the current screen and know that "back" leads to it.
+        if (newView === 'profile' && view !== 'profile') {
+            state.editorBase = view === 'lists' || view === 'habits' ? view : 'tasks';
+            setEditorBase(state.editorBase);
+        }
 
         // Only preserve listDetailId if we're navigating to listDetail
         if (newView === 'listDetail' && listDetailId) {
@@ -802,11 +812,16 @@ function App() {
             return;
         }
 
+        if (!user && !isFetching && view === 'profile') signInPageShownRef.current = true;
+
         if (user && !previousUser) {
             // User just logged in
-            // If user logs in while on profile, navigate to tasks
+            // A page reload also ends up here once the saved session is read, and
+            // then settings stay open. Only a real sign-in leads to the home screen.
             // BUT: If we were on habits view, restore it instead
-            if (view === 'profile') {
+            const signedIn = signInPageShownRef.current || oauthGracePeriodEndRef.current > 0;
+            signInPageShownRef.current = false;
+            if (view === 'profile' && signedIn) {
                 const savedView = localStorage.getItem('lastView') as View | null;
                 if (savedView === 'habits') {
                     navigateTo('habits', false); // Don't add to history
@@ -822,7 +837,7 @@ function App() {
             }
         }
         previousUserRef.current = user;
-    }, [user, view, navigateTo]);
+    }, [user, isFetching, view, navigateTo]);
 
     const handleEditTask = (task: Task) => {
         // Note: Scroll position is already saved in TasksScreen's onScroll handler continuously
@@ -998,9 +1013,16 @@ function App() {
     };
 
     const handleBackFromProfile = () => {
+        const state = window.history.state as { editorBase?: unknown; settingsPushed?: boolean } | null;
+        if (!state?.editorBase) {
+            // Opened by a direct link: there is no entry of the app to go back to.
+            navigateTo('tasks');
+            return;
+        }
         // Set flag to prevent auth checks during back navigation
         isNavigatingRef.current = true;
-        window.history.back();
+        // A section opened on a phone has its own entry above the settings list.
+        window.history.go(state.settingsPushed ? -2 : -1);
         // Reset flag after navigation completes
         setTimeout(() => {
             isNavigatingRef.current = false;
@@ -1110,7 +1132,7 @@ function App() {
 
     // Keep the splash for authentication, but let main tabs show cached content
     // or their own loading state immediately after the session is known.
-    if (isFetching && (!user || !['tasks', 'habits', 'lists'].includes(view))) {
+    if (isFetching && (!user || !['tasks', 'habits', 'lists', 'profile'].includes(view))) {
         logger.debug('Showing SplashScreen', { isFetching, hasUser: !!user }, 'App');
         return (
             <div className="app-height w-screen overflow-hidden font-sans antialiased relative">
@@ -1167,15 +1189,17 @@ function App() {
         if (subtaskToEdit) {
             return <EditSubtaskScreen onDone={handleDoneEditSubtask} subtask={subtaskToEdit.subtask} taskId={subtaskToEdit.taskId} />;
         }
-        const editorOpen = isEditorView(view);
-        // Desktop keeps the current screen mounted behind the editor window.
+        // Signed-out profile is a sign-in page, not a window.
+        const overlayOpen = isEditorView(view) || (view === 'profile' && !!user);
+        // Desktop keeps the current screen mounted behind the window.
         // Both slots stay in place, so neither that screen nor a draft is remounted.
         return (
             <>
-                <div className="contents" inert={editorOpen}>
-                    {(!editorOpen || desktop) && renderScreen(editorOpen ? (editorBase === 'listDetail' && !listDetailId ? 'tasks' : editorBase) : view)}
+                <div className="contents" inert={overlayOpen}>
+                    {(!overlayOpen || desktop) && renderScreen(overlayOpen ? (editorBase === 'listDetail' && !listDetailId ? 'tasks' : editorBase) : view)}
                 </div>
                 {view === 'addTask' && <AddTaskScreen onDone={handleDoneAddTask} taskToEdit={taskToEdit} currentDate={currentDate} windowed={desktop} />}
+                {view === 'profile' && user && <ProfileScreen onBack={handleBackFromProfile} windowed={desktop} />}
                 {view === 'addHabit' && <AddHabitScreen onDone={handleDoneAddHabit} habitToEdit={habitToEdit} windowed={desktop} />}
             </>
         );
@@ -1183,7 +1207,7 @@ function App() {
 
     const renderScreen = (screen: View) => {
         if (screen === 'profile') {
-            return <ProfileScreen onBack={handleBackFromProfile} unified={unified} onUnifiedChange={changeUnified} />;
+            return <ProfileScreen onBack={handleBackFromProfile} />;
         }
         if (screen === 'listDetail' && listDetailId) {
             return <ListDetailScreen listId={listDetailId} onBack={handleBackFromListDetail} onEditTask={handleEditTask} onEditSubtask={handleEditSubtask} />;

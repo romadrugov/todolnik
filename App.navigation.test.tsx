@@ -135,3 +135,12 @@ it('keeps the current screen mounted behind the editor window on desktop only',a
         expect(host.querySelector('[inert]')).toBeNull();
     } finally { await act(async()=>root.unmount());root=createRoot(host);vi.unstubAllGlobals(); }
 });
+it('keeps settings open after a reload',async()=>{
+    const state={view:'profile',editorBase:'tasks',settingsSection:'about'};
+    mockStore.user=null;mockStore.isFetching=true;
+    await start('/#profile',state);
+    mockStore.user={id:'test'};mockStore.isFetching=false;
+    await act(async()=>root.render(<App/>));
+    expect(host.querySelector('[data-screen="profile"]')).not.toBeNull();
+    expect(window.history.state.settingsSection).toBe('about');
+});

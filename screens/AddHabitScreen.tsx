@@ -10,7 +10,7 @@ import QuantityTargetInput from '../components/QuantityTargetInput';
 import { healthMetricsForHabit } from '../utils/healthHabits';
 import FormSwitch from '../components/FormSwitch';
 import type { HabitType, HabitApproach, HabitGoalType, HealthHabitMetric } from '../types';
-import { listColorOptions } from '../utils/listColors';
+import { listColorOptions, listTone } from '../utils/listColors';
 import ConfirmCloseDialog from '../components/ConfirmCloseDialog';
 import EditorWindow, { EditorCloseButton, EditorWindowTitle } from '../components/EditorWindow';
 import { useStore } from '../context/AppContext';
@@ -193,7 +193,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
       const percentage = ((challengeDays - 1) / 364) * 100;
       sliderRef.current.style.background = isDarkMode
         ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-surface-variant) ${percentage}%, var(--color-surface-variant) 100%)`
-        : `linear-gradient(to right, #6750A4 0%, #6750A4 ${percentage}%, #49454F ${percentage}%, #49454F 100%)`;
+        : `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-on-surface-variant) ${percentage}%, var(--color-on-surface-variant) 100%)`;
     }
   }, [challengeDays, isDarkMode]);
 
@@ -203,7 +203,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
       const percentage = ((goalTarget - 1) / 599) * 100;
       timeGoalSliderRef.current.style.background = isDarkMode
         ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-surface-variant) ${percentage}%, var(--color-surface-variant) 100%)`
-        : `linear-gradient(to right, #6750A4 0%, #6750A4 ${percentage}%, #49454F ${percentage}%, #49454F 100%)`;
+        : `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${percentage}%, var(--color-on-surface-variant) ${percentage}%, var(--color-on-surface-variant) 100%)`;
     }
   }, [goalTarget, isDarkMode]);
 
@@ -825,7 +825,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
                         WebkitTapHighlightColor: 'transparent',
                         background: isDarkMode
                           ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((goalTarget - 1) / 599) * 100}%, var(--color-surface-variant) ${((goalTarget - 1) / 599) * 100}%, var(--color-surface-variant) 100%)`
-                          : `linear-gradient(to right, #6750A4 0%, #6750A4 ${((goalTarget - 1) / 599) * 100}%, #49454F ${((goalTarget - 1) / 599) * 100}%, #49454F 100%)`
+                          : `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((goalTarget - 1) / 599) * 100}%, var(--color-on-surface-variant) ${((goalTarget - 1) / 599) * 100}%, var(--color-on-surface-variant) 100%)`
                       }}
                     />
                     <style>{`
@@ -838,9 +838,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
                         width: 20px;
                         height: 20px;
                         border-radius: 50%;
-                        background: #6750A4;
+                        background: var(--color-primary);
                         cursor: pointer;
-                        border: 2px solid #FFFBFE;
+                        border: 2px solid var(--color-surface);
                         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                         transition: background 0.2s;
                         margin-top: -8px;
@@ -853,9 +853,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
                         width: 20px;
                         height: 20px;
                         border-radius: 50%;
-                        background: #6750A4;
+                        background: var(--color-primary);
                         cursor: pointer;
-                        border: 2px solid #FFFBFE;
+                        border: 2px solid var(--color-surface);
                         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                         transition: background 0.2s;
                       }
@@ -975,7 +975,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
                         WebkitTapHighlightColor: 'transparent',
                         background: isDarkMode
                           ? `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((challengeDays - 1) / 364) * 100}%, var(--color-surface-variant) ${((challengeDays - 1) / 364) * 100}%, var(--color-surface-variant) 100%)`
-                          : `linear-gradient(to right, #6750A4 0%, #6750A4 ${((challengeDays - 1) / 364) * 100}%, #49454F ${((challengeDays - 1) / 364) * 100}%, #49454F 100%)`
+                          : `linear-gradient(to right, var(--color-primary) 0%, var(--color-primary) ${((challengeDays - 1) / 364) * 100}%, var(--color-on-surface-variant) ${((challengeDays - 1) / 364) * 100}%, var(--color-on-surface-variant) 100%)`
                       }}
                     />
                     <style>{`
@@ -988,9 +988,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
                         width: 20px;
                         height: 20px;
                         border-radius: 50%;
-                        background: #6750A4;
+                        background: var(--color-primary);
                         cursor: pointer;
-                        border: 2px solid #FFFBFE;
+                        border: 2px solid var(--color-surface);
                         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                         transition: background 0.2s;
                         margin-top: -8px;
@@ -1003,9 +1003,9 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
                         width: 20px;
                         height: 20px;
                         border-radius: 50%;
-                        background: #6750A4;
+                        background: var(--color-primary);
                         cursor: pointer;
-                        border: 2px solid #FFFBFE;
+                        border: 2px solid var(--color-surface);
                         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
                         transition: background 0.2s;
                       }
@@ -1089,7 +1089,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
                     key={colorOption.color}
                     type="button"
                     onClick={() => setSelectedColor(colorOption)}
-                    className={`w-8 h-8 rounded-full ${colorOption.color} border-2 flex-shrink-0 transition-all ${
+                    className={`w-8 h-8 rounded-full ${listTone(colorOption.color)} border-2 flex-shrink-0 transition-all ${
                       selectedColor.color === colorOption.color
                         ? 'border-primary-light dark:border-primary-dark ring-2 ring-primary-light/30 dark:ring-primary-dark/30 scale-110'
                         : 'border-transparent hover:scale-105'

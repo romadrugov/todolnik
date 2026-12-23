@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { daysSinceWeekStart } from '../utils/dateUtils';
 
 interface CalendarProps {
   selectedDate: string; // 'YYYY-MM-DD'
@@ -212,9 +213,7 @@ const Calendar: React.FC<CalendarProps> = ({ selectedDate, onDateChange, embedde
   ];
 
   // Calendar view - days
-  const firstDayOfMonth = new Date(year, month, 1).getDay();
-  // Adjust to make Monday the first day (0)
-  const startDay = (firstDayOfMonth === 0) ? 6 : firstDayOfMonth - 1; 
+  const startDay = daysSinceWeekStart(new Date(year, month, 1));
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   
