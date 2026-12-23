@@ -69,7 +69,8 @@ export default function TaskSheet({ task, list, checked, people, currentDate, on
             {onSkip && <button type="button" onClick={() => close(() => { onSkip(); showSnack('skipped for this day', undo({ skippedOn: task.skippedOn ?? [] })); })}>
                 <SkipForward size={22} aria-hidden="true" />skip
             </button>}
-            {onAddSubtask && <button type="button" onClick={() => close(onAddSubtask)}><CornerDownRight size={22} aria-hidden="true" />subtask</button>}
+            {/* Right away, within the tap: a phone opens the keyboard only then. */}
+            {onAddSubtask && <button type="button" onClick={() => { onAddSubtask(); close(); }}><CornerDownRight size={22} aria-hidden="true" />subtask</button>}
         </div>}
         {(onEdit || onDelete) && <div className="fd-group">
             {onEdit && <button type="button" onClick={() => close(onEdit)}><Pencil size={18} aria-hidden="true" />edit</button>}

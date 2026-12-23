@@ -5,7 +5,9 @@ import SubTaskItem from './SubTaskItem';
 import QuickAddTaskItem from './QuickAddTaskItem';
 import ImagePreview from './ImagePreview';
 import TaskSheet from './feed/TaskSheet';
+import SubTaskSheet from './feed/SubTaskSheet';
 import { Chevron, People, TaskCheck, setLiftedDragImage, type Person } from './feed/ui';
+import { feedTone } from '../utils/listColors';
 import { isSubtaskForDate } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { useStore } from '../context/AppContext';
@@ -79,6 +81,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
   isLast = false,
 }) => {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [openSubtaskId, setOpenSubtaskId] = useState<string | null>(null);
   const [isAddingSubtask, setIsAddingSubtask] = useState(false);
   const [quickAddSubtaskKey, setQuickAddSubtaskKey] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -324,6 +327,9 @@ const TaskItem: React.FC<TaskItemProps> = ({
   const subtasksOfDay = (task.subtasks || []).filter((st) => !currentDate || isSubtaskForDate(st, task.dueDate, currentDate, task.repeat));
   const subtasksDone = subtasksOfDay.filter((st) => st.completedOn.includes(currentDate || st.dueDate || task.dueDate)).length;
   const areSubtasksOpen = !areSubtasksHidden;
+  // Its sheet stays open when the row goes away, for example once the subtask is done
+  const openSubtask = task.subtasks?.find((st) => st.id === openSubtaskId);
+  const subtaskDate = (subtask: SubTask) => currentDate || subtask.dueDate || task.dueDate;
 
   const open = () => {
     if (showTaskMenu) setIsSheetOpen(true);
@@ -378,24 +384,28 @@ const TaskItem: React.FC<TaskItemProps> = ({
             <span className="fd-strike user-text">{task.title}</span>
           </div>
           {task.details && <span className="fd-detail user-text">{task.details}</span>}
-          {(showListName || dateLabel || task.reminder || task.repeat || !!task.images?.length) && (
+          {(showListName || dateLabel) && (
             <span className="fd-meta">
               {showListName && list && <span className="user-text">{list.name}</span>}
               {dateLabel && <span>{dateLabel}</span>}
-              {task.reminder && <span><Clock size={14} aria-hidden="true" />{task.reminder}</span>}
-              {task.repeat && <span title="repeats"><Repeat size={14} aria-label="repeats" /></span>}
-              {!!task.images?.length && (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 underline underline-offset-2"
-                  onClick={(e) => { e.stopPropagation(); setPreviewOpen(true); }}
-                >
-                  <ImageIcon size={14} aria-hidden="true" />{task.images.length} {task.images.length === 1 ? 'attachment' : 'attachments'}
-                </button>
-              )}
             </span>
           )}
         </div>
+        {(task.reminder || task.repeat || !!task.images?.length) && (
+          <div className="fd-marks">
+            {!!task.images?.length && (
+              <button
+                type="button"
+                aria-label={`${task.images.length} ${task.images.length === 1 ? 'attachment' : 'attachments'}`}
+                onClick={(e) => { e.stopPropagation(); setPreviewOpen(true); }}
+              >
+                <ImageIcon size={16} aria-hidden="true" />{task.images.length}
+              </button>
+            )}
+            {task.reminder && <span title="reminder"><Clock size={16} aria-hidden="true" />{task.reminder}</span>}
+            {task.repeat && <span title="repeats"><Repeat size={16} aria-label="repeats" /></span>}
+          </div>
+        )}
         <People people={people} title="completed by" />
         {subtasksOfDay.length > 0 && (
           <button
@@ -423,15 +433,13 @@ const TaskItem: React.FC<TaskItemProps> = ({
           onDrop={handleSubtaskDrop}
         >
           {filteredSubtasks.map((subtask) => {
-            const date = currentDate || subtask.dueDate || task.dueDate;
+            const date = subtaskDate(subtask);
             return (
               <SubTaskItem
                 key={subtask.id}
                 subtask={subtask}
                 onToggle={(subtaskId) => onToggleSubtask?.(task.id, subtaskId, date)}
-                onDelete={onDeleteSubtask ? (subtaskId) => onDeleteSubtask(task.id, subtaskId) : undefined}
-                onEdit={onEditSubtask ? (st) => onEditSubtask(st, task.id) : undefined}
-                onMoveDate={onMoveSubtaskDate ? (st) => onMoveSubtaskDate(st, task.id) : undefined}
+                onOpen={() => setOpenSubtaskId(subtask.id)}
                 isCompleted={subtask.completedOn.includes(date)}
                 draggable={!!onUpdateSubtaskOrder}
                 onDragStart={(e) => handleSubtaskDragStart(e, subtask)}
@@ -447,6 +455,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
               key={quickAddSubtaskKey}
               onSave={handleQuickAddSubtaskSave}
               onDone={() => setIsAddingSubtask(false)}
+              placeholder="new subtask, then enter"
             />
           )}
         </div>
@@ -470,6 +479,19 @@ const TaskItem: React.FC<TaskItemProps> = ({
           onEdit={onEdit && (() => onEdit(task))}
           onDelete={onDelete && (() => onDelete(task.id))}
           onOpenImages={() => setPreviewOpen(true)}
+        />
+      )}
+      {openSubtask && (
+        <SubTaskSheet
+          subtask={openSubtask}
+          taskTitle={task.title}
+          tone={feedTone(list?.color ?? '')}
+          checked={openSubtask.completedOn.includes(subtaskDate(openSubtask))}
+          onClose={() => setOpenSubtaskId(null)}
+          onToggle={onToggleSubtask && (() => onToggleSubtask(task.id, openSubtask.id, subtaskDate(openSubtask)))}
+          onMoveDate={onMoveSubtaskDate && (() => onMoveSubtaskDate(openSubtask, task.id))}
+          onEdit={onEditSubtask && (() => onEditSubtask(openSubtask, task.id))}
+          onDelete={onDeleteSubtask && (() => onDeleteSubtask(task.id, openSubtask.id))}
         />
       )}
       {task.images && task.images.length > 0 && (

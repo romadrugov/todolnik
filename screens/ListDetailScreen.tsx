@@ -23,7 +23,7 @@ const dayLabel = (date: string) => date === getToday() ? 'today' : date === getT
   : new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toLowerCase();
 
 const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onEditTask, onEditSubtask }) => {
-  const { lists, getTasksByList, deleteTask, updateTask, addTask, toggleTaskCompletion, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder, user, getListRole } = useStore();
+  const { lists, getTasksByList, deleteTask, updateTask, addTask, toggleTaskCompletion, toggleSubtaskCompletion, deleteSubtask, addSubtask, updateSubtaskOrder, user, getListRole } = useStore();
   const [filter, setFilter] = useState<'active' | 'completed'>('active');
   const [isAdding, setIsAdding] = useState(false);
   const [quickAddKey, setQuickAddKey] = useState(0);
@@ -254,6 +254,7 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
                   onDeleteSubtask={canDeleteTasks ? (taskId, subtaskId) => deleteSubtask(taskId, subtaskId) : undefined}
                   onUpdateSubtaskOrder={canManageTasks ? (taskId, reorderedSubtasks) => updateSubtaskOrder(taskId, reorderedSubtasks) : undefined}
                   onEditSubtask={canManageTasks ? onEditSubtask : undefined}
+                  onAddSubtask={canManageTasks ? (taskId, title) => addSubtask(taskId, { title, details: '', carryOver: true, repeat: null }) : undefined}
                 />
               </div>
             ))}

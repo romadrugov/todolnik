@@ -12,7 +12,9 @@ export default function Sheet({ label, className = '', onClose, children }: {
 }) {
     const [leaving, setLeaving] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
-    const drag = useRef<{ y: number; moved: number } | null>(null);
+    const body = useRef<HTMLDivElement>(null);
+    const grab = useRef<HTMLDivElement>(null);
+    const scrim = useRef<HTMLDivElement>(null);
     const done = useRef(false);
     const latestClose = useRef(onClose);
     latestClose.current = onClose;
@@ -22,7 +24,8 @@ export default function Sheet({ label, className = '', onClose, children }: {
         done.current = true;
         const finish = () => { latestClose.current(); then?.(); };
         if (!motionAllowed()) { finish(); return; }
-        if (panel.current) panel.current.style.transform = '';
+        // The panel leaves from wherever the finger has left it.
+        for (const element of [panel.current, scrim.current]) element?.removeAttribute('style');
         setLeaving(true);
         setTimeout(finish, 180);
     }, []);
@@ -34,30 +37,84 @@ export default function Sheet({ label, className = '', onClose, children }: {
         document.addEventListener('keydown', onKey, true);
         return () => {
             document.removeEventListener('keydown', onKey, true);
-            if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
+            // The action may already have moved the focus, for example to a new input.
+            const isFree = !document.activeElement || document.activeElement === document.body;
+            if (isFree && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
         };
     }, [close]);
 
-    const release = () => {
-        const { moved } = drag.current ?? { moved: 0 };
-        drag.current = null;
-        if (moved > 90) close();
-        else if (panel.current) panel.current.style.transform = '';
-    };
+    // Pulling the sheet down. Native listeners: React's touchmove is passive, so it cannot stop
+    // the browser from taking the gesture over for scrolling or for a page reload.
+    useEffect(() => {
+        const sheet = panel.current!;
+        let from: { x: number; y: number; onGrab: boolean } | null = null;
+        /** Where the finger has been for the last tenth of a second: its speed at the end. */
+        let trail: { y: number; at: number }[] = [];
+        let isPulling = false;
+        const move = (offset: number) => {
+            sheet.style.transition = 'none';
+            sheet.style.transform = `translateY(${offset}px)`;
+            if (scrim.current) scrim.current.style.opacity = String(1 - offset / sheet.offsetHeight);
+        };
+        const onStart = (event: TouchEvent) => {
+            const { clientX: x, clientY: y } = event.touches[0];
+            const isDialog = !grab.current?.offsetHeight;
+            from = event.touches.length === 1 && !isDialog ? { x, y, onGrab: grab.current!.contains(event.target as Node) } : null;
+            trail = [{ y, at: event.timeStamp }];
+            if (isPulling) { isPulling = false; settle(); }
+        };
+        const onMove = (event: TouchEvent) => {
+            if (!from) return;
+            const { clientX: x, clientY: y } = event.touches[0];
+            if (!isPulling) {
+                const down = y - from.y;
+                const isDown = down > 0 && down > Math.abs(x - from.x);
+                if (!from.onGrab && (!isDown || body.current!.scrollTop > 0)) {
+                    // The content scrolls until the finger is lifted.
+                    if (down || x !== from.x) from = null;
+                    return;
+                }
+                isPulling = isDown;
+            }
+            if (event.cancelable) event.preventDefault();
+            if (!isPulling) return;
+            trail = [...trail.filter(point => event.timeStamp - point.at < 100), { y, at: event.timeStamp }];
+            move(Math.max(0, y - from.y));
+        };
+        const settle = () => {
+            sheet.style.transition = 'transform var(--spring-fast-time) var(--spring-fast)';
+            sheet.style.transform = '';
+            scrim.current?.removeAttribute('style');
+        };
+        const onEnd = (event: TouchEvent) => {
+            if (!from || !isPulling) return;
+            const last = trail[trail.length - 1];
+            const offset = last.y - from.y;
+            const speed = (last.y - trail[0].y) / Math.max(1, event.timeStamp - trail[0].at);
+            from = null;
+            isPulling = false;
+            // Far enough or a flick, and not on the way back up.
+            if (speed > -0.2 && (offset > Math.min(120, sheet.offsetHeight / 4) || (speed > 0.3 && offset > 16))) close();
+            else settle();
+        };
+        sheet.addEventListener('touchstart', onStart, { passive: true });
+        sheet.addEventListener('touchmove', onMove, { passive: false });
+        sheet.addEventListener('touchend', onEnd);
+        sheet.addEventListener('touchcancel', onEnd);
+        return () => {
+            sheet.removeEventListener('touchstart', onStart);
+            sheet.removeEventListener('touchmove', onMove);
+            sheet.removeEventListener('touchend', onEnd);
+            sheet.removeEventListener('touchcancel', onEnd);
+        };
+    }, [close]);
+
     // React events pass through a portal to the card that opened the sheet, hence the stops.
     return createPortal(<div className="font-sans" onClick={stop} onMouseDown={stop} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop} onDragStart={stop} onKeyDown={stop}>
-        <div className={`fd-scrim ${leaving ? 'is-leaving' : ''}`} onClick={() => close()} />
-        <div ref={panel} className={`fd-sheet ${leaving ? 'is-leaving' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-            onTouchStart={event => { drag.current = event.touches.length === 1 && event.currentTarget.scrollTop <= 0 ? { y: event.touches[0].clientY, moved: 0 } : null; }}
-            onTouchMove={event => {
-                if (!drag.current) return;
-                drag.current.moved = Math.max(0, event.touches[0].clientY - drag.current.y);
-                if (event.currentTarget.scrollTop > 0) drag.current.moved = 0;
-                event.currentTarget.style.transform = drag.current.moved > 6 ? `translateY(${drag.current.moved}px)` : '';
-            }}
-            onTouchEnd={release} onTouchCancel={release}>
-            <div className="fd-grab" aria-hidden="true" />
-            {children(close)}
+        <div ref={scrim} className={`fd-scrim ${leaving ? 'is-leaving' : ''}`} onClick={() => close()} />
+        <div ref={panel} className={`fd-sheet ${leaving ? 'is-leaving' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+            <div ref={grab} className="fd-grab" aria-hidden="true" />
+            <div ref={body} className="fd-sheet-body">{children(close)}</div>
         </div>
     </div>, document.body);
 }

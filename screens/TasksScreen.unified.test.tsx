@@ -53,7 +53,7 @@ it('counts a current avoid habit until a slip is registered, without closing the
     await act(async()=>root.render(render()));
     expect(host.textContent).toContain('all done!');
     expect(host.querySelector('[data-home-id="habit:avoid"]')?.getAttribute('data-completed')).toBeNull();
-    expect(host.querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
+    expect(host.querySelector('.fd-drop.is-mini')).toBeNull();
     store.habits=[{...avoid,completedOn:[today]}];
     await act(async()=>root.render(render()));
     expect(progress().getAttribute('aria-label')).toContain('0 / 1 habits');

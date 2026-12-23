@@ -28,7 +28,7 @@ export type HabitHandlers = {
 /** Bigger goals are typed in: nobody taps 8000 steps. */
 const MAX_TAPS = 20;
 
-export default function HabitCard({ habit, display, date, isExpanded = true, onToggleExpanded, onDisplay, onToggle, onProgress, onUpdate, onEdit, onDelete }: HabitHandlers & {
+export default function HabitCard({ habit, display, date, isExpanded: isOpenCard = true, onToggleExpanded, onDisplay, onToggle, onProgress, onUpdate, onEdit, onDelete }: HabitHandlers & {
     habit: Habit; display: HabitDisplay; date: string; isExpanded?: boolean; onToggleExpanded?: () => void;
     /** Present where every habit has its own look. */
     onDisplay?: (display: HabitDisplay) => void;
@@ -48,6 +48,8 @@ export default function HabitCard({ habit, display, date, isExpanded = true, onT
     const day = habitDay(habit, date, today);
     const streak = habitStreak(habit, date, today);
     const view = display.view === 'Challenge' && !challenge ? 'Today' : display.view;
+    // "Today" is one line anyway, so it does not fold.
+    const isExpanded = isOpenCard || view === 'Today';
 
     const isWon = !!challenge?.isCompleted;
     const wasWon = useRef({ target: challenge?.total, isWon });
@@ -109,7 +111,7 @@ export default function HabitCard({ habit, display, date, isExpanded = true, onT
         return text ? <p className="fd-note user-text">{text}</p> : null;
     };
     const status = habitNote(habit, date, today);
-    const chevron = onToggleExpanded && <button type="button" className="fd-icon" aria-expanded={isExpanded}
+    const chevron = onToggleExpanded && view !== 'Today' && <button type="button" className="fd-icon" aria-expanded={isExpanded}
         aria-label={isExpanded ? 'collapse habit details' : 'expand habit details'} onClick={onToggleExpanded}><Chevron open={isExpanded} /></button>;
     const won = challenge?.isCompleted && <div className="fd-won">
         <p>{challenge.total}-day challenge completed!</p>
@@ -146,13 +148,13 @@ export default function HabitCard({ habit, display, date, isExpanded = true, onT
                 <div className="is-grow">
                     <h3>{name}</h3>
                     {isExpanded && details}
-                    {isExpanded && isToday && habit.details && <p className="fd-note user-text line-clamp-2">{habit.details}</p>}
+                    {isToday && habit.details && <p className="fd-note user-text line-clamp-2">{habit.details}</p>}
                 </div>
                 {action}
                 {chevron}
             </div>
-            {typeof wave === 'number' && isExpanded && <Wave value={wave} label={day.isCounted ? `${habit.title}: ${day.value} of ${day.target}` : `${habit.title}: ${goal}`} />}
-            {isToday ? isExpanded && won : <Fold open={isExpanded}>{isExpanded && <div className="fd-body">
+            {typeof wave === 'number' && <Wave value={wave} label={day.isCounted ? `${habit.title}: ${day.value} of ${day.target}` : `${habit.title}: ${goal}`} />}
+            {isToday ? won : <Fold open={isExpanded}>{isExpanded && <div className="fd-body">
                 {view === 'Weekly' ? <HabitWeeks habit={habit} count={display.weeks} date={date} onDay={canMark ? tapDay(false) : undefined} />
                     : view === 'Overall' ? <HabitMonth habit={habit} month={month} onMonth={setMonth} />
                         : won || <ChallengePath completed={challenge!.completed} total={challenge!.total} />}

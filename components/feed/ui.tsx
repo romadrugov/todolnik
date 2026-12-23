@@ -96,16 +96,27 @@ export const DoneFooter = ({ count, open, onToggle }: { count: number; open: boo
     </button>
 </div>;
 
-const WAVE_POINTS = Array.from({ length: 301 }, (_, x) => `${x} ${(8 - 3 * Math.sin((x / 15) * Math.PI)).toFixed(1)}`);
+/** Eleven waves, each a tenth of the line wide: the spare one lets the drawing move by a whole wave and start again. */
+const WAVE_PATH = `M${Array.from({ length: 331 }, (_, x) => `${x} ${(8 - 3 * Math.sin((x / 15) * Math.PI)).toFixed(1)}`).join('L')}`;
+/** A round end of the line, which goes up and down with it. */
+const waveEnd = (fraction: number) => ({
+    left: `${fraction * 100}%`,
+    '--wave-y': `${-3 * Math.sin(fraction * 20 * Math.PI)}px`,
+    '--wave-turn': (fraction * 10 + 0.25) % 1,
+}) as React.CSSProperties;
+
 /** Wavy progress line; the straight part is what is left. */
 export function Wave({ value, label }: { value: number; label: string }) {
     const fraction = Math.max(0, Math.min(1, value));
-    const end = Math.round(fraction * 300);
-    return <svg className="fd-wave" viewBox="0 0 300 16" preserveAspectRatio="none" role="progressbar"
-        aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)}>
-        <path d={end > 0 ? `M${WAVE_POINTS.slice(0, end + 1).join('L')}` : ''} vectorEffect="non-scaling-stroke" />
-        <path d={end < 288 ? `M${end ? end + 10 : 0} 8H300` : ''} vectorEffect="non-scaling-stroke" />
-    </svg>;
+    return <div className="fd-wave" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)}>
+        {fraction > 0 && <>
+            <div style={{ clipPath: `inset(0 ${(1 - fraction) * 100}% 0 0)` }}>
+                <svg viewBox="0 0 330 16" preserveAspectRatio="none" aria-hidden="true"><path d={WAVE_PATH} vectorEffect="non-scaling-stroke" /></svg>
+            </div>
+            <i style={waveEnd(0)} /><i style={waveEnd(fraction)} />
+        </>}
+        {fraction < 0.96 && <b style={{ left: fraction ? `calc(${fraction * 100}% + 10px)` : 0 }} />}
+    </div>;
 }
 
 /** Shows the element being dragged as a lifted card under the cursor. */

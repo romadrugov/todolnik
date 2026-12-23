@@ -118,8 +118,11 @@
   .desktop-dashboard .dashboard-controls-panel {
     padding: 16px; background: var(--color-surface); border-radius: 24px;
   }
-  .desktop-day-navigation { display: flex; }
-  .desktop-dashboard .fd-date .fd-title { font-size: 1.625rem; line-height: 2rem; white-space: nowrap; }
+  .desktop-day-navigation { display: flex; gap: 3px; margin-top: -4px; }
+  .desktop-day-navigation > .fd-icon { flex: 1; height: 40px; border-radius: 8px; background: var(--color-surface-container-high); }
+  .desktop-day-navigation > .fd-icon:first-child { border-radius: 20px 8px 8px 20px; }
+  .desktop-day-navigation > .fd-icon:last-child { border-radius: 8px 20px 20px 8px; }
+  .desktop-day-navigation > .fd-icon:hover { background: var(--color-surface-container-highest); }
   .desktop-dashboard .dashboard-date-filters { flex-direction: column; align-items: stretch; gap: 12px; }
   .desktop-dashboard .dashboard-date-options { position: relative; min-width: 0; }
   /* The popover must cover all subsequent actions, including create's z-30. */
