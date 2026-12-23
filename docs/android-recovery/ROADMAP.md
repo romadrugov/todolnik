@@ -234,3 +234,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Shared weekly calendar in streak dialog, navigation to prior weeks, historical slip and goal editing, centered title/counter/action, anchored action menu and original slip icon. No native code or schema changes. VersionCode 6011 remains reserved for the next signed release.
 
 - Owner requested the signed 0.6.14 APK (versionCode 6011). Trigger release CI for the staged branch; verify regression tests, production package, certificate, alignment and release asset before reporting success. Device and database synchronization tests remain pending.
+
+- Signed production 0.6.14 build 43.1: [CI #51352128023](https://github.com/romadrugov/todolnik/actions/runs/51352128023) succeeded (regression tests, Gradle assembly, certificate and alignment checks, production package/name/versionCode 6011, release asset upload). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.6.14-build.43.1). Physical-device regression and Supabase schedule synchronization remain unverified.
