@@ -85,6 +85,15 @@ export const listColorOptions = [
  * `list-tone` pins those roles inside the card, so the app accent does not repaint lists and habits. */
 export const listTone = (color: string): string => color.includes('-container') ? `${color} list-tone` : color;
 
+const FEED_TONES: [string, string][] = [
+    ['secondary-container', 'slate'], ['tertiary-container', 'mauve'], ['error-container', 'red'],
+    ['green', 'green'], ['amber', 'amber'], ['yellow', 'amber'], ['blue', 'blue'], ['indigo', 'indigo'],
+    ['pink', 'pink'], ['rose', 'rose'], ['orange', 'orange'], ['teal', 'teal'],
+];
+/** Classes of the tonal palette (components/feed/generated.css) for a saved list or habit color. */
+export const feedTone = (color: string): string =>
+    `fd-tone tone-${FEED_TONES.find(([part]) => color.includes(part))?.[1] ?? 'violet'}`;
+
 const addClassTokens = (tokens: Set<string>, classString: string) => {
     for (const token of classString.split(/\s+/)) {
         if (token) tokens.add(token);

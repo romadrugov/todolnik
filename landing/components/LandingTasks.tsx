@@ -5,6 +5,7 @@ import Confetti from '../../components/Confetti';
 import TaskItem from '../../components/TaskItem';
 import QuickAddTaskItem from '../../components/QuickAddTaskItem';
 import { Task, List } from '../../types';
+import { feedTone } from '../../utils/listColors';
 import { getToday } from '../../utils/dateUtils';
 
 // Simplified Demo Implementation of TaskList logic
@@ -23,7 +24,7 @@ const DemoTaskList = () => {
     const demoList: List = {
         id: 'demo-list-routine',
         name: 'Routine',
-        color: 'bg-emerald-100 dark:bg-emerald-900/30',
+        color: 'bg-green-100 dark:bg-green-700',
         textColor: 'text-emerald-900 dark:text-emerald-100',
         position: 0
     };
@@ -213,7 +214,6 @@ const DemoTaskList = () => {
 
     // Props for TaskItem
     const commonTaskProps = {
-        onEdit: () => { }, // No-op
         onDelete: handleDelete,
         currentDate: today,
         draggable: true,
@@ -222,17 +222,17 @@ const DemoTaskList = () => {
     };
 
     return (
-        <div className={`rounded-2xl transition-all duration-300 ${demoList.color} relative overflow-hidden shadow-xl`}>
+        <div className={`${feedTone(demoList.color)} rounded-[28px] relative overflow-hidden shadow-xl p-1`}>
             {/* Header */}
             <div className="p-4 flex justify-between items-center cursor-default select-none">
                 <div className="flex-grow flex items-center pr-2">
-                    <span className={`user-text font-bold text-title-medium ${demoList.textColor}`}>{demoList.name}</span>
-                    <span className={`ml-2 text-sm font-normal ${demoList.textColor} opacity-70`}>({completedCount}/{tasks.length})</span>
+                    <span className={`user-text fd-name`}>{demoList.name}</span>
+                    <span className={`ml-2 fd-sub`}>({completedCount}/{tasks.length})</span>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                     <button
                         onClick={(e) => { e.stopPropagation(); setIsAdding(true); }}
-                        className={`${demoList.textColor} rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`}
+                        className={`rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center h-10 w-10 flex-shrink-0 opacity-90 hover:opacity-100 transition-opacity`}
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" /></svg>
                     </button>
@@ -241,8 +241,8 @@ const DemoTaskList = () => {
 
             {/* Content - Always expanded in demo */}
             <div className={`overflow-hidden transition-all duration-300 ease-in-out max-h-[1000px] opacity-100`}>
-                <div className="px-4 pb-2 pt-0">
-                    <div className="divide-y divide-outline-light/20 dark:divide-outline-dark/20">
+                <div className="px-2 pb-2 pt-0">
+                    <div className="space-y-[3px]">
                         {/* Uncompleted Tasks */}
                         {activeTasks.map(task => (
                             <TaskItem

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import HabitItem from '../../components/HabitItem';
+
 import { Habit } from '../../types';
 import { getToday, toLocalISOString } from '../../utils/dateUtils';
+import HabitCard from '../../components/feed/HabitCard';
+import { DEFAULT_HABIT_DISPLAY } from '../../utils/unifiedHome';
 import Confetti from '../../components/Confetti';
 
 const LandingHero = () => {
@@ -60,8 +62,8 @@ const LandingHero = () => {
 
             // Update completedOn based on progress
             // If progress >= target, we ensure date is in completedOn (enough times for dailyCount logic if used, 
-            // though for 'goal' approach HabitItem uses currentProgress primary, completedOn is for stats/streak)
-            // For 'goal' approach, HabitItem uses currentProgress to determine "Completed" state UI button,
+            // though for 'goal' approach HabitCard uses currentProgress primary, completedOn is for stats/streak)
+            // For 'goal' approach, HabitCard uses currentProgress to determine "Completed" state UI button,
             // but uses completedOn to calculate Streak. 
             // So we need to sync completedOn if goal is reached.
 
@@ -145,14 +147,7 @@ const LandingHero = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 dark:from-indigo-400/10 dark:to-purple-400/10 rounded-3xl blur-xl transform scale-110" />
                         <div className="relative shadow-2xl rounded-2xl overflow-hidden bg-surface-light dark:bg-surface-dark ring-1 ring-black/5 dark:ring-white/10">
                             <div className="p-1">
-                                <HabitItem
-                                    habit={habit}
-                                    onUpdateGoalProgress={handleUpdateGoalProgress}
-                                    currentDate={today}
-                                    isExpanded={true}
-                                // No onToggleExpanded -> hides collapse button
-                                // No onEdit/onDelete -> hides menu button (after our previous refactor)
-                                />
+                                <HabitCard habit={habit} display={DEFAULT_HABIT_DISPLAY} date={today} onProgress={handleUpdateGoalProgress} />
                             </div>
                             {/* Pass-through Confetti Container */}
                             <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden z-20">

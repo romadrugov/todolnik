@@ -13,6 +13,8 @@ const LAYOUTS = [
     { unified: false, title: 'tabs', text: 'tasks, habits, lists', shapes: TABS },
 ];
 
+const GROUPS = [{ value: 'lists', label: 'by list' }, { value: 'time', label: 'by time of day' }] as const;
+
 export default function HomeSection() {
     const { lists, defaultListId, setDefaultListId } = useStore();
     const [settings, setSetting] = useSettings();
@@ -40,6 +42,11 @@ export default function HomeSection() {
                 <span>{layout.title}</span><span className="set-sub">{layout.text}</span>
             </button>)}
         </div>
+        {settings.unified && <>
+            <SettingsHeading>tasks in the feed</SettingsHeading>
+            <SettingsChoice label="tasks in the feed" value={settings.group} options={GROUPS} onChange={value => setSetting('group', value)} />
+            <SettingsHint>{settings.group === 'time' ? 'tasks of all lists by their reminder: morning, afternoon, evening and any time.' : 'a card for every list.'}</SettingsHint>
+        </>}
         <SettingsHeading>calendar</SettingsHeading>
         <SettingsGroup>
             <SettingsRow icon={CalendarDays} tone="primary" title="week starts on" end={<SettingsChoice compact label="week starts on" value={settings.weekStart}

@@ -11,20 +11,22 @@
     <meta name="theme-color" id="theme-color-meta" content="#FFFBFE" />
     <link rel="manifest" href="/manifest.json" />
     <title>todolnik</title>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" onerror="console.error('Failed to load Google Fonts. The app will use system fonts.');">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wdth,wght@112..118,650..700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" onerror="console.error('Failed to load Google Fonts. The app will use system fonts.');">
     <script>
       // Set the theme and accent before the first paint; utils/appearance.ts keeps them up to date.
       (function () {
         var root = document.documentElement;
         var theme = null;
-        var accent = null;
+        var values = {};
         try {
           theme = localStorage.getItem('theme');
-          accent = (JSON.parse(localStorage.getItem('todolnik.settings') || '{}').values || {}).accent;
+          values = JSON.parse(localStorage.getItem('todolnik.settings') || '{}').values || {};
         } catch (e) { /* storage is blocked or corrupt: use the defaults */ }
         var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         root.classList.toggle('dark', dark);
-        if (typeof accent === 'string' && accent !== 'violet') root.setAttribute('data-accent', accent);
+        if (typeof values.accent === 'string' && values.accent !== 'violet') root.setAttribute('data-accent', values.accent);
+        root.setAttribute('data-look', values.look === 'calm' ? 'calm' : 'color');
+        root.setAttribute('data-density', values.density === 'compact' ? 'compact' : 'cozy');
         var meta = document.getElementById('theme-color-meta');
         if (meta) meta.content = dark ? '#141218' : '#FFFBFE';
       })();
