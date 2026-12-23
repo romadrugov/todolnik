@@ -19,9 +19,17 @@ export function repeatForDate(habit: Pick<Habit,'schedule'>, date: string): Repe
 }
 export function isHabitScheduled(habit: Pick<Habit,'schedule'|'startDate'>, date:string): boolean {
     if (date < habit.startDate) return false;
-    const repeat = repeatForDate(habit,date);
+    return repeatIncludesDate(repeatForDate(habit,date),date);
+}
+export function repeatIncludesDate(repeat: RepeatConfig, date: string): boolean {
     const day = new Date(date+'T00:00:00Z');
     return repeat.type === 'weekly' ? repeat.days.includes(WEEKDAYS[(day.getUTCDay()+6)%7]) : repeat.days.includes(day.getUTCDate());
+}
+/** Show only the selected schedule's days in the weekly widget, without changing
+ * the historical schedule used to record completions and calculate statistics. */
+export function weeklyHabitDates(habit: Pick<Habit,'schedule'|'startDate'>, week: string[], anchor: string): string[] {
+    const selected = repeatForDate(habit, anchor < habit.startDate ? habit.startDate : anchor);
+    return week.filter(date => repeatIncludesDate(selected, date) && (date < habit.startDate || isHabitScheduled(habit,date)));
 }
 /** Update only from the effective date; previous activity keeps its original schedule. */
 export function updateHabitSchedule(existing: HabitScheduleEntry[] | undefined, repeat: RepeatConfig, from:string): HabitScheduleEntry[] | undefined {
