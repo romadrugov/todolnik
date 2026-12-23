@@ -253,3 +253,8 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device, including the new card with real Health Connect data.
 
 - Signed production 0.9.0 build 47.1: [CI #51445454702](https://github.com/romadrugov/todolnik/actions/runs/51445454702) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6013). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.9.0-build.47.1). Physical-device check by the owner remains pending.
+
+### Android 0.11.0 — web 0.11.0 parity
+- Merged `main` (`1c431cd`): tidier walking card, calm slip button and marks, streak flame, new forms for tasks, habits, subtasks and lists.
+- 299 tests and the Vite build passed locally. versionName 0.11.0, versionCode 6014. Signed build requested by the owner.
+- Not verified: anything on a physical device, including system back inside the new forms and photo picking.

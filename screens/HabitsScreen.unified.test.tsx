@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HabitsScreen from './HabitsScreen';
+import HabitCard from '../components/feed/HabitCard';
 import CreateItemMenu from '../components/CreateItemMenu';
 import MixedHomeList from '../components/MixedHomeList';
 import { getToday, getTomorrow, getYesterday } from '../utils/dateUtils';
@@ -148,6 +149,19 @@ describe('unified home', () => {
     await act(async () => root.render(screen(getTomorrow())));
     expect(isLocked('daily')).toBe(true);
   });
+  it('puts the days of a challenge into the corner of the walk and leaves out the steps to go', async () => {
+    const day = getToday();
+    const walk: Habit = {...habits[0], startDate:getYesterday(), approach:'goal', goalType:'quantity', goalTarget:10000, goalUnit:'steps',
+      completedOn:[getYesterday()], currentProgress:{[getYesterday()]:12000,[day]:6342}, challengeMode:true, challengeDays:30, healthConnect:{metric:'steps',sinceDate:getYesterday()}};
+    await act(async () => root.render(<HabitsScreen embedded habits={[walk]} currentDate={day}/>));
+    expect(card('daily').querySelector('.fd-challenge')?.textContent).toBe('1 of 30 days');
+    expect(card('daily').textContent).toContain('6,342 of 10,000 steps');
+    expect(card('daily').textContent).not.toContain('to go');
+    await act(async () => root.render(<HabitsScreen embedded habits={[{...walk, currentProgress:{[day]:0}}]} currentDate={day}/>));
+    expect(card('daily').textContent).not.toContain('to go');
+    await act(async () => root.render(<HabitsScreen embedded habits={[{...walk, currentProgress:{}}]} currentDate={day}/>));
+    expect(card('daily').textContent).toContain('waiting for data');
+  });
   it('draws the way of a challenge and offers to go on after it', async () => {
     const update = vi.fn(async () => {}), day = getToday();
     saveHabitDisplays('test', { daily: { view: 'Challenge', weeks: 1 } });
@@ -246,6 +260,32 @@ describe('avoid streak widget',()=>{
             expect(document.querySelector('[role="dialog"][aria-label="avoid goal"]')).not.toBeNull();
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
         }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
+    });
+    it('has a slip button and a flame with the streak on a collapsed challenge and on today',async()=>{
+        (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+        const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
+        const date=getToday();
+        const avoid:Habit={...habits[0],id:'avoid',title:'avoid habit',type:'avoid',startDate:getYesterday(),challengeMode:true,challengeDays:30};
+        const toggle=vi.fn();
+        const render=(habit:Habit,view:'Challenge'|'Today'='Challenge')=>act(async()=>app.render(<HabitCard habit={habit} display={{view,weeks:1}} date={date} isExpanded={false} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
+        const slip=()=>container.querySelector<HTMLButtonElement>('.fd-pill[aria-pressed]')!;
+        try{
+            await render(avoid);
+            expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toMatch(/^\d+ days? in a row$/);
+            expect(container.querySelector('.fd-drop')).toBeNull();
+            expect(slip().getAttribute('aria-pressed')).toBe('false');
+            expect(slip().textContent).toBe('mark slip');
+            await act(async()=>slip().click());
+            expect(toggle).toHaveBeenCalledWith('avoid',date);
+            await render({...avoid,completedOn:[date]});
+            expect(slip().getAttribute('aria-pressed')).toBe('true');
+            expect(slip().textContent).toBe('slipped');
+            expect(container.querySelector('.fd-flame')).toBeNull();
+            await render(avoid,'Today');
+            expect(slip().textContent).toBe('mark slip');
+            expect(container.querySelector('.fd-flame')).not.toBeNull();
+            expect(container.querySelector('.fd-drop')).toBeNull();
+        }finally{act(()=>app.unmount());container.remove();}
     });
     it('shows the streak as a square, marks and unmarks a slip and changes back',async()=>{
         (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;

@@ -1,6 +1,7 @@
 import './index.css';
 import './components/feed/generated.css';
 import './components/feed/feed.css';
+import './components/editor/editor.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
