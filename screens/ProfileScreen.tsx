@@ -756,7 +756,7 @@ const LoggedInView: React.FC<Omit<ProfileScreenProps, 'onBack'>> = ({ unified, o
             {/* Version - автоматически обновляется из package.json при сборке */}
             <div className="px-2 pb-4">
                 <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark text-center">
-                    todolnik v0.6.9
+                    todolnik v0.6.10
                 </p>
             </div>
 

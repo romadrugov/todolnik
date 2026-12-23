@@ -953,7 +953,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     <button type="button" aria-label="next day" title="next day" onClick={() => handleDateSelect(getNextDay(currentDate))} className="rounded-full p-2 hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark"><ChevronRight size={20}/></button>
                 </div>}
                 <div className="dashboard-date-filters relative flex justify-between items-center" ref={calendarContainerRef}>
-                    <div className="flex gap-2 items-center">
+                    <div className="dashboard-date-options flex gap-2 items-center">
                     {/* Other button - appears first when viewing past dates */}
                     <button
                         ref={otherButtonRef}
@@ -982,7 +982,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         </button>
                     ))}
                     {isCalendarOpen && (
-                        <div className="absolute top-full left-0 right-0 z-10 mt-2">
+                        <div className="dashboard-calendar-popover absolute top-full left-0 right-0 z-10 mt-2">
                             <Calendar selectedDate={currentDate} onDateChange={handleDateSelect} />
                         </div>
                     )}
@@ -995,35 +995,36 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             backgroundColor: getInactiveButtonColor(),
                             transition: 'none'
                         }}
-                        className="p-2 rounded-full outline-none text-on-surface-variant-light dark:text-on-surface-variant-dark"
+                        className="dashboard-lists-button p-2 rounded-full outline-none text-on-surface-variant-light dark:text-on-surface-variant-dark"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 -960 960 960" fill="currentColor">
                             <path d="M280-600v-80h560v80H280Zm0 160v-80h560v80H280Zm0 160v-80h560v80H280ZM160-600q-17 0-28.5-11.5T120-640q0-17 11.5-28.5T160-680q17 0 28.5 11.5T200-640q0 17-11.5 28.5T160-600Zm0 160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440Zm0 160q-17 0-28.5-11.5T120-320q0-17 11.5-28.5T160-360q17 0 28.5 11.5T200-320q0 17-11.5 28.5T160-280Z"/>
                         </svg>
+                        <span className="desktop-lists-label hidden text-label-large">lists</span>
                     </button>}
                 </div>
-                    {(unified ? totalItemsCount > 0 : lists.length > 0) && <div className="bg-primary-container-light dark:bg-primary-container-dark rounded-2xl p-4 flex items-center justify-between transition-all duration-300 mt-3">
+                    {(unified ? totalItemsCount > 0 : lists.length > 0) && <div className="dashboard-progress bg-primary-container-light dark:bg-primary-container-dark rounded-2xl p-4 flex items-center justify-between transition-all duration-300 mt-3">
                     {progressPercentage === 100 && totalItemsCount > 0 ? (
-                        <div className="flex items-center space-x-4 w-full">
-                            <div className="w-14 h-14 flex-shrink-0 bg-primary-light dark:bg-primary-dark rounded-full flex items-center justify-center">
+                        <div className="dashboard-progress-complete flex items-center space-x-4 w-full">
+                            <div className="dashboard-progress-check w-14 h-14 flex-shrink-0 bg-primary-light dark:bg-primary-dark rounded-full flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-on-primary-light dark:text-on-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                             </div>
-                            <div>
-                                <p className="font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
+                            <div className="dashboard-progress-copy">
+                                <p className="dashboard-progress-title font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
                                     all done!
                                 </p>
-                                <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
+                                <p className="dashboard-progress-summary text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
                                     great job! ✨
                                 </p>
                             </div>
                         </div>
                     ) : (
                         <>
-                            <div>
-                                <p className="font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
+                            <div className="dashboard-progress-copy">
+                                <p className="dashboard-progress-title font-bold text-title-large text-on-primary-container-light dark:text-on-primary-container-dark">
                                     {progressTitle}
                                 </p>
-                                <p className="text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
+                                <p className="dashboard-progress-summary text-body-medium text-on-primary-container-light/80 dark:text-on-primary-container-dark/80">
                                     {(!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`}
                                     {unified && habitProgress.total > 0 && <>{totalTasksCount > 0 && ' · '}{`${habitProgress.completed} / ${habitProgress.total} habits`}</>}
                                 </p>

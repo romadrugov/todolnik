@@ -2799,20 +2799,43 @@
                       "fontSize": 14,
                       "fontWeight": "400",
                       "fill": "#1C1B1F"
-                    },
-                    {
-                      "type": "text",
-                      "id": "desk-lists",
-                      "content": "☰",
-                      "fontFamily": "Roboto",
-                      "fontSize": 17,
-                      "fontWeight": "400",
-                      "fill": "#1C1B1F"
                     }
                   ],
                   "justifyContent": "space_between",
                   "alignItems": "center",
                   "height": 36
+                },
+                {
+                  "type": "frame",
+                  "id": "desk-lists-button",
+                  "name": "Lists",
+                  "width": "fill_container",
+                  "height": 44,
+                  "cornerRadius": 22,
+                  "fill": "#F3EDF7",
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "icon_font",
+                      "id": "desk-lists-icon",
+                      "iconFontName": "list",
+                      "iconFontFamily": "lucide",
+                      "width": 20,
+                      "height": 20,
+                      "fill": "#49454F"
+                    },
+                    {
+                      "type": "text",
+                      "id": "desk-lists-label",
+                      "content": "lists",
+                      "fontFamily": "Roboto",
+                      "fontSize": 14,
+                      "fontWeight": "500",
+                      "fill": "#49454F"
+                    }
+                  ],
+                  "gap": 8
                 },
                 {
                   "type": "frame",
@@ -2830,21 +2853,48 @@
                       "fill": "#21005D"
                     },
                     {
+                      "type": "frame",
+                      "id": "desk-progress-ring",
+                      "name": "Centered daily progress",
+                      "width": 128,
+                      "height": 128,
+                      "cornerRadius": 64,
+                      "stroke": {
+                        "fill": "#6750A4",
+                        "thickness": 8
+                      },
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "desk-progress-percent",
+                          "content": "42%",
+                          "fontFamily": "Roboto",
+                          "fontSize": 32,
+                          "fontWeight": "700",
+                          "fill": "#21005D"
+                        }
+                      ]
+                    },
+                    {
                       "type": "text",
                       "id": "desk-progressd",
-                      "content": "2 / 6 tasks · 2 / 5 habits      42%",
+                      "content": "2 / 6 tasks · 2 / 5 habits",
                       "fontFamily": "Roboto",
                       "fontSize": 14,
                       "fontWeight": "400",
                       "fill": "#21005D"
                     }
                   ],
-                  "height": 100,
+                  "height": 280,
                   "cornerRadius": 16,
                   "fill": "#EADDFF",
-                  "padding": 16,
+                  "padding": 18,
                   "layout": "vertical",
-                  "gap": 12
+                  "gap": 12,
+                  "alignItems": "center",
+                  "justifyContent": "space_between"
                 },
                 {
                   "type": "frame",
@@ -2869,7 +2919,7 @@
                   "alignItems": "center"
                 }
               ],
-              "height": 316,
+              "height": 520,
               "layout": "vertical",
               "gap": 16,
               "padding": 16,
@@ -3138,7 +3188,7 @@
               "gap": 16
             }
           ],
-          "gap": 24
+          "gap": 20
         }
       ],
       "x": 2500,
@@ -3149,7 +3199,7 @@
       "gap": 8,
       "padding": [
         0,
-        32
+        16
       ]
     }
   ],

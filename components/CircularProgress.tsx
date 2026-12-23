@@ -14,8 +14,8 @@ const CircularProgress: React.FC<CircularProgressProps> = ({ percentage }) => {
   const offset = circumference - (percentage / 100) * circumference;
 
   return (
-    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg className="absolute" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <div className="dashboard-progress-ring relative flex items-center justify-center" style={{ width: 'var(--daily-progress-size, 56px)', height: 'var(--daily-progress-size, 56px)' }}>
+      <svg className="absolute w-full h-full" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle
           className="text-primary-light/30 dark:text-primary-dark/30"
           stroke="currentColor"
@@ -43,7 +43,7 @@ const CircularProgress: React.FC<CircularProgressProps> = ({ percentage }) => {
           }}
         />
       </svg>
-      <span className="text-sm font-bold text-on-primary-container-light dark:text-on-primary-container-dark">
+      <span className="dashboard-progress-number text-sm font-bold text-on-primary-container-light dark:text-on-primary-container-dark">
         {`${percentage >= 100 ? 100 : Math.min(99, Math.round(percentage))}%`}
       </span>
     </div>
