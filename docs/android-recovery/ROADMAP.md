@@ -258,3 +258,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Merged `main` (`1c431cd`): tidier walking card, calm slip button and marks, streak flame, new forms for tasks, habits, subtasks and lists.
 - 299 tests and the Vite build passed locally. versionName 0.11.0, versionCode 6014. Signed build requested by the owner.
 - Not verified: anything on a physical device, including system back inside the new forms and photo picking.
+
+- Signed production 0.11.0 build 49.1: [CI #51462181280](https://github.com/romadrugov/todolnik/actions/runs/51462181280) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6014). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.11.0-build.49.1). Physical-device check by the owner remains pending.
