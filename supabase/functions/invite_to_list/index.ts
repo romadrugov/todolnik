@@ -1,61 +1,87 @@
 import { serve } from "https://deno.land/std@0.208.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
 type InviteRequest = {
   list_id: string;
   email: string;
   role: "view" | "admin" | "edit";
 };
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://todolnik.com",
+  "https://www.todolnik.com",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+];
+
+function parseAllowedOrigins(): string[] {
+  const fromEnv = Deno.env.get("ALLOWED_ORIGINS");
+  if (!fromEnv) return DEFAULT_ALLOWED_ORIGINS;
+  return fromEnv.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin");
+  const allowed = parseAllowedOrigins();
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+  if (origin && allowed.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Vary"] = "Origin";
+  }
+  return headers;
+}
+
+function jsonResponse(
+  body: Record<string, unknown>,
+  status: number,
+  req: Request,
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+  });
+}
+
+/** Uniform 200 — does not reveal whether the email is registered. */
+function inviteAck(req: Request): Response {
+  return jsonResponse({ ok: true }, 200, req);
+}
+
 serve(async (req) => {
+  const headers = corsHeaders(req);
+
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers });
   }
 
   try {
     if (req.method !== "POST") {
-      return new Response(JSON.stringify({ error: "method_not_allowed" }), {
-        status: 405,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "method_not_allowed" }, 405, req);
     }
 
     const { list_id, email, role } = (await req.json()) as InviteRequest;
 
     if (!list_id || !email || !role) {
-      return new Response(JSON.stringify({ error: "missing_fields" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "missing_fields" }, 400, req);
     }
 
     if (!(["view", "admin", "edit"] as const).includes(role)) {
-      return new Response(JSON.stringify({ error: "invalid_role" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "invalid_role" }, 400, req);
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!supabaseUrl || !supabaseAnonKey) {
-      return new Response(JSON.stringify({ error: "missing_env" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
+      return jsonResponse({ error: "missing_env" }, 500, req);
     }
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: "missing_auth" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "missing_auth" }, 401, req);
     }
 
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -64,16 +90,12 @@ serve(async (req) => {
 
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) {
-      return new Response(JSON.stringify({ error: "unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "unauthorized" }, 401, req);
     }
 
     const userId = userData.user.id;
     const emailNormalized = email.trim().toLowerCase();
 
-    // Ensure requester is list owner
     const { data: listData, error: listError } = await supabase
       .from("lists")
       .select("id, owner_id, user_id")
@@ -81,41 +103,25 @@ serve(async (req) => {
       .maybeSingle();
 
     if (listError || !listData) {
-      return new Response(JSON.stringify({ error: "list_not_found" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "list_not_found" }, 404, req);
     }
 
     if (listData.owner_id !== userId && listData.user_id !== userId) {
-      return new Response(JSON.stringify({ error: "not_owner" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "not_owner" }, 403, req);
     }
 
-    // Find user by email in user_profiles
-    const { data: profile, error: profileError } = await supabase
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+
+    const { data: profile, error: profileError } = await admin
       .from("user_profiles")
-      .select("id, email")
+      .select("id")
       .eq("email", emailNormalized)
       .maybeSingle();
 
-    if (profileError || !profile) {
-      return new Response(JSON.stringify({ error: "user_not_found" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (profileError || !profile || profile.id === userId) {
+      return inviteAck(req);
     }
 
-    if (profile.id === userId) {
-      return new Response(JSON.stringify({ error: "cannot_invite_self" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Check existing collaborator
     const { data: existing, error: existingError } = await supabase
       .from("list_collaborators")
       .select("id, status")
@@ -124,48 +130,27 @@ serve(async (req) => {
       .maybeSingle();
 
     if (existingError) {
-      return new Response(JSON.stringify({ error: "db_error" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "db_error" }, 500, req);
     }
 
     if (existing) {
-      if (existing.status === "pending") {
-        return new Response(JSON.stringify({ error: "already_invited" }), {
-          status: 409,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (existing.status === "accepted") {
-        return new Response(JSON.stringify({ error: "already_collaborator" }), {
-          status: 409,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (existing.status === "pending" || existing.status === "accepted") {
+        return inviteAck(req);
       }
 
-      // Re-invite if declined
-      const { data: updated, error: updateError } = await supabase
+      const { error: updateError } = await supabase
         .from("list_collaborators")
         .update({ status: "pending", role, invited_by: userId })
-        .eq("id", existing.id)
-        .select()
-        .single();
+        .eq("id", existing.id);
 
       if (updateError) {
-        return new Response(JSON.stringify({ error: "db_error" }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonResponse({ error: "db_error" }, 500, req);
       }
 
-      return new Response(JSON.stringify({ ok: true, collaborator: updated }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return inviteAck(req);
     }
 
-    const { data: inserted, error: insertError } = await supabase
+    const { error: insertError } = await supabase
       .from("list_collaborators")
       .insert({
         list_id,
@@ -173,25 +158,14 @@ serve(async (req) => {
         role,
         invited_by: userId,
         status: "pending",
-      })
-      .select()
-      .single();
+      });
 
     if (insertError) {
-      return new Response(JSON.stringify({ error: "db_error" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "db_error" }, 500, req);
     }
 
-    return new Response(JSON.stringify({ ok: true, collaborator: inserted }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return inviteAck(req);
   } catch (_err) {
-    return new Response(JSON.stringify({ error: "unexpected" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: "unexpected" }, 500, req);
   }
 });
