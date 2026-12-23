@@ -1,4 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
+import HabitSchedulePicker from '../components/HabitSchedulePicker';
+import { dailyRepeat, repeatForDate, updateHabitSchedule } from '../utils/habitSchedule';
+import type { RepeatConfig } from '../types';
 import Calendar from '../components/Calendar';
 import { healthConnect, metricAllowed } from '../utils/healthConnect';
 import { getToday } from '../utils/dateUtils';
@@ -19,6 +22,7 @@ interface AddHabitScreenProps {
 const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) => {
   const { addHabit, updateHabit, habits } = useStore();
   const [isSaving, setIsSaving] = useState(false);
+  const [repeat, setRepeat] = useState<RepeatConfig>(dailyRepeat);
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [habitType, setHabitType] = useState<HabitType>('do');
@@ -79,6 +83,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
     if (isEditingExistingHabit) {
       // Editing existing habit - populate fields from habitToEdit
       setTitle(habitToEdit.title || '');
+      setRepeat(repeatForDate(habitToEdit, habitToEdit.startDate && habitToEdit.startDate > getToday() ? habitToEdit.startDate : getToday()));
       setDetails(habitToEdit.details || '');
       setHabitType(habitToEdit.type || 'do');
       setApproach(habitToEdit.approach || 'yes_no');
@@ -118,6 +123,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
       // Only reset fields if habit changed (to avoid clearing user input when habitToEdit is the same)
       if (habitChanged) {
         setTitle('');
+        setRepeat(dailyRepeat());
         setDetails('');
         setHabitType('do');
         setApproach('yes_no');
@@ -311,6 +317,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
       } : habitToEdit?.healthConnect ? null : undefined;
       const habitData = {
         title: title.trim(),
+        schedule: updateHabitSchedule(habitToEdit?.schedule, repeat, habitToEdit?.id && getToday() > startDate ? getToday() : startDate),
         healthConnect: healthConfig,
         details: details.trim() || undefined,
         type: habitType,
@@ -491,6 +498,8 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit }) 
               )}
             </div>
           </div>
+
+          <HabitSchedulePicker value={repeat} onChange={setRepeat}/>
 
           {/* Habit Type Selection */}
           <div className="flex items-center space-x-3">

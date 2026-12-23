@@ -1,4 +1,5 @@
 import { isAutomaticHealthHabit, waterEventsForChange, withGoalProgress } from '../../utils/healthHabits';
+import { isHabitScheduled } from '../../utils/habitSchedule';
 import { isHabitCompletionOperation, nextHabitCompletions, withHabitCompletion, type HabitCompletionAction, type PendingHabitCompletion } from '../../utils/habitProgress';
 /**
  * Hook for managing habit CRUD operations
@@ -84,7 +85,7 @@ const calculateAvoidStreak = (habit: Habit): { currentStreak: number; bestStreak
   const allDates: string[] = [];
   const currentDate = new Date(startDateObj);
   while (currentDate <= yesterdayDateObj) {
-    allDates.push(toLocalISOString(new Date(currentDate)));
+    if (isHabitScheduled(habit, toLocalISOString(currentDate))) allDates.push(toLocalISOString(currentDate));
     currentDate.setDate(currentDate.getDate() + 1);
   }
   
@@ -95,7 +96,7 @@ const calculateAvoidStreak = (habit: Habit): { currentStreak: number; bestStreak
   let tempStreak = 0;
   
   // Check if today has a slip - if yes, streak is 0
-  if (habit.completedOn.includes(today)) {
+  if (isHabitScheduled(habit, today) && habit.completedOn.includes(today)) {
     currentStreak = 0;
   } else {
     // Count backwards from yesterday to find current streak
@@ -553,7 +554,7 @@ export const useHabits = ({
     const currentUserId = getCurrentUserId();
     if (!currentUserId) return;
     const habit = latestHabit(habitId, currentUserId);
-    if (!habit || isAutomaticHealthHabit(habit)) return;
+    if (!habit || !isHabitScheduled(habit, date) || isAutomaticHealthHabit(habit)) return;
     const completedOn = nextHabitCompletions(habit, date, index);
     if (completedOn === habit.completedOn) return;
     const count = (dates: string[]) => dates.filter(d => d === date).length;
@@ -569,7 +570,7 @@ export const useHabits = ({
     const currentUserId = getCurrentUserId();
     if (!currentUserId || !Number.isFinite(progress) || progress < 0) return;
     const habit = latestHabit(habitId, currentUserId);
-    if (!habit || habit.approach !== 'goal' || !habit.goalTarget || isAutomaticHealthHabit(habit)) return;
+    if (!habit || !isHabitScheduled(habit, date) || habit.approach !== 'goal' || !habit.goalTarget || isAutomaticHealthHabit(habit)) return;
     await persistProgress(habit, { ...withGoalProgress(habit, date, progress), userId: currentUserId }, currentUserId);
   }, [getCurrentUserId, latestHabit, persistProgress]);
 
@@ -580,7 +581,7 @@ export const useHabits = ({
     if (!habit || habit.healthConnect?.metric !== metric || habit.type !== 'do' || !habit.goalTarget) return;
     let next = habit;
     for (const [date, total] of Object.entries(totals)) {
-      if (date < habit.startDate || date < habit.healthConnect.sinceDate || !Number.isFinite(total) || total < 0) continue;
+      if (!isHabitScheduled(habit, date) || date < habit.healthConnect.sinceDate || !Number.isFinite(total) || total < 0) continue;
       const expectedCompleted = total >= habit.goalTarget;
       if (next.currentProgress?.[date] === total && next.completedOn.includes(date) === expectedCompleted) continue;
       next = withGoalProgress(next, date, total);

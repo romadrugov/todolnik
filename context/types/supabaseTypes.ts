@@ -92,6 +92,7 @@ export interface SupabaseHabitRow {
   details?: string | null;
   type: 'do' | 'avoid';
   start_date: string;
+  schedule?: import("../../types").HabitScheduleEntry[] | null;
   completed_on?: string[] | null;
   approach?: 'yes_no' | 'goal' | null;
   daily_count?: number | null;

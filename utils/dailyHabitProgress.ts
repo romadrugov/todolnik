@@ -1,9 +1,10 @@
 import type { Habit } from '../types';
+import { isHabitScheduled, scheduledDates } from './habitSchedule';
 import { getToday } from './dateUtils';
 
 /** Each habit contributes at most one point, even for large numeric goals. */
 export function getHabitDailyFraction(habit: Habit, date: string, today = getToday()): number {
-    if (date < habit.startDate || date > today) return 0;
+    if (!isHabitScheduled(habit, date) || date > today) return 0;
     const completions = habit.completedOn ?? [];
     if (habit.type === 'avoid') {
         // Current-day avoidance is successful so far unless a slip or excess is recorded.
@@ -27,11 +28,26 @@ export function isHabitCompletedForDate(habit: Habit, date: string, today = getT
 
 /** Full habit count for the label, fractional sum for the overall progress indicator. */
 export function getDailyHabitProgress(habits: Habit[], date: string, today = getToday()) {
-    const active = habits.filter(habit => habit.startDate <= date);
+    const active = habits.filter(habit => isHabitScheduled(habit, date));
     const fractions = active.map(habit => getHabitDailyFraction(habit, date, today));
     return {
         total: active.length,
         completed: fractions.filter(value => value === 1).length,
         progress: fractions.reduce((sum, value) => sum + value, 0),
     };
+}
+
+/** Count successive scheduled successful occurrences, ignoring rest days. */
+export function getHabitStreak(habit: Habit, today = getToday()): number {
+    const dates = scheduledDates(habit, today);
+    if (dates[dates.length-1] === today && (habit.type === 'avoid' || getHabitDailyFraction(habit,today,today) !== 1)) {
+        if (habit.type === 'avoid' && getHabitDailyFraction(habit,today,today) === 0) return 0;
+        dates.pop();
+    }
+    let count = 0;
+    for (let i=dates.length-1;i>=0;i--) {
+        if (getHabitDailyFraction(habit,dates[i],today)!==1) break;
+        count++;
+    }
+    return count;
 }

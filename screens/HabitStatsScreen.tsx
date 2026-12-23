@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { Habit } from '../types';
+import { isHabitScheduled } from '../utils/habitSchedule';
 import { getToday, toLocalISOString } from '../utils/dateUtils';
 import ProgressChart from '../components/ProgressChart';
 import RadialProgress from '../components/RadialProgress';
@@ -37,8 +38,8 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
 
   // Calculate comprehensive statistics
   const stats = useMemo(() => {
-    const startDate = new Date(habit.startDate);
-    const todayDate = new Date(today);
+    const startDate = new Date(habit.startDate + "T00:00:00");
+    const todayDate = new Date(today + "T00:00:00");
     
     // Determine date range
     let rangeStart: Date;
@@ -56,14 +57,14 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
     const allDates: string[] = [];
     const currentDate = new Date(Math.max(rangeStart.getTime(), startDate.getTime()));
     while (currentDate <= todayDate) {
-      allDates.push(toLocalISOString(new Date(currentDate)));
+      if (isHabitScheduled(habit,toLocalISOString(currentDate))) allDates.push(toLocalISOString(currentDate));
       currentDate.setDate(currentDate.getDate() + 1);
     }
 
     // Filter completed dates within range
     const completedInRange = fullyCompletedDates.filter(date => {
-      const dateObj = new Date(date);
-      return dateObj >= rangeStart && dateObj <= todayDate;
+      const dateObj = new Date(date + "T00:00:00");
+      return isHabitScheduled(habit,date) && dateObj >= rangeStart && dateObj <= todayDate;
     });
 
     // Calculate completion rate
@@ -80,6 +81,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
     
     while (checkDate >= rangeStart && checkDate >= startDate) {
       const dateStr = toLocalISOString(checkDate);
+      if (!isHabitScheduled(habit,dateStr)) { checkDate.setDate(checkDate.getDate()-1); continue; }
       const isCompleted = completedInRange.includes(dateStr);
       
       if ((habit.type === 'do' && isCompleted) || (habit.type === 'avoid' && !isCompleted)) {
@@ -106,7 +108,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
       }
     }
     
-    if (habit.type === 'avoid' && !habit.challengeMode) {
+    if (habit.type === 'avoid' && !habit.challengeMode && !habit.schedule?.length) {
       if (habit.currentStreak !== undefined && timeRange === 'all') {
         currentStreak = habit.currentStreak;
       }
@@ -126,7 +128,7 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
       weekEnd.setDate(weekEnd.getDate() - (i * 7));
       
       const weekCompleted = completedInRange.filter(date => {
-        const dateObj = new Date(date);
+        const dateObj = new Date(date + "T00:00:00");
         return dateObj >= weekStart && dateObj < weekEnd;
       }).length;
       
@@ -136,14 +138,14 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
       weeklyStats.push({
         label: weekLabel,
         value: weekCompleted,
-        max: 7,
+        max: allDates.filter(date=>{const d=new Date(date + "T00:00:00"); return d>=weekStart && d<weekEnd;}).length || 1,
       });
     }
 
     // Calculate day of week patterns
     const dayOfWeekStats = Array(7).fill(0).map(() => ({ completed: 0, total: 0 }));
     allDates.forEach(dateStr => {
-      const dayOfWeek = new Date(dateStr).getDay();
+      const dayOfWeek = new Date(dateStr+"T00:00:00").getDay();
       dayOfWeekStats[dayOfWeek].total++;
       if (completedInRange.includes(dateStr)) {
         dayOfWeekStats[dayOfWeek].completed++;
@@ -164,8 +166,8 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
     if (habit.approach === 'goal' && habit.currentProgress) {
       const progressValues = Object.entries(habit.currentProgress)
         .filter(([date]) => {
-          const dateObj = new Date(date);
-          return dateObj >= rangeStart && dateObj <= todayDate;
+          const dateObj = new Date(date + "T00:00:00");
+          return isHabitScheduled(habit,date) && dateObj >= rangeStart && dateObj <= todayDate;
         })
         .map(([_, value]) => value);
 
@@ -240,8 +242,8 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
   // Heatmap data
   const heatmapData = useMemo(() => {
     const days: Array<{ date: string; value: number; label?: string }> = [];
-    const startDate = new Date(habit.startDate);
-    const todayDate = new Date(today);
+    const startDate = new Date(habit.startDate + "T00:00:00");
+    const todayDate = new Date(today + "T00:00:00");
     
     const currentDate = new Date(startDate);
     while (currentDate <= todayDate) {
@@ -249,7 +251,9 @@ const HabitStatsScreen: React.FC<HabitStatsScreenProps> = ({ habit, onBack }) =>
       let value = 0;
       let label = '';
 
-      if (habit.approach === 'goal' && habit.currentProgress?.[dateStr] && habit.goalTarget) {
+      if (!isHabitScheduled(habit,dateStr)) {
+        label = 'Rest day';
+      } else if (habit.approach === 'goal' && habit.currentProgress?.[dateStr] && habit.goalTarget) {
         // For goal-based habits
         value = Math.min(habit.currentProgress[dateStr] / habit.goalTarget, 1);
         label = `${habit.currentProgress[dateStr]} ${habit.goalType === 'time' ? 'min' : habit.goalUnit || 'units'}`;
