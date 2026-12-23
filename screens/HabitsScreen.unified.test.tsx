@@ -158,6 +158,60 @@ describe('unified home', () => {
 });
 
 describe('avoid streak widget',()=>{
+    it('keeps the streak dialog open while correcting this or a previous week and overlays the action menu',async()=>{
+        (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+        localStorage.clear();
+        const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
+        const date='2026-01-05'; // Monday: yesterday is in the preceding calendar week.
+        const avoid:Habit={...habits[0],id:'avoid',title:'avoid habit',type:'avoid',startDate:'2025-12-01'};
+        const toggle=vi.fn();
+        saveHabitDisplays('test',{avoid:{view:'Streak',weeks:1}});
+        const dialog=()=>document.querySelector<HTMLElement>('[role="dialog"][aria-label="avoid habit"]')!;
+        try{
+            await act(async()=>app.render(<HabitsScreen embedded habits={[avoid]} currentDate={date} onToggleHabit={toggle}/>));
+            await act(async()=>container.querySelector<HTMLButtonElement>('[data-avoid-streak-widget]')!.click());
+            expect(dialog().classList.contains('text-center')).toBe(true);
+            expect(dialog().querySelectorAll('[data-weekly-date]')).toHaveLength(7);
+            const mainAction=[...dialog().querySelectorAll('button')].find(b=>b.textContent?.trim()==='mark slip')!;
+            expect(mainAction.querySelector('svg')?.getAttribute('viewBox')).toBe('0 -960 960 960');
+            await act(async()=>dialog().querySelector<HTMLButtonElement>('[aria-label="more actions"]')!.click());
+            const menu=dialog().querySelector('[role="menu"]')!;
+            expect(menu.classList.contains('absolute')).toBe(true);
+            expect(menu.textContent).toContain('display');
+            await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+            expect(dialog().querySelector('[role="menu"]')).toBeNull();
+            await act(async()=>dialog().querySelector<HTMLButtonElement>('[aria-label="previous week"]')!.click());
+            const yesterday=dialog().querySelector<HTMLButtonElement>('[data-weekly-date="2026-01-04"] button')!;
+            expect(yesterday.disabled).toBe(false);
+            await act(async()=>yesterday.click());
+            expect(toggle).toHaveBeenCalledWith('avoid','2026-01-04');
+            expect(dialog()).not.toBeNull();
+            await act(async()=>dialog().querySelector<HTMLButtonElement>('[aria-label="next week"]')!.click());
+            expect(dialog().querySelector('[data-weekly-date="2026-01-05"]')).not.toBeNull();
+            expect(readHabitDisplays('test').avoid.view).toBe('Streak');
+        }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
+    });
+
+    it('opens a goal editor for the clicked historical day and returns to streak',async()=>{
+        (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+        localStorage.clear();
+        const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
+        const date='2026-01-07', history='2026-01-06';
+        const avoid:Habit={...habits[0],id:'avoid',title:'avoid goal',type:'avoid',startDate:'2026-01-01',
+            approach:'goal', goalType:'quantity', goalTarget:5,currentProgress:{[history]:3}};
+        const progress=vi.fn();
+        saveHabitDisplays('test',{avoid:{view:'Streak',weeks:1}});
+        try{
+            await act(async()=>app.render(<HabitsScreen embedded habits={[avoid]} currentDate={date} onUpdateGoalProgress={progress}/>));
+            await act(async()=>container.querySelector<HTMLButtonElement>('[data-avoid-streak-widget]')!.click());
+            await act(async()=>document.querySelector<HTMLButtonElement>('[data-weekly-date="2026-01-06"] button')!.click());
+            expect(document.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('3');
+            await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Save')!.click());
+            expect(progress).toHaveBeenCalledWith('avoid',history,3);
+            expect(document.querySelector('[role="dialog"][aria-label="avoid goal"]')).not.toBeNull();
+            expect(readHabitDisplays('test').avoid.view).toBe('Streak');
+        }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
+    });
     it('offers streak only for avoid, supports change back, and marks/unmarks from the popup',async()=>{
         (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
         localStorage.clear();
