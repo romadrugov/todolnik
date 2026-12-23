@@ -3,7 +3,7 @@ import { CalendarDays, Check, HeartPulse, Repeat, Trophy, Undo2 } from 'lucide-r
 import { isEqual } from 'lodash-es';
 import type { Habit, HealthHabitMetric } from '../types';
 import EditorFrame, { savedPause, useEditorClose, type SaveState } from '../components/editor/EditorFrame';
-import { Chips, DateField, Group, NameFields, RepeatField, Row, Segments, Slider, Stepper, SwitchRow } from '../components/editor/fields';
+import { Chips, ColorField, DateField, Group, NameFields, RepeatField, Row, Segments, Slider, Stepper, SwitchRow } from '../components/editor/fields';
 import { dateText, daysText, minutesText, repeatText } from '../components/editor/format';
 import {
     habitBadge, habitFormOf, habitOfForm, habitSummary, isAutomaticMetric, MAX_CHALLENGE_DAYS, MAX_DAILY_COUNT, MAX_MINUTES, MAX_QUANTITY,
@@ -13,7 +13,7 @@ import { Chevron, Fold } from '../components/feed/ui';
 import { useStore } from '../context/AppContext';
 import { getToday } from '../utils/dateUtils';
 import { healthConnect, metricAllowed } from '../utils/healthConnect';
-import { feedTone, listColorOptions } from '../utils/listColors';
+import { feedTone } from '../utils/listColors';
 import { logger } from '../utils/logger';
 
 interface AddHabitScreenProps {
@@ -127,15 +127,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
             <button type="button" className="ed-pick" aria-expanded={open === 'color'} onClick={() => toggle('color')}>
                 <span className="fd-shape shape-cookie is-dot" aria-hidden="true" />color<Chevron open={open === 'color'} size={20} />
             </button>
-            <Fold open={open === 'color'}><div className="ed-colors" role="group" aria-label="color">
-                {listColorOptions.map(option => {
-                    const optionTone = feedTone(option.color);
-                    const isOn = optionTone === tone;
-                    return <button key={option.color} type="button" className={optionTone} aria-label={optionTone.split('tone-').pop()} aria-pressed={isOn} onClick={() => set(option)}>
-                        <span className={`fd-shape ${isOn ? 'shape-cookie' : 'shape-circle'}`}>{isOn && <Check size={18} strokeWidth={3} aria-hidden="true" />}</span>
-                    </button>;
-                })}
-            </div></Fold>
+            <Fold open={open === 'color'}><ColorField value={form.color} onChange={set} /></Fold>
         </div>
         <Segments className="ed-types" label="type" value={form.type} onChange={type => set({ type })} options={[
             { value: 'do', label: <><b>do</b><span>build it up day by day</span></> },

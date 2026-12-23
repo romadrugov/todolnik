@@ -26,6 +26,7 @@ interface TaskItemProps {
   onToggleSubtask?: (taskId: string, subtaskId: string, date?: string) => void;
   onDeleteSubtask?: (taskId: string, subtaskId: string) => void;
   onUpdateSubtaskOrder?: (taskId: string, reorderedSubtasks: SubTask[]) => Promise<void> | void;
+  /** Opens the form of a subtask. One without an id is new. */
   onEditSubtask?: (subtask: SubTask, taskId: string) => void;
   onAddSubtask?: (taskId: string, title: string) => Promise<void>;
   currentDate?: string;
@@ -462,6 +463,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
               onSave={handleQuickAddSubtaskSave}
               onDone={() => setIsAddingSubtask(false)}
               placeholder="new subtask, then enter"
+              onMore={onEditSubtask && ((title) => onEditSubtask({ id: '', title, completedOn: [], position: 0, carryOver: true, repeat: null }, task.id))}
             />
           )}
         </div>

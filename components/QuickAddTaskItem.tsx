@@ -1,13 +1,16 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { logger } from '../utils/logger';
 
 interface QuickAddTaskItemProps {
   onSave: (title: string) => Promise<void>;
   onDone: () => void;
   placeholder?: string;
+  /** Opens the full form with the text typed so far. */
+  onMore?: (title: string) => void;
 }
 
-const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, placeholder = 'new task, then enter' }) => {
+const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, placeholder = 'new task, then enter', onMore }) => {
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -213,6 +216,24 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, pla
           placeholder={placeholder}
           className="flex-grow min-w-0 bg-transparent focus:outline-none text-base text-current placeholder:text-current placeholder:opacity-60"
         />
+        {onMore && (
+          <button
+            type="button"
+            className="fd-icon"
+            aria-label="more options"
+            title="more options"
+            // The field must not blur: that would save the text before the form opens.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation();
+              shouldCloseRef.current = true;
+              onDone();
+              onMore(title.trim());
+            }}
+          >
+            <SlidersHorizontal size={20} aria-hidden="true" />
+          </button>
+        )}
         <button
           ref={closeButtonRef}
           onClick={handleClose}

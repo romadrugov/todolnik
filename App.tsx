@@ -1209,18 +1209,17 @@ function App() {
             return null;
         }
 
-        if (subtaskToEdit) {
-            return <EditSubtaskScreen onDone={handleDoneEditSubtask} subtask={subtaskToEdit.subtask} taskId={subtaskToEdit.taskId} />;
-        }
         // Signed-out profile is a sign-in page, not a window.
         const overlayOpen = isEditorView(view) || (view === 'profile' && !!user);
+        const isCovered = overlayOpen || !!subtaskToEdit;
         // Desktop keeps the current screen mounted behind the window.
         // Both slots stay in place, so neither that screen nor a draft is remounted.
         return (
             <>
-                <div className="contents" inert={overlayOpen}>
-                    {(!overlayOpen || desktop) && renderScreen(overlayOpen ? (editorBase === 'listDetail' && !listDetailId ? 'tasks' : editorBase) : view)}
+                <div className="contents" inert={isCovered}>
+                    {(!isCovered || desktop) && renderScreen(overlayOpen ? (editorBase === 'listDetail' && !listDetailId ? 'tasks' : editorBase) : view)}
                 </div>
+                {subtaskToEdit && <EditSubtaskScreen onDone={handleDoneEditSubtask} subtask={subtaskToEdit.subtask} taskId={subtaskToEdit.taskId} windowed={desktop} />}
                 {view === 'addTask' && <AddTaskScreen onDone={handleDoneAddTask} taskToEdit={taskToEdit} currentDate={currentDate} windowed={desktop}
                     draft={drafts.task} onSwitchKind={task => handleSwitchEditor({ view: 'addHabit', task })} />}
                 {view === 'profile' && user && <ProfileScreen onBack={handleBackFromProfile} windowed={desktop} />}
@@ -1277,6 +1276,7 @@ function App() {
                         {listIdToEditOnLists && (
                             <ListsScreen
                                 dialogOnly
+                                windowed={desktop}
                                 openEditListId={listIdToEditOnLists}
                                 onConsumedEditListId={handleConsumedEditListId}
                                 onSelectList={() => {}}
@@ -1285,7 +1285,7 @@ function App() {
                         )}
                         </>
                     )}
-                    {screen === 'lists' && <ListsScreen unified={unified} onSelectList={handleSelectList} onBack={() => navigateTo('tasks')} openEditListId={listIdToEditOnLists} onConsumedEditListId={handleConsumedEditListId} />}
+                    {screen === 'lists' && <ListsScreen unified={unified} windowed={desktop} onSelectList={handleSelectList} onBack={() => navigateTo('tasks')} openEditListId={listIdToEditOnLists} onConsumedEditListId={handleConsumedEditListId} />}
                     {!unified && screen === 'habits' && renderHabitSection()}
 
                 </main>
