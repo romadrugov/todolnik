@@ -261,24 +261,30 @@ describe('avoid streak widget',()=>{
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
         }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
     });
-    it('has a slip button and a flame with the streak on a collapsed challenge',async()=>{
+    it('has a slip button and a flame with the streak on a collapsed challenge and on today',async()=>{
         (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
         const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
         const date=getToday();
         const avoid:Habit={...habits[0],id:'avoid',title:'avoid habit',type:'avoid',startDate:getYesterday(),challengeMode:true,challengeDays:30};
         const toggle=vi.fn();
-        const render=(habit:Habit)=>act(async()=>app.render(<HabitCard habit={habit} display={{view:'Challenge',weeks:1}} date={date} isExpanded={false} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
-        const slip=()=>button('slip',container);
+        const render=(habit:Habit,view:'Challenge'|'Today'='Challenge')=>act(async()=>app.render(<HabitCard habit={habit} display={{view,weeks:1}} date={date} isExpanded={false} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
+        const slip=()=>container.querySelector<HTMLButtonElement>('.fd-pill[aria-pressed]')!;
         try{
             await render(avoid);
             expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toMatch(/^\d+ days? in a row$/);
             expect(container.querySelector('.fd-drop')).toBeNull();
             expect(slip().getAttribute('aria-pressed')).toBe('false');
+            expect(slip().textContent).toBe('mark slip');
             await act(async()=>slip().click());
             expect(toggle).toHaveBeenCalledWith('avoid',date);
             await render({...avoid,completedOn:[date]});
             expect(slip().getAttribute('aria-pressed')).toBe('true');
+            expect(slip().textContent).toBe('slipped');
             expect(container.querySelector('.fd-flame')).toBeNull();
+            await render(avoid,'Today');
+            expect(slip().textContent).toBe('mark slip');
+            expect(container.querySelector('.fd-flame')).not.toBeNull();
+            expect(container.querySelector('.fd-drop')).toBeNull();
         }finally{act(()=>app.unmount());container.remove();}
     });
     it('shows the streak as a square, marks and unmarks a slip and changes back',async()=>{

@@ -8,7 +8,6 @@ import { getChallenge } from '../../utils/habitChallenge';
 import { feedTone } from '../../utils/listColors';
 import { logger } from '../../utils/logger';
 import ExtendChallengeModal from '../ExtendChallengeModal';
-import HabitSlipIcon from '../HabitSlipIcon';
 import QuantityGoalModal from '../QuantityGoalModal';
 import RepeatChallengeModal from '../RepeatChallengeModal';
 import TimeGoalModal from '../TimeGoalModal';
@@ -143,18 +142,18 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         // The walk shows its own numbers and has the challenge in the corner.
         const isUnderway = day.isScheduled && !day.isDone && habit.currentProgress?.[date] != null;
         const details = isWalk ? note(isUnderway ? '' : status) : isToday ? note(status, goal) : view === 'Challenge' ? note(goal || status) : note(goal, firstDay);
-        // A slip is not a success to tick off, so its button says what it records.
-        const slip = <button type="button" className={`fd-slip ${day.isSlip ? 'is-slip' : ''}`} disabled={!day.canEdit || !canMark} aria-pressed={day.isSlip}
-            aria-label={`${day.isSlip ? 'unmark slip' : 'mark slip'}: ${habit.title}`} onClick={tap}><HabitSlipIcon />slip</button>;
+        // A slip is not a success to tick off, so its button says what it records. It keeps calm: no red.
+        const slip = <button type="button" className={`fd-pill ${day.isSlip ? 'is-slip' : ''}`} disabled={!day.canEdit || !canMark} aria-pressed={day.isSlip}
+            aria-label={`${day.isSlip ? 'unmark slip' : 'mark slip'}: ${habit.title}`} onClick={tap}>{day.isSlip ? 'slipped' : 'mark slip'}</button>;
         // Something is always left to mark the day with, collapsed or not.
-        const action = isWalk ? goal && <ChallengeBadge completed={challenge!.completed} total={challenge!.total} /> : isToday ? drop() : isExpanded && view === 'Weekly' ? null : isAvoidToggle && day.isScheduled ? slip : isExpanded ? pill : drop('is-mini');
+        const action = isWalk ? goal && <ChallengeBadge completed={challenge!.completed} total={challenge!.total} /> : isExpanded && view === 'Weekly' ? null : isAvoidToggle && day.isScheduled ? slip : isToday ? drop() : isExpanded ? pill : drop('is-mini');
         const wave = isToday && !isWalk && habit.type === 'do' && (challenge && !day.isCounted ? !challenge.isCompleted && challenge.completed / challenge.total : day.isCounted && day.fraction);
         card = <div className="fd-habit">
             <div className="fd-line">
                 <div className="is-grow">
                     <div className="fd-habit-name">
                         <h3>{name}</h3>
-                        {!isToday && streak > 0 && <span className="fd-flame fd-num" role="img" aria-label={`${streak} ${daysWord(streak)} in a row`}>🔥 {streak}</span>}
+                        {(!isToday || isAvoidToggle) && streak > 0 && <span className="fd-flame fd-num" role="img" aria-label={`${streak} ${daysWord(streak)} in a row`}>🔥 {streak}</span>}
                     </div>
                     {isExpanded && details}
                     {isToday && habit.details && <p className="fd-note user-text line-clamp-2">{habit.details}</p>}
