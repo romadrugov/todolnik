@@ -7,8 +7,10 @@ export type CloseSheet = (then?: () => void) => void;
 const stop = (event: React.SyntheticEvent) => event.stopPropagation();
 
 /** Bottom sheet on a phone, dialog on a desktop. */
-export default function Sheet({ label, className = '', onClose, children }: {
+export default function Sheet({ label, className = '', onClose, children, footer }: {
     label: string; className?: string; onClose: () => void; children: (close: CloseSheet) => React.ReactNode;
+    /** Stays below the scrolled content. */
+    footer?: ((close: CloseSheet) => React.ReactNode) | false;
 }) {
     const [leaving, setLeaving] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
@@ -115,6 +117,7 @@ export default function Sheet({ label, className = '', onClose, children }: {
         <div ref={panel} className={`fd-sheet ${leaving ? 'is-leaving' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
             <div ref={grab} className="fd-grab" aria-hidden="true" />
             <div ref={body} className="fd-sheet-body">{children(close)}</div>
+            {footer && <div className="fd-sheet-foot">{footer(close)}</div>}
         </div>
     </div>, document.body);
 }

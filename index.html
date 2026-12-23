@@ -27,6 +27,7 @@
         if (typeof values.accent === 'string' && values.accent !== 'violet') root.setAttribute('data-accent', values.accent);
         root.setAttribute('data-look', values.look === 'calm' ? 'calm' : 'color');
         root.setAttribute('data-density', values.density === 'compact' ? 'compact' : 'cozy');
+        if (values.motion === false) root.setAttribute('data-still', '');
         var meta = document.getElementById('theme-color-meta');
         if (meta) meta.content = dark ? '#141218' : '#FFFBFE';
       })();

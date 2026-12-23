@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { CalendarDays, CalendarRange, Flame, Minus, PanelTop, Pencil, Plus, Route, Square, Trash2, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarRange, Flame, Minus, PanelTop, Plus, Route, Square, type LucideIcon } from 'lucide-react';
 import type { Habit } from '../../types';
 import type { HabitDisplay } from '../../utils/unifiedHome';
 import { getMultipleWeeks, getToday, toLocalISOString } from '../../utils/dateUtils';
 import { getBestStreak, type getChallenge } from '../../utils/habitChallenge';
 import { weeklyHabitDates } from '../../utils/habitSchedule';
 import HabitSlipIcon from '../HabitSlipIcon';
+import EditDelete from './EditDelete';
+import { HabitWalk } from './HabitWalk';
 import Sheet from './Sheet';
 import { HabitDrop, HabitWeek, monthRate, PeriodNav, weekName } from './HabitParts';
 import { habitDay, habitNote, habitStreak } from './habitDay';
@@ -33,7 +35,6 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
     onTap?: () => void; onStep?: (by: number) => void; onDay?: (date: string) => void;
     onDisplay?: (display: HabitDisplay) => void; onEdit?: () => void; onDelete?: () => void;
 }) {
-    const [sure, setSure] = useState(false);
     const [weekOf, setWeekOf] = useState(date);
     const today = getToday();
     const day = habitDay(habit, date, today);
@@ -45,7 +46,8 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
     const step = day.isGoal ? stepFor(habit, day.target) : 1;
     const isAvoidToggle = habit.type === 'avoid' && !day.isGoal;
 
-    return <Sheet label={habit.title} className={tone} onClose={onClose}>{close => {
+    return <Sheet label={habit.title} className={tone} onClose={onClose}
+        footer={(onEdit || onDelete) && (close => <EditDelete close={close} onEdit={onEdit} onDelete={onDelete} />)}>{close => {
         // Goal editors open instead of the sheet, which comes back after them.
         const tap = onTap && (() => (day.isGoal ? close(onTap) : onTap()));
         return <>
@@ -54,11 +56,11 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
                 <p className="fd-note user-text">{[habitNote(habit, date, today), challenge && !challenge.isCompleted && `${challenge.completed} of ${challenge.total} days`].filter(Boolean).join(' · ')}</p>
             </div>
             {habit.details && <p className="user-text whitespace-pre-line break-words">{habit.details}</p>}
-            <div className="fd-stepper">
-                {day.isCounted && !day.isAutomatic && onStep && <button type="button" className="fd-round" aria-label={`minus ${step}`} disabled={!day.canEdit || day.value <= 0} onClick={() => onStep(-step)}><Minus size={26} aria-hidden="true" /></button>}
+            {day.isAutomatic && day.isGoal ? <HabitWalk habit={habit} date={date} /> : <div className="fd-stepper">
+                {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`minus ${step}`} disabled={!day.canEdit || day.value <= 0} onClick={() => onStep(-step)}><Minus size={26} aria-hidden="true" /></button>}
                 <HabitDrop habit={habit} date={date} size="is-big" onTap={tap} />
-                {day.isCounted && !day.isAutomatic && onStep && <button type="button" className="fd-round" aria-label={`plus ${step}`} disabled={!day.canEdit || day.isDone} onClick={() => onStep(step)}><Plus size={26} aria-hidden="true" /></button>}
-            </div>
+                {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`plus ${step}`} disabled={!day.canEdit || day.isDone} onClick={() => onStep(step)}><Plus size={26} aria-hidden="true" /></button>}
+            </div>}
             {day.canEdit && tap && (day.isGoal || isAvoidToggle) && <div className="flex justify-center"><button type="button" className={`fd-pill ${day.isSlip && isAvoidToggle ? 'is-slip' : ''}`} onClick={tap}>
                 {day.isGoal ? (habit.goalType === 'time' ? 'open timer' : 'enter a number') : day.isSlip ? 'unmark slip' : <><HabitSlipIcon />mark slip</>}
             </button></div>}
@@ -85,12 +87,6 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
                     {([1, 2, 3, 4] as const).map(weeks => <button key={weeks} type="button" aria-pressed={display.weeks === weeks} onClick={() => onDisplay({ ...display, weeks })}>{weeks} {weeks === 1 ? 'week' : 'weeks'}</button>)}
                 </div>}
             </>}
-            {(onEdit || onDelete) && <div className="fd-group">
-                {onEdit && <button type="button" onClick={() => close(onEdit)}><Pencil size={18} aria-hidden="true" />edit</button>}
-                {onDelete && <button type="button" className="is-danger" onClick={() => (sure ? close(onDelete) : setSure(true))}>
-                    <Trash2 size={18} aria-hidden="true" />{sure ? 'delete for good?' : 'delete'}
-                </button>}
-            </div>}
         </>;
     }}</Sheet>;
 }

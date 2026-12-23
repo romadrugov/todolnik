@@ -30,6 +30,16 @@ export type HabitDay = ReturnType<typeof habitDay>;
 export const habitStreak = (habit: Habit, date: string, today = getToday()): number =>
     habit.type === 'avoid' ? getAvoidStreak(habit, date, today).count : getHabitStreak(habit, date < today ? date : today);
 
+/** 8342 as 8,342. */
+export const formatAmount = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: value < 100 ? 2 : 0 });
+/** For a small circle: 8342 as 8.3k. Rounded down, so that an open goal never looks reached. */
+export const shortAmount = (value: number) => {
+    const [size, letter] = value >= 1e6 ? [1e6, 'm'] : value >= 1e3 ? [1e3, 'k'] : [1, ''];
+    if (size === 1) return formatAmount(value);
+    const amount = value / size;
+    return `${amount < 100 ? Math.floor(amount * 10) / 10 : Math.floor(amount)}${letter}`;
+};
+
 export const daysWord = (count: number) => (count === 1 ? 'day' : 'days');
 
 export function habitNote(habit: Habit, date: string, today = getToday()): string {
@@ -38,10 +48,10 @@ export function habitNote(habit: Habit, date: string, today = getToday()): strin
     if (date > today) return '';
     if (date === today && getChallenge(habit, today)?.justReset) return 'no worries! try again tomorrow 🤘';
     if (day.isAutomatic && habit.currentProgress?.[date] == null) return 'waiting for data';
-    const left = `${Math.max(0, day.target - day.value)} ${day.unit}`.trim();
+    const left = `${formatAmount(Math.max(0, day.target - day.value))} ${day.unit}`.trim();
     if (habit.type === 'avoid') {
         if (!day.isGoal) return day.isSlip ? 'slip recorded' : date === today ? 'no slips today' : 'no slips';
-        if (day.isSlip) return `over the limit of ${day.target} ${day.unit}`.trim();
+        if (day.isSlip) return `over the limit of ${formatAmount(day.target)} ${day.unit}`.trim();
         return day.value === day.target ? 'reached the limit' : `${left} left`;
     }
     if (day.isDone) return 'done';

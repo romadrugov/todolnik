@@ -19,12 +19,14 @@ export interface AppSettings {
     density: 'cozy' | 'compact';
     /** Tasks of the home feed: a card per list or per part of the day. */
     group: 'lists' | 'time';
+    /** Off: no animations at all. On: as the system of the device asks. */
+    motion: boolean;
 }
 export type SettingName = keyof AppSettings;
 
 export const ACCENTS = Object.keys(accents.seeds) as Accent[];
 export const DEFAULT_SETTINGS: AppSettings = {
-    accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists',
+    accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists', motion: true,
 };
 /** Read by the inline script of index.html as well. */
 export const SETTINGS_KEY = 'todolnik.settings';
@@ -38,6 +40,7 @@ const valid: Record<SettingName, (value: unknown) => boolean> = {
     look: value => value === 'color' || value === 'calm',
     density: value => value === 'cozy' || value === 'compact',
     group: value => value === 'lists' || value === 'time',
+    motion: isBoolean,
 };
 export const isSettingName = (name: string): name is SettingName => Object.prototype.hasOwnProperty.call(valid, name);
 

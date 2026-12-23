@@ -14,7 +14,8 @@ import RepeatChallengeModal from '../RepeatChallengeModal';
 import TimeGoalModal from '../TimeGoalModal';
 import HabitSheet from './HabitSheet';
 import { ChallengePath, HabitDrop, HabitMonth, HabitWeeks } from './HabitParts';
-import { daysWord, habitDay, habitNote, habitStreak } from './habitDay';
+import { HabitWalk } from './HabitWalk';
+import { daysWord, formatAmount, habitDay, habitNote, habitStreak } from './habitDay';
 import { showParty, showSnack } from './snackbar';
 import { Chevron, Fold, Wave } from './ui';
 
@@ -124,7 +125,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
     const isAvoidToggle = habit.type === 'avoid' && !day.isGoal;
     const pill = <button type="button" className={`fd-pill ${day.isDone ? 'is-on' : ''} ${day.isSlip ? 'is-slip' : ''}`} disabled={!day.canEdit || !canMark} onClick={tap}>
         {isAvoidToggle ? day.isSlip ? 'unmark slip' : <><HabitSlipIcon />mark slip</>
-            : day.isDone ? <><Check size={18} aria-hidden="true" />done</> : day.isCounted ? `${day.value} of ${day.target}` : 'mark done'}
+            : day.isDone ? <><Check size={18} aria-hidden="true" />done</> : day.isCounted ? `${formatAmount(day.value)} of ${formatAmount(day.target)}` : 'mark done'}
     </button>;
 
     let card: React.ReactNode;
@@ -139,10 +140,11 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         </div>;
     } else {
         const isToday = view === 'Today';
+        const isWalk = isToday && day.isAutomatic && day.isGoal;
         const details = isToday ? note(status, goal) : view === 'Challenge' ? note(goal || status) : note(goal, inARow);
         // Something is always left to mark the day with, collapsed or not.
-        const action = !isExpanded ? drop('is-mini') : isToday ? drop() : view === 'Weekly' ? null : pill;
-        const wave = isToday && habit.type === 'do' && (challenge && !day.isCounted ? !challenge.isCompleted && challenge.completed / challenge.total : day.isCounted && day.fraction);
+        const action = isWalk ? null : !isExpanded ? drop('is-mini') : isToday ? drop() : view === 'Weekly' ? null : pill;
+        const wave = isToday && !isWalk && habit.type === 'do' && (challenge && !day.isCounted ? !challenge.isCompleted && challenge.completed / challenge.total : day.isCounted && day.fraction);
         card = <div className="fd-habit">
             <div className="fd-line">
                 <div className="is-grow">
@@ -153,7 +155,8 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
                 {action}
                 {chevron}
             </div>
-            {typeof wave === 'number' && <Wave value={wave} label={day.isCounted ? `${habit.title}: ${day.value} of ${day.target}` : `${habit.title}: ${goal}`} />}
+            {isWalk && <HabitWalk habit={habit} date={date} />}
+            {typeof wave === 'number' && <Wave value={wave} label={day.isCounted ? `${habit.title}: ${formatAmount(day.value)} of ${formatAmount(day.target)}` : `${habit.title}: ${goal}`} />}
             {isToday ? won : <Fold open={isExpanded}>{isExpanded && <div className="fd-body">
                 {view === 'Weekly' ? <HabitWeeks habit={habit} count={display.weeks} date={date} onDay={canMark ? tapDay(false) : undefined} />
                     : view === 'Overall' ? <HabitMonth habit={habit} month={month} onMonth={setMonth} />
