@@ -4,9 +4,10 @@ import { logger } from '../utils/logger';
 interface QuickAddTaskItemProps {
   onSave: (title: string) => Promise<void>;
   onDone: () => void;
+  placeholder?: string;
 }
 
-const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone }) => {
+const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, placeholder = 'new task, then enter' }) => {
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -209,7 +210,7 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone }) =
               inputRef.current.focus();
             }
           }}
-          placeholder="new task, then enter"
+          placeholder={placeholder}
           className="flex-grow min-w-0 bg-transparent focus:outline-none text-base text-current placeholder:text-current placeholder:opacity-60"
         />
         <button

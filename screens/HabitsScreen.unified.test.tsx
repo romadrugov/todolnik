@@ -72,7 +72,7 @@ describe('unified home', () => {
     await act(async () => root.render(null)); await act(async () => root.render(render()));
     expect(order()).toEqual(['habit:daily','habit:weekly','list:work','habit:overall']);
   });
-  it('collapses completed habits in every display mode, moves them below open lists, and restores order when undone', async () => {
+  it('collapses completed habits in every display mode but today, moves them below open lists, and restores order when undone', async () => {
     const day = getToday();
     const ids = ['habit:daily','habit:weekly','list:work','habit:overall'];
     const render = (sample: Habit[], date = day, listCompleted = false) => <HabitsScreen embedded habits={sample} currentDate={date} onDeleteHabit={vi.fn()} onToggleHabit={vi.fn()} renderMixedItems={items =>
@@ -84,21 +84,23 @@ describe('unified home', () => {
     await act(async () => root.render(render(finished)));
     expect(order()).toEqual(['habit:weekly','list:work','habit:overall','habit:daily']);
     expect(card('daily').querySelector('[data-habit-completed]')).not.toBeNull();
-    const expand = card('daily').querySelector<HTMLButtonElement>('[aria-label="expand habit details"]')!;
-    expect(expand).not.toBeNull();
-    await act(async () => expand.click());
-    expect(card('daily').querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
+    // "Today" does not fold: the same card, only lower
+    expect(card('daily').querySelector('[aria-label$="habit details"]')).toBeNull();
+    expect(card('daily').querySelector('.fd-drop.is-mini')).toBeNull();
     await act(async () => root.render(render(habits)));
     expect(order()).toEqual(ids);
     expect(card('daily').querySelector('[data-habit-completed]')).toBeNull();
     const allDone = habits.map(h => ({...h,completedOn:[day]}));
     await act(async () => root.render(render(allDone)));
     expect(order()).toEqual(['list:work','habit:daily','habit:weekly','habit:overall']);
-    expect(card('weekly').querySelector('[aria-label="expand habit details"]')).not.toBeNull();
+    const expand = card('weekly').querySelector<HTMLButtonElement>('[aria-label="expand habit details"]')!;
+    expect(expand).not.toBeNull();
+    await act(async () => expand.click());
+    expect(card('weekly').querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
     expect(card('overall').querySelector('[aria-label="expand habit details"]')).not.toBeNull();
     await act(async () => root.render(render(allDone, getYesterday())));
     expect(order()).toEqual(ids);
-    expect(card('daily').querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
+    expect(card('overall').querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
   });
   it('opens the same sheet from every view and deletes only after a second tap', async () => {
     const remove = vi.fn();

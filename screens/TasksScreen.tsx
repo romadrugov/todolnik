@@ -891,16 +891,6 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             {(unified || lists.length > 0) && (
             <div className="dashboard-controls px-4 pt-0.5 pb-2">
                 <div className="dashboard-controls-panel">
-                <div className="fd-date">
-                    <div>
-                        <h1 className="fd-title">{new Date(currentDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }).toLowerCase()}</h1>
-                        <p className="fd-weekday">{new Date(currentDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase()}{currentDate.slice(0, 4) !== getToday().slice(0, 4) && `, ${currentDate.slice(0, 4)}`}</p>
-                    </div>
-                    {unified && <span className="desktop-day-navigation hidden">
-                        <button type="button" aria-label="previous day" title="previous day" onClick={() => handleDateSelect(getPreviousDay(currentDate))} className="fd-icon"><ChevronLeft size={22}/></button>
-                        <button type="button" aria-label="next day" title="next day" onClick={() => handleDateSelect(getNextDay(currentDate))} className="fd-icon"><ChevronRight size={22}/></button>
-                    </span>}
-                </div>
                 <div className="dashboard-date-filters relative flex items-center gap-2" ref={calendarContainerRef}>
                     <div className="dashboard-date-options flex-1 min-w-0">
                         <div className="fd-switch" role="group" aria-label="day">
@@ -917,6 +907,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             </div>
                         )}
                     </div>
+                    {unified && <span className="desktop-day-navigation hidden">
+                        <button type="button" aria-label="previous day" title="previous day" onClick={() => handleDateSelect(getPreviousDay(currentDate))} className="fd-icon"><ChevronLeft size={22} aria-hidden="true" /></button>
+                        <button type="button" aria-label="next day" title="next day" onClick={() => handleDateSelect(getNextDay(currentDate))} className="fd-icon"><ChevronRight size={22} aria-hidden="true" /></button>
+                    </span>}
                     <button type="button" aria-label="lists" onClick={() => navigateTo('lists')} className="dashboard-lists-button mobile-lists-button fd-icon fd-list-button">
                         <ListIcon size={22} aria-hidden="true" />
                     </button>
