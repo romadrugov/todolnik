@@ -1,9 +1,9 @@
 import React from 'react';
-import { Check, ChevronLeft, ChevronRight, Moon, Plus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Moon } from 'lucide-react';
 import type { Habit } from '../../types';
 import { daysSinceWeekStart, getDayOfWeekAbbr, getMultipleWeeks, getToday, toLocalISOString } from '../../utils/dateUtils';
 import { weeklyHabitDates } from '../../utils/habitSchedule';
-import { daysWord, habitDay, habitNote, habitStreak } from './habitDay';
+import { daysWord, formatAmount, habitDay, habitNote, habitStreak, shortAmount } from './habitDay';
 
 /** The round button of a habit: water rises in it until the day is done. */
 export function HabitDrop({ habit, date, size = '', onTap }: { habit: Habit; date: string; size?: '' | 'is-big' | 'is-mini'; onTap?: () => void }) {
@@ -16,15 +16,17 @@ export function HabitDrop({ habit, date, size = '', onTap }: { habit: Habit; dat
     const icon = size === 'is-big' ? 52 : size === 'is-mini' ? 22 : 32;
     const action = isAvoid && !day.isGoal ? (day.isSlip ? 'unmark slip' : 'mark slip')
         : !day.isCounted ? (day.isDone ? 'mark as not completed' : 'mark as completed') : 'update progress';
-    return <button type="button" className={`fd-drop fd-num ${shape} ${isFull ? 'is-full' : ''} ${day.isSlip ? 'is-slip' : ''} ${size}`}
+    const amount = size === 'is-big' ? formatAmount : shortAmount;
+    const isLong = day.isCounted && Math.max(amount(day.value).length, size === 'is-mini' ? 0 : amount(day.target).length) > 4;
+    return <button type="button" className={`fd-drop fd-num ${isLong ? 'is-long' : ''} ${shape} ${isFull ? 'is-full' : ''} ${day.isSlip ? 'is-slip' : ''} ${size}`}
         disabled={!day.canEdit || !onTap} aria-label={`${action}: ${habit.title}, ${day.isCounted ? `${day.value} of ${day.target}, ` : ''}${habitNote(habit, date)}`}
         onClick={event => { event.stopPropagation(); onTap?.(); }}>
         <span className="fd-liquid" style={{ top: `${104 - day.fraction * 96}%` }} />
         {!day.isScheduled ? <Moon size={icon - 6} aria-hidden="true" />
             : isAvoid && !day.isGoal ? <span>{streak}{size !== 'is-mini' && <small>{daysWord(streak)}</small>}</span>
                 : isFull ? <Check size={icon} strokeWidth={2.5} aria-hidden="true" />
-                    : day.isCounted ? <span>{day.value}{size !== 'is-mini' && <small>of {day.target}{day.unit === 'min' ? ' min' : ''}</small>}</span>
-                        : <Plus size={icon - 2} strokeWidth={2.5} aria-hidden="true" />}
+                    : day.isCounted ? <span>{amount(day.value)}{size !== 'is-mini' && <small>of {amount(day.target)}{day.unit === 'min' ? ' min' : ''}</small>}</span>
+                        : <Check size={icon} strokeWidth={2.5} aria-hidden="true" className="fd-open-mark" />}
     </button>;
 }
 

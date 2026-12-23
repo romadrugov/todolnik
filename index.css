@@ -91,6 +91,13 @@
   [data-touch-reordering="true"] > [data-home-id] { transition: none; }
 }
 
+/* "animations" is off in the settings. Everything jumps to its last frame, so events
+   and end states still work; a spinner has to turn. */
+html[data-still] :not(.animate-spin), html[data-still] ::before, html[data-still] ::after {
+  animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+}
+
 /* Desktop uses the same data, cards and actions as mobile. No width-only
    changes on touch-first devices, even on landscape tablets. */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {

@@ -5,7 +5,7 @@ import TaskItem from './TaskItem';
 import { useStore } from '../context/AppContext';
 import QuickAddTaskItem from './QuickAddTaskItem';
 import { Badge, DoneFooter, FeedGroup, People, setLiftedDragImage, type MenuAction, ActionsMenu } from './feed/ui';
-import { useLingering } from './feed/motion';
+import { motionAllowed, useLingering } from './feed/motion';
 import { feedTone } from '../utils/listColors';
 import { getAppSettings } from '../utils/appSettings';
 import { logger } from '../utils/logger';
@@ -386,7 +386,7 @@ const TaskList: React.FC<TaskListProps> = ({
       key={task.id}
       className="fd-slot"
       layout={enableLayoutAnimation ? 'position' : false}
-      transition={{ type: 'spring', stiffness: 380, damping: 32, mass: 0.8 }}
+      transition={motionAllowed() ? { type: 'spring', stiffness: 380, damping: 32, mass: 0.8 } : { duration: 0 }}
     >
       <TaskItem
         task={task}

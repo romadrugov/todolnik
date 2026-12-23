@@ -12,6 +12,7 @@ import TaskList from '../components/TaskList';
 import DayProgress from '../components/feed/DayProgress';
 import TimeGroup, { TIME_GROUP_IDS, groupByTime } from '../components/feed/TimeGroup';
 import { useLingering } from '../components/feed/motion';
+import { useDashboardLayout } from '../utils/useDesktopLayout';
 import { useSettings } from '../context/HomePreferencesContext';
 import Calendar from '../components/Calendar';
 import { getActiveButtonColor } from '../utils/themeColors';
@@ -46,6 +47,7 @@ interface TasksScreenProps {
 
 const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, onAddHabit, renderHabits, navigateTo, onEditList }) => {
     const unified = !!onAddHabit;
+    const isWide = useDashboardLayout();
     const { lists, tasks, habits, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
     const [{ group }] = useSettings();
@@ -878,6 +880,14 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         return <MixedHomeList key={user?.id ?? ""} items={[...habitItems, ...listItems]} allIds={allIds} userId={user?.id ?? ""} empty={empty} day={currentDate} isSwiping={swipeOffset !== 0}/>;
     };
 
+    // Scrolls away with the feed, except on a desktop, where it stands beside it.
+    const isDashboard = unified && isWide;
+    const dayProgress = (unified ? totalItemsCount > 0 : lists.length > 0) && <DayProgress day={currentDate} title={progressTitle}
+        done={doneItemsCount} total={totalItemsCount} value={totalItemsCount ? completedItemsCount / totalItemsCount : 0}
+        details={[
+            (!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`,
+            unified && habitProgress.total > 0 && `${habitProgress.completed} / ${habitProgress.total} habits`,
+        ].filter(Boolean).join(' · ')} />;
     const otherButton = <button key="other" type="button" aria-pressed={dateFilter === 'Other'} aria-expanded={isCalendarOpen} onClick={() => setIsCalendarOpen(!isCalendarOpen)}>
         {dateFilter === 'Other' ? getFormattedDate(currentDate) : 'other'}
     </button>;
@@ -915,12 +925,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                         <ListIcon size={22} aria-hidden="true" />
                     </button>
                 </div>
-                {(unified ? totalItemsCount > 0 : lists.length > 0) && <DayProgress day={currentDate} title={progressTitle}
-                    done={doneItemsCount} total={totalItemsCount} value={totalItemsCount ? completedItemsCount / totalItemsCount : 0}
-                    details={[
-                        (!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`,
-                        unified && habitProgress.total > 0 && `${habitProgress.completed} / ${habitProgress.total} habits`,
-                    ].filter(Boolean).join(' · ')} />}
+                {isDashboard && dayProgress}
                     {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/>}
                 </div>
                 {unified && <button type="button" aria-label="lists" onClick={() => navigateTo('lists')}
@@ -1432,7 +1437,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             <div 
                 ref={scrollContainerRef}
                 data-home-scroll={unified ? "true" : undefined}
-                className="dashboard-feed px-4 pt-4 flex-1 overflow-y-auto scrollbar-hide"
+                className="dashboard-feed px-4 pt-1.5 flex-1 overflow-y-auto scrollbar-hide"
                 style={{
                     touchAction: 'pan-y',
                     transform: unified && !swipeOffset ? undefined : `translateX(${swipeOffset}px)`,
@@ -1447,6 +1452,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     });
                 }}
             >
+                {!isDashboard && dayProgress}
                 <div
                     ref={listsContainerRef}
                     className={unified ? 'space-y-3' : 'space-y-3 pb-48'}

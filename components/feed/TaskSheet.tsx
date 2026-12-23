@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { ArrowRight, CalendarDays, CornerDownRight, Image as ImageIcon, Pencil, Repeat, SkipForward, Trash2 } from 'lucide-react';
+import React from 'react';
+import { ArrowRight, CalendarDays, CornerDownRight, Image as ImageIcon, Repeat, SkipForward } from 'lucide-react';
 import type { List, Task, Urgency } from '../../types';
 import { useStore } from '../../context/AppContext';
 import { feedTone } from '../../utils/listColors';
 import { getNextDay, getTomorrow } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
+import EditDelete from './EditDelete';
 import Sheet from './Sheet';
 import { showSnack } from './snackbar';
 import { People, TaskCheck, URGENCY_SHAPE, type Person } from './ui';
@@ -18,7 +19,6 @@ export default function TaskSheet({ task, list, checked, people, currentDate, on
     onAddSubtask?: () => void; onEdit?: () => void; onDelete?: () => void; onOpenImages?: () => void;
 }) {
     const { lists } = useStore();
-    const [sure, setSure] = useState(false);
     const update = (changes: Partial<Task>, then?: () => void) => {
         onUpdate?.({ ...task, ...changes }).then(then, error => {
             logger.error('Failed to update task', error, 'TaskSheet');
@@ -34,7 +34,8 @@ export default function TaskSheet({ task, list, checked, people, currentDate, on
     const nextDay = currentDate && currentDate >= tomorrow ? getNextDay(currentDate) : tomorrow;
     const listName = (list ?? lists.find(item => item.id === task.listId))?.name;
 
-    return <Sheet label={task.title} className={feedTone(list?.color ?? '')} onClose={onClose}>{close => <>
+    return <Sheet label={task.title} className={feedTone(list?.color ?? '')} onClose={onClose}
+        footer={(onEdit || onDelete) && (close => <EditDelete close={close} onEdit={onEdit} onDelete={onDelete} />)}>{close => <>
         <div className="flex items-start gap-1 -ml-2">
             <TaskCheck checked={checked} urgency={task.urgency} onToggle={onToggle}
                 label={checked ? `mark task as incomplete: ${task.title}` : `mark task as complete: ${task.title}`} />
@@ -71,12 +72,6 @@ export default function TaskSheet({ task, list, checked, people, currentDate, on
             </button>}
             {/* Right away, within the tap: a phone opens the keyboard only then. */}
             {onAddSubtask && <button type="button" onClick={() => { onAddSubtask(); close(); }}><CornerDownRight size={22} aria-hidden="true" />subtask</button>}
-        </div>}
-        {(onEdit || onDelete) && <div className="fd-group">
-            {onEdit && <button type="button" onClick={() => close(onEdit)}><Pencil size={18} aria-hidden="true" />edit</button>}
-            {onDelete && <button type="button" className="is-danger" onClick={() => (sure ? close(onDelete) : setSure(true))}>
-                <Trash2 size={18} aria-hidden="true" />{sure ? 'delete for good?' : 'delete'}
-            </button>}
         </div>}
     </>}</Sheet>;
 }

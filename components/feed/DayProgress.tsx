@@ -11,7 +11,7 @@ export default function DayProgress({ day, done, total, value, title, details }:
         if (complete && !previous.current.complete && previous.current.day === day) showParty();
         previous.current = { day, complete };
     }, [day, complete]);
-    return <section className="dashboard-progress fd-progress mt-3" aria-label={title}>
+    return <section className="dashboard-progress fd-progress" aria-label={title}>
         <span className="fd-num fd-progress-count" title={details}>{done}</span>
         <div>
             <p><b className="font-medium">{complete ? 'all done!' : `of ${total} done`}</b>{!complete && `, ${total - done} to go`}</p>
