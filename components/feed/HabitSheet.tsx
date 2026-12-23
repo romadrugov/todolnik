@@ -5,7 +5,6 @@ import type { HabitDisplay } from '../../utils/unifiedHome';
 import { getMultipleWeeks, getToday, toLocalISOString } from '../../utils/dateUtils';
 import { getBestStreak, type getChallenge } from '../../utils/habitChallenge';
 import { weeklyHabitDates } from '../../utils/habitSchedule';
-import HabitSlipIcon from '../HabitSlipIcon';
 import EditDelete from './EditDelete';
 import { HabitWalk } from './HabitWalk';
 import Sheet from './Sheet';
@@ -62,7 +61,7 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
                 {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`plus ${step}`} disabled={!day.canEdit || day.isDone} onClick={() => onStep(step)}><Plus size={26} aria-hidden="true" /></button>}
             </div>}
             {day.canEdit && tap && (day.isGoal || isAvoidToggle) && <div className="flex justify-center"><button type="button" className={`fd-pill ${day.isSlip && isAvoidToggle ? 'is-slip' : ''}`} onClick={tap}>
-                {day.isGoal ? (habit.goalType === 'time' ? 'open timer' : 'enter a number') : day.isSlip ? 'unmark slip' : <><HabitSlipIcon />mark slip</>}
+                {day.isGoal ? (habit.goalType === 'time' ? 'open timer' : 'enter a number') : day.isSlip ? 'unmark slip' : 'mark slip'}
             </button></div>}
             <div className="fd-stats">
                 <div><b className="fd-num">{habitStreak(habit, date, today)}</b>in a row</div>
