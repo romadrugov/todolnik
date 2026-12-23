@@ -86,6 +86,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
   const [quickAddSubtaskKey, setQuickAddSubtaskKey] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const { uiState, setSubtasksHidden, user } = useStore();
+  const [isDoneOpen, setIsDoneOpen] = useState(false);
   const areSubtasksHidden = uiState.hiddenSubtasks[task.id] ?? false;
   const [localSubtasks, setLocalSubtasks] = useState<SubTask[]>(task.subtasks || []);
   const [draggedSubtaskId, setDraggedSubtaskId] = useState<string | null>(null);
@@ -303,6 +304,13 @@ const TaskItem: React.FC<TaskItemProps> = ({
     return [...localSubtasks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   }, [localSubtasks, draggedSubtaskId]);
   
+  // Progress counts every subtask of the day, also the completed ones that are hidden
+  const subtasksOfDay = (task.subtasks || []).filter((st) => !currentDate || isSubtaskForDate(st, task.dueDate, currentDate, task.repeat));
+  const subtasksDone = subtasksOfDay.filter((st) => st.completedOn.includes(currentDate || st.dueDate || task.dueDate)).length;
+  // With nothing left to do, hiding the completed subtasks would leave an empty list:
+  // they stay folded until they are asked for.
+  const isOnlyDone = !showCompleted && !!currentDate && subtasksOfDay.length > 0 && subtasksDone === subtasksOfDay.length;
+
   // Filter subtasks by date if currentDate is provided
   const filteredSubtasks = useMemo(() => {
     let filtered = sortedSubtasks;
@@ -314,19 +322,16 @@ const TaskItem: React.FC<TaskItemProps> = ({
     }
 
     // Filter out completed subtasks if showCompleted is false
-    if (!showCompleted && currentDate) {
+    if (!showCompleted && !isOnlyDone && currentDate) {
       filtered = filtered.filter(
         subtask => !subtask.completedOn.includes(currentDate)
       );
     }
     
     return filtered;
-  }, [sortedSubtasks, currentDate, task.dueDate, task.repeat, showCompleted]);
+  }, [sortedSubtasks, currentDate, task.dueDate, task.repeat, showCompleted, isOnlyDone]);
 
-  // Progress counts every subtask of the day, also the completed ones that are hidden
-  const subtasksOfDay = (task.subtasks || []).filter((st) => !currentDate || isSubtaskForDate(st, task.dueDate, currentDate, task.repeat));
-  const subtasksDone = subtasksOfDay.filter((st) => st.completedOn.includes(currentDate || st.dueDate || task.dueDate)).length;
-  const areSubtasksOpen = !areSubtasksHidden;
+  const areSubtasksOpen = isOnlyDone ? isDoneOpen : !areSubtasksHidden;
   // Its sheet stays open when the row goes away, for example once the subtask is done
   const openSubtask = task.subtasks?.find((st) => st.id === openSubtaskId);
   const subtaskDate = (subtask: SubTask) => currentDate || subtask.dueDate || task.dueDate;
@@ -416,7 +421,8 @@ const TaskItem: React.FC<TaskItemProps> = ({
             onClick={(e) => {
               e.stopPropagation();
               if (areSubtasksOpen) setIsAddingSubtask(false);
-              setSubtasksHidden(task.id, areSubtasksOpen);
+              if (isOnlyDone) setIsDoneOpen(!areSubtasksOpen);
+              else setSubtasksHidden(task.id, areSubtasksOpen);
             }}
           >
             {subtasksDone}/{subtasksOfDay.length}<Chevron open={areSubtasksOpen} size={18} />
@@ -474,6 +480,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
           onSkip={onSkip && currentDate ? () => onSkip(task.id, currentDate) : undefined}
           onAddSubtask={onAddSubtask && (() => {
             setSubtasksHidden(task.id, false);
+            setIsDoneOpen(true);
             setIsAddingSubtask(true);
           })}
           onEdit={onEdit && (() => onEdit(task))}
