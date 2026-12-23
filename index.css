@@ -214,6 +214,23 @@
   .desktop-panel > footer { position: absolute; }
 }
 
+/* Task and habit editors on desktop: a window over the current screen.
+   The height is constant, so opening form sections does not move the window.
+   No transform here: it would become the containing block of the form's own dialogs. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .editor-window {
+    width: min(600px, calc(100% - 48px));
+    height: min(680px, calc(100% - 48px));
+    border-radius: 24px;
+  }
+  .editor-window > header { padding: 16px 16px 8px 24px; }
+  /* The form sets its bottom padding inline for the fixed mobile footer. */
+  .editor-window > .desktop-panel-body { padding: 8px 24px 24px !important; scrollbar-width: thin; }
+  .editor-window > footer { position: static; padding: 12px 24px; display: flex; justify-content: flex-end; }
+  .editor-window > footer > button { width: auto; min-width: 160px; padding: 12px 24px; }
+  .editor-window > .desktop-panel-permission { position: static; }
+}
+
 @media (min-width: 1024px) and (max-height: 520px) and (hover: hover) and (pointer: fine) {
   .desktop-dashboard { overflow-y: auto; grid-template-rows: minmax(min-content, 1fr); scrollbar-width: none; }
   .desktop-dashboard::-webkit-scrollbar { display: none; }
