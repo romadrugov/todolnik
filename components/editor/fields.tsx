@@ -1,12 +1,13 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Minus, Plus, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Minus, Plus, type LucideIcon } from 'lucide-react';
 import type { RepeatConfig } from '../../types';
 import { daysSinceWeekStart, getToday, getTomorrow, orderWeekdays, toLocalISOString } from '../../utils/dateUtils';
 import { WEEKDAYS } from '../../utils/habitSchedule';
+import { feedTone, listColorOptions } from '../../utils/listColors';
 import { Chevron, Fold } from '../feed/ui';
 import { DAY_NAMES, isSamePreset, localDate, REPEAT_PRESETS, shortDate, weekdayIndex } from './format';
 
-/** Controls of the task and habit editors (Material 3 Expressive). Styles: editor.css. */
+/** Controls of the editors (Material 3 Expressive). Styles: editor.css. */
 
 type Option<T> = { value: T; label: React.ReactNode };
 
@@ -105,6 +106,18 @@ export const Slider = ({ label, value, max, onChange }: { label: string; value: 
     <input type="range" className="ed-slider" aria-label={label} min={1} max={max} value={value} onChange={event => onChange(Number(event.target.value))}
         style={{ '--fraction': (value - 1) / (max - 1) } as React.CSSProperties} />;
 
+/** Colors of lists and habits. */
+export const ColorField = ({ value, isDisabled, onChange }: { value: string; isDisabled?: boolean; onChange: (color: { color: string; textColor: string }) => void }) =>
+    <div className="ed-colors" role="group" aria-label="color">
+        {listColorOptions.map(option => {
+            const tone = feedTone(option.color);
+            const isOn = tone === feedTone(value);
+            return <button key={option.color} type="button" className={tone} aria-label={tone.split('tone-').pop()} aria-pressed={isOn} disabled={isDisabled} onClick={() => onChange(option)}>
+                <span className={`fd-shape ${isOn ? 'shape-cookie' : 'shape-circle'}`}>{isOn && <Check size={18} strokeWidth={3} aria-hidden="true" />}</span>
+            </button>;
+        })}
+    </div>;
+
 /** One month. The week starts on the day chosen in settings. */
 const MonthGrid: React.FC<{ value: string; onChange: (date: string) => void }> = ({ value, onChange }) => {
     const [month, setMonth] = useState(() => { const date = localDate(value); return new Date(date.getFullYear(), date.getMonth(), 1); });
@@ -193,8 +206,11 @@ const GrowingText = ({ inputRef, ...props }: { inputRef?: React.RefObject<HTMLTe
 };
 
 /** Name and notes on the card. A new item gets the focus at once, so that the phone opens its keyboard. */
-export function NameFields({ inputRef, placeholder, title, details, hasFocus, onChange }: {
-    inputRef: React.RefObject<HTMLTextAreaElement | null>; placeholder: string; title: string; details: string; hasFocus: boolean;
+export function NameFields({ inputRef, placeholder, title, details, hasFocus, isReadOnly, onEnter, onChange }: {
+    inputRef: React.RefObject<HTMLTextAreaElement | null>; placeholder: string; title: string;
+    /** Without it there is no field for notes. */
+    details?: string;
+    hasFocus: boolean; isReadOnly?: boolean; onEnter?: () => void;
     onChange: (text: { title: string } | { details: string }) => void;
 }) {
     useLayoutEffect(() => {
@@ -206,9 +222,9 @@ export function NameFields({ inputRef, placeholder, title, details, hasFocus, on
         return () => clearTimeout(timer);
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
     return <>
-        <GrowingText inputRef={inputRef} className="ed-name user-text" aria-label="name" placeholder={placeholder} value={title} enterKeyHint="done"
+        <GrowingText inputRef={inputRef} className="ed-name user-text" aria-label="name" placeholder={placeholder} value={title} enterKeyHint="done" readOnly={isReadOnly}
             onChange={event => onChange({ title: event.target.value.replace(/\s*\n\s*/g, ' ') })}
-            onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur(); } }} />
-        <GrowingText className="ed-notes user-text" aria-label="notes" placeholder="add notes" value={details} onChange={event => onChange({ details: event.target.value })} />
+            onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur(); onEnter?.(); } }} />
+        {details !== undefined && <GrowingText className="ed-notes user-text" aria-label="notes" placeholder="add notes" value={details} onChange={event => onChange({ details: event.target.value })} />}
     </>;
 }

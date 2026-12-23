@@ -1,4 +1,4 @@
-/* Task and habit editors (Material 3 Expressive). Tones, shapes and springs: feed/generated.css.
+/* Task, habit, subtask and list editors (Material 3 Expressive). Tones, shapes and springs: feed/generated.css.
    The whole form takes the tone of its list or habit. */
 .ed.ed {
   --ed-page: color-mix(in srgb, var(--tone-card) 26%, var(--color-surface)); --ed-row: var(--color-surface);
@@ -66,8 +66,11 @@ html[data-look="calm"] .ed.ed { --ed-control: var(--color-surface-container-high
 .ed-card-top { display: flex; align-items: flex-start; gap: 14px; }
 .ed-card-top > div { flex: 1; min-width: 0; }
 .ed-badge { width: 76px; height: 76px; background: var(--tone-track); font-size: 1.25rem; line-height: 1.375rem; text-align: center; overflow: hidden; }
+.ed-badge.is-letter { width: 64px; height: 64px; font-size: 1.75rem; }
 .ed-badge small { display: block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 .6875rem/.8125rem Roboto, sans-serif; letter-spacing: 0; }
 .ed-summary { margin-top: 12px; font-size: .9375rem; line-height: 1.3125rem; color: var(--tone-muted); }
+.ed-summary.is-parent { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
+.ed-summary.is-parent > svg { flex: none; margin-top: 1px; }
 .ed-pick { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; max-width: 100%; margin-top: 14px; padding: 4px 12px 4px 14px; border-radius: 22px; background: var(--tone-track); font-size: .9375rem; line-height: 1.25rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; transition: border-radius var(--spring-fast-time) var(--spring-fast); }
 .ed-pick[aria-expanded="true"] { border-radius: 14px; }
 .ed-pick .is-dot { width: 18px; height: 18px; background: var(--tone-accent); }
@@ -77,6 +80,8 @@ html[data-look="calm"] .ed.ed { --ed-control: var(--color-surface-container-high
 .ed-new-list { display: flex; gap: 8px; width: 100%; }
 .ed-new-list input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: 16px; background: var(--ed-row); color: var(--color-on-surface); }
 .ed-colors { display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; padding-top: 10px; }
+.ed-row > .ed-colors { padding: 10px 8px 12px; }
+.ed-colors > :disabled { opacity: .5; }
 .ed-colors > button { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 23px; }
 .ed-colors .fd-shape { width: 36px; height: 36px; background: var(--tone-accent); color: var(--tone-on-accent); }
 .ed-colors > [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-on-surface); }
@@ -167,6 +172,8 @@ html[data-look="calm"] .ed.ed { --ed-control: var(--color-surface-container-high
    on it: it would become the containing block of the form's own dialogs. */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   .editor-window { width: min(960px, calc(100% - 48px)); height: min(760px, calc(100% - 48px)); border-radius: 32px; }
+  .editor-window.is-small { width: min(520px, calc(100% - 48px)); height: min(720px, calc(100% - 48px)); }
+  .editor-window.is-list { height: min(580px, calc(100% - 48px)); }
   .dark .editor-window { outline: 1px solid var(--color-outline-variant); }
   .editor-window > .ed-head { padding: 16px 16px 8px 24px; }
   .editor-window > .ed-head > .fd-icon { order: 1; margin-left: auto; }

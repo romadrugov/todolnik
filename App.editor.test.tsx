@@ -14,7 +14,7 @@ vi.mock('./utils/logger', () => ({ logger: { debug: vi.fn(), warn: vi.fn(), erro
 vi.mock('./components/Header', () => ({ default: () => null }));
 vi.mock('./components/BottomNav', () => ({ default: () => null }));
 vi.mock('./screens/HabitsScreen', () => ({ default: () => null }));
-vi.mock('./screens/TasksScreen', () => ({ default: ({ onAddTask }: any) => <button onClick={() => onAddTask()}>create task</button> }));
+vi.mock('./screens/TasksScreen', () => ({ default: ({ onAddTask, navigateTo }: any) => <><button onClick={() => onAddTask()}>create task</button><button onClick={() => navigateTo('lists')}>lists</button></> }));
 
 let host: HTMLDivElement, root: Root;
 beforeEach(async () => {
@@ -76,4 +76,24 @@ it('goes back at once when nothing was typed', async () => {
     await click('create task');
     await back();
     expect(name()).toBeNull();
+});
+it('closes the list form on "back", stays on the lists and leaves no extra step behind', async () => {
+    const find = (text: string) => [...document.querySelectorAll('button')].filter(item => item.textContent?.trim() === text || item.getAttribute('aria-label') === text).pop()!;
+    const press = (text: string) => act(async () => { find(text).click(); await settle(); });
+    const form = () => document.querySelector('.ed');
+    await click('lists');
+    await press('create new list');
+    expect(window.history.state.editorLayer).toBe(true);
+    await back();
+    expect(form()).toBeNull();
+    expect(find('create new list')).toBeDefined();
+    expect(window.history.state.editorLayer).toBeUndefined();
+    await press('Edit home');
+    await press('pink');
+    await back();
+    expect(form()).not.toBeNull();
+    await press('leave');
+    expect(form()).toBeNull();
+    expect(window.history.state).toMatchObject({ view: 'lists' });
+    expect(window.history.state.editorLayer).toBeUndefined();
 });

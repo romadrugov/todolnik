@@ -40,7 +40,7 @@
 - `Header`, `BottomNav` — каркас навигации.
 - `TaskItem`, `TaskList`, `SubTaskItem`, `QuickAddTaskItem` — базовые кирпичи задач.
 - `HabitItem`, `ProgressChart`, `HeatmapCalendar`, `CircularProgress`, `RadialProgress` — визуализация привычек.
-- `components/editor/` — форма задачи и привычки: каркас окна, строки, переключатели, календарь, фото; логика полей в `taskForm.ts` и `habitForm.ts`.
+- `components/editor/` — формы задачи, привычки, сабтаска и листа: каркас окна, строки, переключатели, календарь, фото; логика полей в `taskForm.ts` и `habitForm.ts`.
 - `ImageGallery`, `ImagePreview`, `AvatarCropModal` — работа с изображениями.
 
 **Правила:**
