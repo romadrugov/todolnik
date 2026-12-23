@@ -1,4 +1,5 @@
 import React from 'react';
+import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../../utils/appInfo';
 
 const LandingFooter = () => {
     return (
@@ -14,9 +15,9 @@ const LandingFooter = () => {
 
                 <div className="flex items-center gap-8 text-sm text-on-surface-light/60 dark:text-on-surface-dark/60">
                     <a href="#" className="hover:text-primary-light dark:hover:text-primary-dark transition-colors">Twitter</a>
-                    <a href="#" className="hover:text-primary-light dark:hover:text-primary-dark transition-colors">Privacy</a>
-                    <a href="#" className="hover:text-primary-light dark:hover:text-primary-dark transition-colors">Terms</a>
-                    <a href="mailto:support@todolnik.app" className="hover:text-primary-light dark:hover:text-primary-dark transition-colors">Contact</a>
+                    <a href={PRIVACY_URL} className="hover:text-primary-light dark:hover:text-primary-dark transition-colors">Privacy</a>
+                    <a href={TERMS_URL} className="hover:text-primary-light dark:hover:text-primary-dark transition-colors">Terms</a>
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-primary-light dark:hover:text-primary-dark transition-colors">Contact</a>
                 </div>
 
                 <div className="text-sm text-on-surface-light/40 dark:text-on-surface-dark/40">

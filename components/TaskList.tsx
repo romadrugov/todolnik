@@ -3,7 +3,8 @@ import type { List, Task, SubTask } from '../types';
 import TaskItem from './TaskItem';
 import { useStore } from '../context/AppContext';
 import QuickAddTaskItem from './QuickAddTaskItem';
-import { migrateOldColorFormat } from '../utils/listColors';
+import { migrateOldColorFormat, listTone } from '../utils/listColors';
+import { getAppSettings } from '../utils/appSettings';
 import { logger } from '../utils/logger';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { motion } from 'framer-motion';
@@ -388,7 +389,7 @@ const TaskList: React.FC<TaskListProps> = ({
               listId: list.id,
               dueDate: currentDate,
               repeat: null,
-              carryOver: true,
+              carryOver: getAppSettings().carryForward,
           }, { quickAdd: true });
           // Force React to create a new QuickAddTaskItem instance with clean state
           setQuickAddKey(prev => prev + 1);
@@ -407,7 +408,7 @@ const TaskList: React.FC<TaskListProps> = ({
 
   // Migrate old color format to new one if needed
   const migratedColors = migrateOldColorFormat(list.color, list.textColor);
-  const displayColor = migratedColors.color;
+  const displayColor = listTone(migratedColors.color);
   const displayTextColor = migratedColors.textColor;
 
   return (

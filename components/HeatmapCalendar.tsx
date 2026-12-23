@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { daysSinceWeekStart, orderWeekdays } from '../utils/dateUtils';
 
 interface DayData {
   date: string;
@@ -16,7 +17,7 @@ interface HeatmapCalendarProps {
 
 const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
   data,
-  color = 'rgb(103, 80, 164)',
+  color = 'var(--color-primary)',
   emptyColor = 'var(--color-heatmap-empty)',
   todayDate,
   onDayClick,
@@ -28,7 +29,7 @@ const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
   let currentWeek: DayData[] = [];
   
   data.forEach((day, index) => {
-    const dayOfWeek = new Date(day.date).getDay();
+    const dayOfWeek = daysSinceWeekStart(new Date(day.date));
     
     if (index === 0 && dayOfWeek !== 0) {
       // Fill empty days at the start
@@ -55,14 +56,8 @@ const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
   const getColor = (value: number) => {
     if (value === 0) return emptyColor;
     
-    // Convert color string to RGB
-    const match = color.match(/\d+/g);
-    if (!match) return color;
-    
-    const [r, g, b] = match.map(Number);
     const alpha = Math.max(0.2, value); // Minimum 20% opacity
-    
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    return `color-mix(in srgb, ${color} ${alpha * 100}%, transparent)`;
   };
 
   const handleDayClick = (day: DayData) => {
@@ -82,7 +77,7 @@ const HeatmapCalendar: React.FC<HeatmapCalendarProps> = ({
           {/* Day labels */}
           <div className="flex gap-1">
             <div className="w-6" /> {/* Spacer for week labels */}
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, idx) => (
+            {orderWeekdays(['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((day, idx) => (
               <div
                 key={`label-${idx}`}
                 className="w-8 h-6 flex items-center justify-center text-xs text-on-surface-variant-light dark:text-on-surface-variant-dark font-medium"

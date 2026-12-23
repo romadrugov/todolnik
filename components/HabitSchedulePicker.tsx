@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Repeat, ChevronDown } from 'lucide-react';
 import type { RepeatConfig } from '../types';
+import { orderWeekdays } from '../utils/dateUtils';
 import { dailyRepeat, WEEKDAYS } from '../utils/habitSchedule';
 const names = ['mon','tue','wed','thu','fri','sat','sun'];
 const cls = (selected:boolean) => 'rounded-xl py-2.5 text-label-large transition-colors '+(selected?'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark':'bg-surface-container-high-light dark:bg-surface-container-high-dark text-on-surface-light dark:text-on-surface-dark');
@@ -20,7 +21,7 @@ export default function HabitSchedulePicker({value,onChange}:{value:RepeatConfig
                 </div>
                 {value.type==='weekly'?<>
                     <div className="grid grid-cols-7 gap-1">
-                        {WEEKDAYS.map((day,i)=><button type="button" key={day} aria-label={names[i]} aria-pressed={value.days.includes(day)} className={cls(value.days.includes(day))+' min-w-0 text-xs'} onClick={()=>{const days=value.days.includes(day)?value.days.filter(d=>d!==day):[...value.days,day];if(days.length)onChange({type:'weekly',days:WEEKDAYS.filter(d=>days.includes(d))});}}>{names[i]}</button>)}
+                        {orderWeekdays(WEEKDAYS).map(day=>[day,names[WEEKDAYS.indexOf(day)]] as const).map(([day,name])=><button type="button" key={day} aria-label={name} aria-pressed={value.days.includes(day)} className={cls(value.days.includes(day))+' min-w-0 text-xs'} onClick={()=>{const days=value.days.includes(day)?value.days.filter(d=>d!==day):[...value.days,day];if(days.length)onChange({type:'weekly',days:WEEKDAYS.filter(d=>days.includes(d))});}}>{name}</button>)}
                     </div>
                     <div className="grid grid-cols-3 gap-1">
                         {([['every day',WEEKDAYS],['weekdays',WEEKDAYS.slice(0,5)],['weekend',WEEKDAYS.slice(5)]] as [string,typeof WEEKDAYS][]).map(([label,days])=><button key={String(label)} type="button" className={cls(JSON.stringify(days)===JSON.stringify(value.days))} onClick={()=>onChange({type:'weekly',days:[...days] as typeof WEEKDAYS})}>{label}</button>)}

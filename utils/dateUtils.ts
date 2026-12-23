@@ -1,4 +1,5 @@
 import { Task, SubTask, RepeatConfig, DayOfWeek } from '../types';
+import { getAppSettings } from './appSettings';
 
 // Helper to reliably format a Date object into a 'YYYY-MM-DD' string in the local timezone.
 export const toLocalISOString = (date: Date): string => {
@@ -66,47 +67,29 @@ export const getLast7Days = (): string[] => {
     return days;
 };
 
-// Get current week days (Monday to Sunday)
-export const getCurrentWeekDays = (): string[] => {
-    const today = new Date();
-    const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-    
-    // Calculate days to subtract to get to Monday
-    // If today is Sunday (0), we need to go back 6 days to get Monday
-    // If today is Monday (1), we need to go back 0 days
-    // If today is Tuesday (2), we need to go back 1 day, etc.
-    const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-    
-    const monday = new Date(today);
-    monday.setDate(today.getDate() - daysToMonday);
-    
-    const weekDays: string[] = [];
-    for (let i = 0; i < 7; i++) {
-        const date = new Date(monday);
-        date.setDate(monday.getDate() + i);
-        weekDays.push(toLocalISOString(date));
-    }
-    
-    return weekDays;
-};
+/** Position of a day in its week, 0..6, for the week start chosen in settings. */
+export const daysSinceWeekStart = (date: Date): number =>
+    (date.getDay() + (getAppSettings().weekStart === 'sun' ? 0 : 6)) % 7;
+
+/** Puts Monday-first items (day buttons, labels) in the order chosen in settings. Display only. */
+export const orderWeekdays = <T,>(mondayFirst: readonly T[]): T[] =>
+    getAppSettings().weekStart === 'sun' ? [mondayFirst[6], ...mondayFirst.slice(0, 6)] : [...mondayFirst];
+
+/** Days of the current week. */
+export const getCurrentWeekDays = (): string[] => getMultipleWeeks(1)[0];
 
 // Get multiple weeks (current week + previous weeks)
 // weeksCount: number of weeks to return (e.g., 1 = current week only, 4 = current + 3 previous)
 export const getMultipleWeeks = (weeksCount: number = 1, anchorDate?: string): string[][] => {
     const today = anchorDate ? new Date(`${anchorDate}T12:00:00`) : new Date();
-    const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-    const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-    
+    const offset = daysSinceWeekStart(today);
     const weeks: string[][] = [];
     
     for (let weekIndex = weeksCount - 1; weekIndex >= 0; weekIndex--) {
-        const monday = new Date(today);
-        monday.setDate(today.getDate() - daysToMonday - (weekIndex * 7));
-        
         const days: string[] = [];
         for (let i = 0; i < 7; i++) {
-            const date = new Date(monday);
-            date.setDate(monday.getDate() + i);
+            const date = new Date(today);
+            date.setDate(today.getDate() - offset - weekIndex * 7 + i);
             days.push(toLocalISOString(date));
         }
         weeks.push(days);

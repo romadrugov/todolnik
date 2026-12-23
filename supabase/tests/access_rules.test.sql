@@ -95,6 +95,13 @@ SELECT t.want('closed: premium without sign-in', '42501', t.run('anon', $q$SELEC
 SELECT t.want('closed: premium for self', '42501', t.run('e', $q$SELECT grant_premium_play_lifetime(auth.uid())$q$));
 SELECT t.want('works: verify_play_purchase grants premium', '1', t.run('service', $q$SELECT grant_premium_play_lifetime('aaaaaaaa-0000-4000-8000-000000000000')$q$));
 
+SELECT t.want('works: home order, habit display and account settings', '4', t.run('a', $q$INSERT INTO home_preferences (user_id, key, value)
+  VALUES (auth.uid(), 'order', '["list:x"]'), (auth.uid(), 'habit:x', '{"view":"Weekly"}'), (auth.uid(), 'setting:accent', '"green"'), (auth.uid(), 'setting:unified', 'false')
+  ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value$q$));
+SELECT t.want('closed: settings row with an object', '23514', t.run('a', $q$INSERT INTO home_preferences VALUES (auth.uid(), 'setting:x', '{}')$q$));
+SELECT t.want('closed: unknown preference key', '23514', t.run('a', $q$INSERT INTO home_preferences VALUES (auth.uid(), 'other', '"x"')$q$));
+SELECT t.want('closed: foreign settings', '0', t.run('e', 'SELECT 1 FROM home_preferences'));
+
 SELECT t.want('works: avatar upload with upsert', '1', t.run('a', $q$INSERT INTO storage.objects (bucket_id, name) VALUES ('avatars', auth.uid() || '/a.webp') ON CONFLICT (bucket_id, name) DO UPDATE SET name = excluded.name RETURNING *$q$));
 SELECT t.want('works: avatar upload again', '1', t.run('a', $q$INSERT INTO storage.objects (bucket_id, name) VALUES ('avatars', auth.uid() || '/a.webp') ON CONFLICT (bucket_id, name) DO UPDATE SET name = excluded.name RETURNING *$q$));
 SELECT t.want('works: task image upload', '1', t.run('a', $q$INSERT INTO storage.objects (bucket_id, name) VALUES ('task-images', auth.uid() || '/tasks/i.webp') RETURNING *$q$));

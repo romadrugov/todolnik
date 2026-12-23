@@ -9,7 +9,7 @@ function isValidEmail(value: string): boolean {
     const t = value.trim();
     return t.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 }
-import { migrateOldColorFormat, listColorOptions } from '../utils/listColors';
+import { migrateOldColorFormat, listColorOptions, listTone } from '../utils/listColors';
 import { getScrollPosition } from '../utils/scrollPosition';
 
 const EditListDialog: React.FC<{
@@ -154,7 +154,7 @@ const EditListDialog: React.FC<{
                                 key={colorOption.color}
                 onClick={canEdit ? () => setSelectedColor(colorOption) : undefined}
                 disabled={!canEdit}
-                className={`w-full aspect-square rounded-xl ${colorOption.color} border-2 transition-all ${
+                className={`w-full aspect-square rounded-xl ${listTone(colorOption.color)} border-2 transition-all ${
                   selectedColor.color === colorOption.color
                     ? 'border-primary-light dark:border-primary-dark ring-2 ring-primary-light/30 dark:ring-primary-dark/30 scale-110'
                     : 'border-transparent hover:scale-105'
@@ -174,7 +174,7 @@ const EditListDialog: React.FC<{
                 </div>
 
                 {/* Preview */}
-                <div className={`${selectedColor.color} rounded-2xl p-4 transition-all duration-200`}>
+                <div className={`${listTone(selectedColor.color)} rounded-2xl p-4 transition-all duration-200`}>
                     <div className="flex items-baseline">
                         <span className={`font-bold text-title-medium ${selectedColor.textColor}`}>
                             {listName.trim() ? (
@@ -360,7 +360,7 @@ const AddListDialog: React.FC<{
                             <button
                                 key={colorOption.color}
                                 onClick={() => setSelectedColor(colorOption)}
-                                className={`w-full aspect-square rounded-xl ${colorOption.color} border-2 transition-all ${
+                                className={`w-full aspect-square rounded-xl ${listTone(colorOption.color)} border-2 transition-all ${
                                     selectedColor.color === colorOption.color
                                         ? 'border-primary-light dark:border-primary-dark ring-2 ring-primary-light/30 dark:ring-primary-dark/30 scale-110'
                                         : 'border-transparent hover:scale-105'
@@ -380,7 +380,7 @@ const AddListDialog: React.FC<{
                 </div>
 
                 {/* Preview */}
-                <div className={`${selectedColor.color} rounded-2xl p-4 transition-all duration-200`}>
+                <div className={`${listTone(selectedColor.color)} rounded-2xl p-4 transition-all duration-200`}>
                     <div className="flex items-baseline">
                         <span className={`font-bold text-title-medium ${selectedColor.textColor}`}>
                             {listName.trim() ? (
@@ -676,7 +676,7 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                         sortedLists.map(list => {
                         // Migrate old color format to new one if needed
                         const migratedColors = migrateOldColorFormat(list.color, list.textColor);
-                        const displayColor = migratedColors.color;
+                        const displayColor = listTone(migratedColors.color);
                         const displayTextColor = migratedColors.textColor;
                         const showAvatars = list.sharedWithAvatars && list.sharedWithAvatars.some((a) => a.userId !== user?.id);
 

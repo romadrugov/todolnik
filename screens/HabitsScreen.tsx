@@ -1,3 +1,4 @@
+import { listTone } from '../utils/listColors';
 import { useHomePreferences } from '../context/HomePreferencesContext';
 import { Check } from 'lucide-react';
 import { isHabitScheduled, weeklyHabitDates } from '../utils/habitSchedule';
@@ -15,7 +16,7 @@ import HabitDisplayDialog, { HabitDisplayMenuItem } from '../components/HabitDis
 import { DEFAULT_HABIT_DISPLAY, readHabitDisplays, saveHabitDisplays, type HabitDisplay, type HomeItem } from '../utils/unifiedHome';
 import QuantityGoalModal from '../components/QuantityGoalModal';
 import TimeGoalModal from '../components/TimeGoalModal';
-import { getToday, getLast7Days, getCurrentWeekDays, getMultipleWeeks, toLocalISOString } from '../utils/dateUtils';
+import { getToday, getLast7Days, getCurrentWeekDays, getMultipleWeeks, daysSinceWeekStart, toLocalISOString } from '../utils/dateUtils';
 
 interface HabitsScreenProps {
     embedded?: boolean;
@@ -882,7 +883,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                     {...getDragAndDropProps(habit)}
                                 >
                                 <div
-                                    className={`relative rounded-2xl ${habit.color} p-4 ${renderMixedItems ? "" : "mb-3"}`}
+                                    className={`relative rounded-2xl ${listTone(habit.color)} p-4 ${renderMixedItems ? "" : "mb-3"}`}
                                 >
                                     {/* Header with title and type badge - same as Today view */}
                                     <div 
@@ -1113,14 +1114,11 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                             const today = getToday();
                             const anchorDate = embedded ? (currentDate > today ? today : currentDate) : today;
                             const anchor = new Date(`${anchorDate}T12:00:00`);
-                            const currentDayOfWeek = anchor.getDay(); // 0 = Sunday, 6 = Saturday
                             
-                            // Get start of current week (Monday)
+                            // Get start of current week
                             const getWeekStart = (date: Date): Date => {
                                 const d = new Date(date);
-                                const day = d.getDay();
-                                const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is Sunday
-                                return new Date(d.setDate(diff));
+                                return new Date(d.setDate(d.getDate() - daysSinceWeekStart(d)));
                             };
                             
                             // Generate 25 weeks (from 24 weeks ago to current week)
@@ -1153,7 +1151,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                     {...getDragAndDropProps(habit)}
                                 >
                                 <div
-                                    className={`relative rounded-2xl ${habit.color} p-4 ${renderMixedItems ? "" : "mb-3"}`}
+                                    className={`relative rounded-2xl ${listTone(habit.color)} p-4 ${renderMixedItems ? "" : "mb-3"}`}
                                 >
                                     {/* Header with title and type badge - same as Today view */}
                                     <div 
@@ -1342,9 +1340,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                                                                 
                                                                 // For current week, only show circles up to today
                                                                 if (isCurrentWeek) {
-                                                                    // Calculate how many days to show (0 = Monday, 6 = Sunday)
-                                                                    // Adjust for Monday as first day
-                                                                    const daysToShow = currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1; // Convert Sunday (0) to 6, others subtract 1
+                                                                    const daysToShow = daysSinceWeekStart(anchor);
                                                                     if (dayIndex > daysToShow) {
                                                                         // Return invisible placeholder to maintain column alignment
                                                                         return (

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'todolnik-cache-v0-6-16'; // Версия обновляется автоматически из package.json при сборке
+const CACHE_NAME = 'todolnik-cache-v0-7-0'; // Версия обновляется автоматически из package.json при сборке
 
 const URLS_TO_CACHE = [
   '/',
@@ -712,6 +712,17 @@ async function markTaskComplete(taskId, dueDate) {
 }
 
 // Function to check and show notifications
+/** Evening summary: no task behind it, so there is nothing to mark as done. */
+async function showCheckin(record) {
+  if (typeof self.Notification !== 'undefined' && self.Notification.permission === 'denied') return;
+  await self.registration.showNotification(record.taskTitle, {
+    body: record.body,
+    icon: '/icon-192.png',
+    tag: 'evening-checkin',
+    data: { type: 'checkin' }
+  });
+}
+
 async function checkAndShowNotifications() {
   // Prevent concurrent checks (but allow if check is taking too long)
   if (isChecking) {
@@ -779,7 +790,8 @@ async function checkAndShowNotifications() {
       if (scheduledFor > now) continue;
 
       try {
-        await showNotification(notification.taskId, notification.taskTitle, notification.dueDate, notification.listName);
+        if (notification.type === 'checkin') await showCheckin(notification);
+        else await showNotification(notification.taskId, notification.taskTitle, notification.dueDate, notification.listName);
       } catch (showError) {
         console.error('[SW] Error showing notification:', showError);
         continue;
