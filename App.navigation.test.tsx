@@ -110,3 +110,28 @@ it('does not strip OAuth credentials before the auth hook has processed them',as
     expect(window.history.state.view).toBe('tasks');
     expect(screen()).toBe('home');
 });
+it('keeps the current screen mounted behind the editor window on desktop only',async()=>{
+    await start('/');
+    await click('habit');
+    expect(host.querySelector('[data-screen="home"]')).toBeNull();
+    await click('done');
+    const listeners=new Set<()=>void>();
+    const media={matches:true,addEventListener:(_:string,f:()=>void)=>listeners.add(f),removeEventListener:(_:string,f:()=>void)=>listeners.delete(f)};
+    vi.stubGlobal('matchMedia',()=>media);
+    try {
+        await act(async()=>root.unmount());root=createRoot(host);
+        await start('/');
+        const home=host.querySelector('[data-screen="home"]');
+        await click('habit');
+        const editor=host.querySelector('[data-screen="habit-editor"]');
+        expect(editor).not.toBeNull();
+        expect(host.querySelector('[data-screen="home"]')).toBe(home);
+        expect(home!.closest('[inert]')).not.toBeNull();
+        media.matches=false;
+        await act(async()=>listeners.forEach(f=>f()));
+        expect(host.querySelector('[data-screen="home"]')).toBeNull();
+        expect(host.querySelector('[data-screen="habit-editor"]')).toBe(editor);
+        await click('done');
+        expect(host.querySelector('[inert]')).toBeNull();
+    } finally { await act(async()=>root.unmount());root=createRoot(host);vi.unstubAllGlobals(); }
+});

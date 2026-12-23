@@ -1,6 +1,7 @@
 import type { HomeItem } from './utils/unifiedHome';
 import { unifiedHomeEnabled, setUnifiedHomeEnabled } from './utils/unifiedHome';
 import { normalizeHomeView, persistentView, readLocationView, readRestorableView, resolveStartupView, viewUrl } from './utils/navigation';
+import { useDesktopLayout } from './utils/useDesktopLayout';
 import type { HabitCompletionAction } from './utils/habitProgress';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useStore } from './context/AppContext';
@@ -200,6 +201,14 @@ const isOAuthCallbackActive = (): boolean => {
     );
 };
 
+const isEditorView = (view: View): boolean => view === 'addTask' || view === 'addHabit';
+
+/** The screen that stays visible behind the desktop editor window. */
+const readEditorBase = (state: { editorBase?: unknown } | null): View => {
+    const base = state?.editorBase;
+    return base === 'lists' || base === 'habits' || base === 'listDetail' ? base : 'tasks';
+};
+
 const isAuthProtectedView = (currentView: View, detailListId: string | null): boolean =>
     currentView === 'addTask' ||
     currentView === 'addHabit' ||
@@ -220,6 +229,8 @@ function App() {
     const [view, setView] = useState<View>(() =>
         resolveStartupView(window.location.hash, localStorage.getItem('lastView'), unified)
     );
+    const desktop = useDesktopLayout();
+    const [editorBase, setEditorBase] = useState<View>(() => readEditorBase(window.history.state));
     const [taskToEdit, setTaskToEdit] = useState<Partial<Task> | null>(() => {
         // Try to restore taskToEdit from localStorage on initial load
         const savedTaskId = localStorage.getItem('editingTaskId');
@@ -582,6 +593,7 @@ function App() {
                 localStorage.setItem('lastView', persistentView(newView, unified));
                 setHabitToEdit(null);
                 setView(newView);
+                if (isEditorView(newView)) setEditorBase(readEditorBase(restoredState));
                 setListDetailId(restoredState?.listDetailId || null);
                 setTaskToEdit(restoredState?.taskToEdit || null);
                 // Restore subtaskToEdit if present in state
@@ -841,7 +853,9 @@ function App() {
             view: 'addTask' as View,
             listDetailId: listDetailId,
             taskToEdit: task,
+            editorBase: view,
         };
+        setEditorBase(view);
         window.history.pushState(state, '', viewUrl('addTask', unified));
         setView('addTask');
         isNavigatingRef.current = true;
@@ -873,7 +887,9 @@ function App() {
             view: 'addTask' as View,
             listDetailId: listDetailId,
             taskToEdit: taskData,
+            editorBase: view,
         };
+        setEditorBase(view);
         window.history.pushState(state, '', viewUrl('addTask', unified));
         setView('addTask');
         isNavigatingRef.current = true;
@@ -931,7 +947,9 @@ function App() {
             listDetailId: null,
             taskToEdit: null,
             habitEditor: true,
+            editorBase: view,
         };
+        setEditorBase(view);
         window.history.pushState(state, '', viewUrl('addHabit', unified));
         setView('addHabit');
         isNavigatingRef.current = true;
@@ -1149,22 +1167,31 @@ function App() {
         if (subtaskToEdit) {
             return <EditSubtaskScreen onDone={handleDoneEditSubtask} subtask={subtaskToEdit.subtask} taskId={subtaskToEdit.taskId} />;
         }
-        if (view === 'addTask') {
-            return <AddTaskScreen onDone={handleDoneAddTask} taskToEdit={taskToEdit} currentDate={currentDate} />;
-        }
-        if (view === 'addHabit') {
-            return <AddHabitScreen onDone={handleDoneAddHabit} habitToEdit={habitToEdit} />;
-        }
-        if (view === 'profile') {
+        const editorOpen = isEditorView(view);
+        // Desktop keeps the current screen mounted behind the editor window.
+        // Both slots stay in place, so neither that screen nor a draft is remounted.
+        return (
+            <>
+                <div className="contents" inert={editorOpen}>
+                    {(!editorOpen || desktop) && renderScreen(editorOpen ? (editorBase === 'listDetail' && !listDetailId ? 'tasks' : editorBase) : view)}
+                </div>
+                {view === 'addTask' && <AddTaskScreen onDone={handleDoneAddTask} taskToEdit={taskToEdit} currentDate={currentDate} windowed={desktop} />}
+                {view === 'addHabit' && <AddHabitScreen onDone={handleDoneAddHabit} habitToEdit={habitToEdit} windowed={desktop} />}
+            </>
+        );
+    };
+
+    const renderScreen = (screen: View) => {
+        if (screen === 'profile') {
             return <ProfileScreen onBack={handleBackFromProfile} unified={unified} onUnifiedChange={changeUnified} />;
         }
-        if (view === 'listDetail' && listDetailId) {
+        if (screen === 'listDetail' && listDetailId) {
             return <ListDetailScreen listId={listDetailId} onBack={handleBackFromListDetail} onEditTask={handleEditTask} onEditSubtask={handleEditSubtask} />;
         }
 
         return (
-            <div data-desktop-view={view} data-unified={unified} className="desktop-shell flex flex-col h-full bg-background-light dark:bg-background-dark">
-                {view !== 'lists' && <Header navigateTo={navigateTo} />}
+            <div data-desktop-view={screen} data-unified={unified} className="desktop-shell flex flex-col h-full bg-background-light dark:bg-background-dark">
+                {screen !== 'lists' && <Header navigateTo={navigateTo} />}
                 <main
                     ref={(el) => {
                         mainScrollRef.current = el;
@@ -1188,7 +1215,7 @@ function App() {
                     className={`flex-grow overflow-y-auto ${unified ? "" : "pb-20"}`}
                 >
                     {/* FIX: Removed unused `onAddTask` prop from `TasksScreen` to resolve TypeScript error. */}
-                    {(view === 'tasks' || (unified && view === 'habits')) && (
+                    {(screen === 'tasks' || (unified && screen === 'habits')) && (
                         <>
                         <TasksScreen onEditTask={handleEditTask} onEditSubtask={handleEditSubtask} currentDate={currentDate} setCurrentDate={(date: string) => {
                         setCurrentDate(date);
@@ -1209,11 +1236,11 @@ function App() {
                         )}
                         </>
                     )}
-                    {view === 'lists' && <ListsScreen unified={unified} onSelectList={handleSelectList} onBack={() => navigateTo('tasks')} openEditListId={listIdToEditOnLists} onConsumedEditListId={handleConsumedEditListId} />}
-                    {!unified && view === 'habits' && renderHabitSection()}
+                    {screen === 'lists' && <ListsScreen unified={unified} onSelectList={handleSelectList} onBack={() => navigateTo('tasks')} openEditListId={listIdToEditOnLists} onConsumedEditListId={handleConsumedEditListId} />}
+                    {!unified && screen === 'habits' && renderHabitSection()}
 
                 </main>
-                {!unified && view !== 'login' && <BottomNav activeView={view} navigateTo={navigateTo} unified={unified} />}
+                {!unified && screen !== 'login' && <BottomNav activeView={screen} navigateTo={navigateTo} unified={unified} />}
             </div>
         );
     };

@@ -401,7 +401,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
 
       {/* Caption Edit Modal */}
       {editingCaptionIndex !== null && createPortal(
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4" onClick={handleCancelCaption}>
+        <div data-editor-layer className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4" onClick={handleCancelCaption}>
           <div 
             className="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 animate-scale-in" 
             onClick={(e) => e.stopPropagation()}
