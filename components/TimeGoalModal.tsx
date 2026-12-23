@@ -329,7 +329,7 @@ const TimeGoalModal: React.FC<TimeGoalModalProps> = ({
       const totalElapsedMinutes = Math.floor(timeRemaining / 60);
       totalProgress = totalElapsedMinutes; // Total progress is just the elapsed time
       // For Avoid: show "Completed!" only if exactly at limit (not exceeded, not under)
-      // This matches the behavior in HabitItem where reaching limit exactly is success
+      // This matches the behavior in HabitCard where reaching limit exactly is success
       isCompleted = totalProgress === goalTarget;
       remaining = Math.max(0, goalTarget - totalProgress);
     }

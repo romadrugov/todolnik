@@ -21,10 +21,10 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.documentEl
 
 describe('account settings', () => {
     it('drops unknown names and invalid values', () => {
-        expect(parseSettings({ accent: 'plaid', weekStart: 'sun', unified: 'yes', carryForward: false, toString: true }))
-            .toEqual({ weekStart: 'sun', carryForward: false });
+        expect(parseSettings({ accent: 'plaid', weekStart: 'sun', unified: 'yes', carryForward: false, look: 'calm', density: 'huge', group: 'time', toString: true }))
+            .toEqual({ weekStart: 'sun', carryForward: false, look: 'calm', group: 'time' });
         localStorage.setItem('todolnik.settings', 'broken');
-        expect(getAppSettings()).toEqual({ accent: 'violet', weekStart: 'mon', unified: true, carryForward: true });
+        expect(getAppSettings()).toEqual({ accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists' });
     });
     it('keeps the layout chosen before the update and does not hand settings to another account', () => {
         localStorage.setItem('todolnik.unifiedHome', 'false');

@@ -1,22 +1,14 @@
-import { listTone } from '../utils/listColors';
 import { useHomePreferences } from '../context/HomePreferencesContext';
-import { Check } from 'lucide-react';
-import { isHabitScheduled, weeklyHabitDates } from '../utils/habitSchedule';
-import { getHabitDailyFraction, getHabitStreak, isHabitCompletedForDate } from '../utils/dailyHabitProgress';
+import { isHabitCompletedForDate } from '../utils/dailyHabitProgress';
 import InitialDataState from '../components/InitialDataState';
 import { useStore } from '../context/AppContext';
 import type { HabitCompletionAction } from '../utils/habitProgress';
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
-import { createPortal } from 'react-dom';
 import type { View, Habit, HabitView } from '../types';
-import HabitItem from '../components/HabitItem';
-import HabitWeekRow from '../components/HabitWeekRow';
-import AvoidStreakWidget from '../components/AvoidStreakWidget';
-import HabitDisplayDialog, { HabitDisplayMenuItem } from '../components/HabitDisplayMenu';
+import HabitCard from '../components/feed/HabitCard';
+import { useLingering } from '../components/feed/motion';
 import { DEFAULT_HABIT_DISPLAY, readHabitDisplays, saveHabitDisplays, type HabitDisplay, type HomeItem } from '../utils/unifiedHome';
-import QuantityGoalModal from '../components/QuantityGoalModal';
-import TimeGoalModal from '../components/TimeGoalModal';
-import { getToday, getLast7Days, getCurrentWeekDays, getMultipleWeeks, daysSinceWeekStart, toLocalISOString } from '../utils/dateUtils';
+import { getMultipleWeeks, getToday } from '../utils/dateUtils';
 
 interface HabitsScreenProps {
     embedded?: boolean;
@@ -59,11 +51,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
         const next = { ...displays, [habitId]: display };
         if (preferences) preferences.setDisplay(habitId, display);
         else { setDisplays(next); saveHabitDisplays(userId, next); }
-        if (getDisplay(habitId).view !== display.view) setMenuOpenForHabit(null);
     };
-    const [displayDialogId, setDisplayDialogId] = useState<string | null>(null);
-    const openDisplay = (habitId: string) => { setMenuOpenForHabit(null); setDisplayDialogId(habitId); };
-    const renderDisplayMenu = (habitId: string) => <HabitDisplayMenuItem onOpen={() => openDisplay(habitId)}/>;
     // Habit view tabs: Today, Weekly, Overall (must be declared before currentDate calculation)
     const [habitView, setHabitView] = useState<HabitView>(() => {
         const saved = localStorage.getItem('habitsView');
@@ -126,17 +114,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
         const saved = localStorage.getItem('expandedHabits');
         return saved ? JSON.parse(saved) : {};
     });
-    
-    // Menu state for Weekly view
-    const [menuOpenForHabit, setMenuOpenForHabit] = useState<string | null>(null);
-    const [menuPositions, setMenuPositions] = useState<Record<string, { top: number; left: number }>>({});
-    const menuRefs = useRef<Record<string, HTMLDivElement | null>>({});
-    const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-    
-    // Modal state for goal-based habits in Weekly view
-    const [quantityModalOpen, setQuantityModalOpen] = useState<{ habitId: string; date: string } | null>(null);
-    const [timeModalOpen, setTimeModalOpen] = useState<{ habitId: string; date: string } | null>(null);
-    
     
     // Drag and Drop state
     const dragHabit = useRef<Habit | null>(null);
@@ -305,65 +282,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
             navigateTo('addHabit');
         }
     };
-
-    const handleEditHabit = (habit: Habit) => {
-        if (onEditHabit) {
-            onEditHabit(habit);
-        } else if (navigateTo) {
-            // Navigate to edit habit screen (to be implemented)
-            // For now, just log
-            console.log('Edit habit:', habit);
-        }
-    };
-
-    // Close menu when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (menuOpenForHabit) {
-                const menuRef = menuRefs.current[menuOpenForHabit];
-                const menuButton = menuButtonRefs.current[menuOpenForHabit];
-                if (menuRef && !menuRef.contains(event.target as Node) && 
-                    menuButton && !menuButton.contains(event.target as Node)) {
-                    setMenuOpenForHabit(null);
-                }
-            }
-        };
-
-        if (menuOpenForHabit) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, [menuOpenForHabit]);
-    
-    // Update menu position on scroll/resize
-    useEffect(() => {
-        if (!menuOpenForHabit) return;
-        
-        const updatePosition = () => {
-            const button = menuButtonRefs.current[menuOpenForHabit];
-            if (button) {
-                const rect = button.getBoundingClientRect();
-                setMenuPositions(prev => ({
-                    ...prev,
-                    [menuOpenForHabit]: {
-                        top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
-                        left: Math.max(8, rect.right - 160)
-                    }
-                }));
-            }
-        };
-        
-        window.addEventListener('scroll', updatePosition, true);
-        window.addEventListener('resize', updatePosition);
-        
-        return () => {
-            window.removeEventListener('scroll', updatePosition, true);
-            window.removeEventListener('resize', updatePosition);
-        };
-    }, [menuOpenForHabit]);
 
     // Save habit view to localStorage
     useEffect(() => {
@@ -742,8 +660,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
         const clientX = touch?.clientX ?? e.clientX ?? rect.left + rect.width / 2;
         const clientY = touch?.clientY ?? e.clientY ?? rect.top;
         
-        // Find the HabitItem container (rounded-2xl div)
-        const habitContainer = dragElement.querySelector('[class*="rounded-2xl"]') as HTMLElement;
+        const habitContainer = dragElement.querySelector('.fd-tone') as HTMLElement;
         
         let dragGhost: HTMLElement;
         let offsetX: number;
@@ -753,9 +670,9 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
             // Clone the habit container
             const containerRect = habitContainer.getBoundingClientRect();
             
-            // Create a wrapper div that mimics the HabitItem container structure
+            // Create a wrapper div with the colours of the card
             dragGhost = document.createElement('div');
-            dragGhost.className = habitContainer.className; // Copy classes including rounded-2xl and color
+            dragGhost.className = habitContainer.className;
             dragGhost.style.position = 'absolute';
             dragGhost.style.top = '0';
             dragGhost.style.left = '-9999px';
@@ -847,563 +764,28 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     };
 
 
-    const renderDailyHabit = (habit: Habit) => (
-        <div key={habit.id} {...getDragAndDropProps(habit)}>
-            <HabitItem habit={habit}
-                onToggle={onToggleHabit}
-                onUpdateGoalProgress={onUpdateGoalProgress}
-                onEdit={handleEditHabit}
-                onDelete={onDeleteHabit}
-                onUpdateHabit={onUpdateHabit}
-                currentDate={currentDate}
-                isExpanded={isHabitExpanded(habit.id)}
-                onToggleExpanded={() => toggleHabitExpanded(habit.id)}
-                habitView="Today"
-                onDisplay={embedded ? () => openDisplay(habit.id) : undefined}
-                showCompletionMark={embedded}
-                inMixedHome={!!renderMixedItems}
-            />
-        </div>
-    );
-
-    const renderWeeklyHabit = (habit: Habit, weeklyWeeksCount: number) => {
-                            const weekAnchor = embedded ? currentDate : today;
-                            const allWeeks = getMultipleWeeks(weeklyWeeksCount, weekAnchor);
-                            const visibleWeeks = allWeeks.map(week => weeklyHabitDates(habit,week,weekAnchor));
-                            
-                            const streak = getHabitStreak(habit,today);
-
-                            const isExpanded = isHabitExpanded(habit.id);
-                            const isMenuOpen = menuOpenForHabit === habit.id;
-                            const menuPosition = menuPositions[habit.id];
-                            
-                            return (
-                                <div
-                                    key={habit.id}
-                                    {...getDragAndDropProps(habit)}
-                                >
-                                <div
-                                    className={`relative rounded-2xl ${listTone(habit.color)} p-4 ${renderMixedItems ? "" : "mb-3"}`}
-                                >
-                                    {/* Header with title and type badge - same as Today view */}
-                                    <div 
-                                        className={`flex items-center justify-between ${isExpanded ? 'mb-4' : ''} cursor-pointer`}
-                                        onClick={(e) => {
-                                            // Only toggle if clicking on the header itself, not on buttons
-                                            if ((e.target as HTMLElement).closest('button')) {
-                                                return;
-                                            }
-                                            toggleHabitExpanded(habit.id);
-                                        }}
-                                    >
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3
-                                                    className={`text-title-medium font-bold ${habit.textColor} truncate user-text`}
-                                                >
-                                                    {habit.title}
-                                                </h3>
-                                                <span
-                                                    className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                                                        habit.type === 'do'
-                                                            ? 'bg-green-500/20 text-green-700 dark:text-green-400'
-                                                            : 'bg-red-500/20 text-red-700 dark:text-red-400'
-                                                    }`}
-                                                >
-                                                    {habit.type === 'do' ? 'do' : 'avoid'}
-                                                </span>
-                                                {embedded && completedHabitIds.has(habit.id) && <Check size={20} className="shrink-0 text-green-600 dark:text-green-400" aria-label="habit completed"/>}
-                                                {streak > 0 ? (
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
-                                                    >
-                                                        🔥 {streak} {streak === 1 ? 'day' : 'days'}
-                                                    </span>
-                                                ) : today === habit.startDate ? (
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
-                                                    >
-                                                        🤘 first day
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                        {/* Action buttons - same as Today view */}
-                                        <div className="flex items-center gap-1 ml-2 flex-shrink-0">
-                                            {/* Menu button */}
-                                            <div className="relative">
-                                                <button
-                                                    ref={(el) => {
-                                                        menuButtonRefs.current[habit.id] = el;
-                                                    }}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        const button = menuButtonRefs.current[habit.id];
-                                                        if (button) {
-                                                            const rect = button.getBoundingClientRect();
-                                                            setMenuPositions(prev => ({
-                                                                ...prev,
-                                                                [habit.id]: {
-                                                                    top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
-                                                                    left: Math.max(8, rect.right - 160)
-                                                                }
-                                                            }));
-                                                        }
-                                                        setMenuOpenForHabit(prev => prev === habit.id ? null : habit.id);
-                                                    }}
-                                                    aria-label="More actions"
-                                                    className={`rounded-full ${habit.textColor} hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center h-9 w-9`}
-                                                >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                                        <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                                                    </svg>
-                                                </button>
-                                                {isMenuOpen && menuPosition && createPortal(
-                                                    <div 
-                                                        className="fixed rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 w-40" 
-                                                        style={{ 
-                                                            backgroundColor: 'var(--color-surface)',
-                                                            opacity: 1,
-                                                            backdropFilter: 'blur(8px)',
-                                                            zIndex: 9999,
-                                                            top: `${menuPosition.top}px`,
-                                                            left: `${menuPosition.left}px`,
-                                                            maxHeight: embedded ? "calc(100dvh - 16px)" : undefined, overflowY: embedded ? "auto" : undefined
-                                                        }}
-                                                        ref={(el) => {
-                                                            menuRefs.current[habit.id] = el;
-                                                        }}
-                                                    >
-                                                        <div className="py-1">
-                                                            {onEditHabit && (
-                                                                <button 
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        onEditHabit(habit);
-                                                                        setMenuOpenForHabit(null);
-                                                                    }} 
-                                                                    className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                                                                >
-                                                                    <svg
-                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                        className="h-5 w-5"
-                                                                        fill="none"
-                                                                        viewBox="0 0 24 24"
-                                                                        stroke="currentColor"
-                                                                        strokeWidth={2}
-                                                                    >
-                                                                        <path
-                                                                            strokeLinecap="round"
-                                                                            strokeLinejoin="round"
-                                                                            d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
-                                                                        />
-                                                                    </svg>
-                                                                    <span>Edit</span>
-                                                                </button>
-                                                            )}
-                                                            {embedded && renderDisplayMenu(habit.id)}
-                                                            {onDeleteHabit && (
-                                                                <button 
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        onDeleteHabit(habit.id);
-                                                                        setMenuOpenForHabit(null);
-                                                                    }} 
-                                                                    className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-red-600 dark:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/20 transition-colors"
-                                                                >
-                                                                    <svg
-                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                        className="h-5 w-5"
-                                                                        fill="none"
-                                                                        viewBox="0 0 24 24"
-                                                                        stroke="currentColor"
-                                                                        strokeWidth={2}
-                                                                    >
-                                                                        <path
-                                                                            strokeLinecap="round"
-                                                                            strokeLinejoin="round"
-                                                                            d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
-                                                                        />
-                                                                    </svg>
-                                                                    <span>Delete</span>
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </div>,
-                                                    document.body
-                                                )}
-                                            </div>
-                                            {/* Expand/Collapse button */}
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    toggleHabitExpanded(habit.id);
-                                                }}
-                                                aria-label={isExpanded ? 'Collapse' : 'Expand'}
-                                                className={`rounded-full ${habit.textColor} hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 transition-opacity flex items-center justify-center h-9 w-9`}
-                                            >
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className={`h-5 w-5 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
-                                                    viewBox="0 0 24 24"
-                                                    fill="currentColor"
-                                                >
-                                                    <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    
-                                    {/* Weekly circles - only show if expanded */}
-                                    {isExpanded && (
-                                        <div className={weeklyWeeksCount > 1 ? 'space-y-4' : ''}>
-                                        {visibleWeeks.every(week => week.length === 0) && <p className="text-body-medium text-center opacity-70">no scheduled days</p>}
-                                        {allWeeks.map((weekDays, weekIndex) => {
-                                            const visibleDays = visibleWeeks[weekIndex];
-                                            if (visibleDays.length === 0) return null;
-                                            // Format week date range
-                                            const getWeekLabel = () => {
-                                                if (weeklyWeeksCount === 1) return null;
-                                                
-                                                // Show "This week" for current week (last in array)
-                                                if (weekIndex === allWeeks.length - 1) {
-                                                    return 'This week';
-                                                }
-                                                
-                                                const firstDay = new Date(weekDays[0]);
-                                                const lastDay = new Date(weekDays[6]);
-                                                
-                                                const formatDate = (date: Date) => {
-                                                    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                                                };
-                                                
-                                                return `${formatDate(firstDay)} - ${formatDate(lastDay)}`;
-                                            };
-                                            
-                                            return (
-                                            <div key={weekIndex} className="space-y-1.5">
-                                                {/* Week label for multi-week view */}
-                                                {weeklyWeeksCount > 1 && (
-                                                    <>
-                                                        {visibleWeeks.slice(0,weekIndex).some(week => week.length > 0) && (
-                                                            <div className="border-t border-outline-light/20 dark:border-outline-dark/20 my-2" />
-                                                        )}
-                                                        <div className="text-xs font-semibold text-on-surface-variant-light dark:text-on-surface-variant-dark px-1">
-                                                            {getWeekLabel()}
-                                                        </div>
-                                                    </>
-                                                )}
-                                                <HabitWeekRow habit={habit} visibleDays={visibleDays} currentDate={embedded ? currentDate : today}
-                                                    onToggleHabit={onToggleHabit} onGoal={date => {
-                                                        if(habit.goalType === 'quantity') setQuantityModalOpen({habitId:habit.id,date});
-                                                        else if(habit.goalType === 'time') setTimeModalOpen({habitId:habit.id,date});
-                                                    }}/>
-
-                                            </div>
-                                            );
-                                        })}
-                                        </div>
-                                    )}
-                                </div>
-                                </div>
-                            );
-
-    };
-
-    const renderOverallHabit = (habit: Habit) => {
-                            const today = getToday();
-                            const anchorDate = embedded ? (currentDate > today ? today : currentDate) : today;
-                            const anchor = new Date(`${anchorDate}T12:00:00`);
-                            
-                            // Get start of current week
-                            const getWeekStart = (date: Date): Date => {
-                                const d = new Date(date);
-                                return new Date(d.setDate(d.getDate() - daysSinceWeekStart(d)));
-                            };
-                            
-                            // Generate 25 weeks (from 24 weeks ago to current week)
-                            const weeks: string[][] = [];
-                            const currentWeekStart = getWeekStart(anchor);
-                            for (let weekOffset = 24; weekOffset >= 0; weekOffset--) {
-                                const weekStart = new Date(currentWeekStart);
-                                weekStart.setDate(weekStart.getDate() - (weekOffset * 7));
-                                const week: string[] = [];
-                                for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
-                                    const day = new Date(weekStart);
-                                    day.setDate(day.getDate() + dayOffset);
-                                    week.push(toLocalISOString(day));
-                                }
-                                weeks.push(week);
-                            }
-                            
-                            // Helper to check if day is completed
-                            const isDayCompleted = (date:string) => isHabitCompletedForDate(habit,date,today);
-                            const isSlipped = (date:string) => habit.type==='avoid' && isHabitScheduled(habit,date) && date<=today && getHabitDailyFraction(habit,date,today)===0;
-                            const streak = getHabitStreak(habit,today);
-
-                            const isExpanded = isHabitExpanded(habit.id);
-                            const isMenuOpen = menuOpenForHabit === habit.id;
-                            const menuPosition = menuPositions[habit.id];
-                            
-                            return (
-                                <div
-                                    key={habit.id}
-                                    {...getDragAndDropProps(habit)}
-                                >
-                                <div
-                                    className={`relative rounded-2xl ${listTone(habit.color)} p-4 ${renderMixedItems ? "" : "mb-3"}`}
-                                >
-                                    {/* Header with title and type badge - same as Today view */}
-                                    <div 
-                                        className={`flex items-center justify-between ${isExpanded ? 'mb-4' : ''} cursor-pointer`}
-                                        onClick={(e) => {
-                                            // Only toggle if clicking on the header itself, not on buttons
-                                            if ((e.target as HTMLElement).closest('button')) {
-                                                return;
-                                            }
-                                            toggleHabitExpanded(habit.id);
-                                        }}
-                                    >
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3
-                                                    className={`text-title-medium font-bold ${habit.textColor} truncate user-text`}
-                                                >
-                                                    {habit.title}
-                                                </h3>
-                                                <span
-                                                    className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                                                        habit.type === 'do'
-                                                            ? 'bg-green-500/20 text-green-700 dark:text-green-400'
-                                                            : 'bg-red-500/20 text-red-700 dark:text-red-400'
-                                                    }`}
-                                                >
-                                                    {habit.type === 'do' ? 'do' : 'avoid'}
-                                                </span>
-                                                {embedded && completedHabitIds.has(habit.id) && <Check size={20} className="shrink-0 text-green-600 dark:text-green-400" aria-label="habit completed"/>}
-                                                {streak > 0 ? (
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
-                                                    >
-                                                        🔥 {streak} {streak === 1 ? 'day' : 'days'}
-                                                    </span>
-                                                ) : today === habit.startDate ? (
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-full text-xs font-medium bg-black/10 dark:bg-white/10 ${habit.textColor}`}
-                                                    >
-                                                        🤘 first day
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                        {/* Action buttons - same as Today view */}
-                                        <div className="flex items-center gap-1 ml-2 flex-shrink-0">
-                                            {/* Menu button */}
-                                            <div className="relative">
-                                                <button
-                                                    ref={(el) => {
-                                                        menuButtonRefs.current[habit.id] = el;
-                                                    }}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        const button = menuButtonRefs.current[habit.id];
-                                                        if (button) {
-                                                            const rect = button.getBoundingClientRect();
-                                                            setMenuPositions(prev => ({
-                                                                ...prev,
-                                                                [habit.id]: {
-                                                                    top: embedded ? Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 160)) : rect.bottom + 4,
-                                                                    left: Math.max(8, rect.right - 160)
-                                                                }
-                                                            }));
-                                                        }
-                                                        setMenuOpenForHabit(prev => prev === habit.id ? null : habit.id);
-                                                    }}
-                                                    aria-label="More actions"
-                                                    className={`rounded-full ${habit.textColor} hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center h-9 w-9`}
-                                                >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                                        <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                                                    </svg>
-                                                </button>
-                                                {isMenuOpen && menuPosition && createPortal(
-                                                    <div 
-                                                        className="fixed rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/10 w-40" 
-                                                        style={{ 
-                                                            backgroundColor: 'var(--color-surface)',
-                                                            opacity: 1,
-                                                            backdropFilter: 'blur(8px)',
-                                                            zIndex: 9999,
-                                                            top: `${menuPosition.top}px`,
-                                                            left: `${menuPosition.left}px`,
-                                                            maxHeight: embedded ? "calc(100dvh - 16px)" : undefined, overflowY: embedded ? "auto" : undefined
-                                                        }}
-                                                        ref={(el) => {
-                                                            menuRefs.current[habit.id] = el;
-                                                        }}
-                                                    >
-                                                        <div className="py-1">
-                                                            {onEditHabit && (
-                                                                <button 
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        onEditHabit(habit);
-                                                                        setMenuOpenForHabit(null);
-                                                                    }} 
-                                                                    className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-on-surface-light dark:text-on-surface-dark hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                                                                >
-                                                                    <svg
-                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                        className="h-5 w-5"
-                                                                        fill="none"
-                                                                        viewBox="0 0 24 24"
-                                                                        stroke="currentColor"
-                                                                        strokeWidth={2}
-                                                                    >
-                                                                        <path
-                                                                            strokeLinecap="round"
-                                                                            strokeLinejoin="round"
-                                                                            d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
-                                                                        />
-                                                                    </svg>
-                                                                    <span>Edit</span>
-                                                                </button>
-                                                            )}
-                                                            {embedded && renderDisplayMenu(habit.id)}
-                                                            {onDeleteHabit && (
-                                                                <button 
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        onDeleteHabit(habit.id);
-                                                                        setMenuOpenForHabit(null);
-                                                                    }} 
-                                                                    className="flex items-center space-x-2 w-full text-left px-3 py-2 text-body-large text-red-600 dark:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/20 transition-colors"
-                                                                >
-                                                                    <svg
-                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                        className="h-5 w-5"
-                                                                        fill="none"
-                                                                        viewBox="0 0 24 24"
-                                                                        stroke="currentColor"
-                                                                        strokeWidth={2}
-                                                                    >
-                                                                        <path
-                                                                            strokeLinecap="round"
-                                                                            strokeLinejoin="round"
-                                                                            d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
-                                                                        />
-                                                                    </svg>
-                                                                    <span>Delete</span>
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </div>,
-                                                    document.body
-                                                )}
-                                            </div>
-                                            {/* Expand/Collapse button */}
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    toggleHabitExpanded(habit.id);
-                                                }}
-                                                aria-label={isExpanded ? 'Collapse' : 'Expand'}
-                                                className={`rounded-full ${habit.textColor} hover:bg-black/10 dark:hover:bg-white/10 opacity-90 hover:opacity-100 transition-opacity flex items-center justify-center h-9 w-9`}
-                                            >
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className={`h-5 w-5 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
-                                                    viewBox="0 0 24 24"
-                                                    fill="currentColor"
-                                                >
-                                                    <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    
-                                    {/* Heatmap table - only show if expanded */}
-                                    {isExpanded && (
-                                        <div className="w-full">
-                                            <div className="flex flex-col gap-1">
-                                                {/* Table: 7 rows (days) x 25 columns (weeks) */}
-                                                {weeks[0].map((_, dayIndex) => {
-                                                    return (
-                                                        <div key={dayIndex} className="flex justify-between items-center w-full">
-                                                            {/* Week circles */}
-                                                            {weeks.map((week, weekIndex) => {
-                                                                const date = week[dayIndex];
-                                                                const isCompleted = isDayCompleted(date);
-                                                                const hasSlip = isSlipped(date);
-                                                                const isMissed = habit.type === 'do' && date < today && isHabitScheduled(habit,date) && !isCompleted;
-                                                                const isCurrentWeek = weekIndex === weeks.length - 1;
-                                                                
-                                                                // For current week, only show circles up to today
-                                                                if (isCurrentWeek) {
-                                                                    const daysToShow = daysSinceWeekStart(anchor);
-                                                                    if (dayIndex > daysToShow) {
-                                                                        // Return invisible placeholder to maintain column alignment
-                                                                        return (
-                                                                            <div
-                                                                                key={weekIndex}
-                                                                                className="w-2.5 h-2.5 flex-shrink-0"
-                                                                            />
-                                                                        );
-                                                                    }
-                                                                }
-                                                                
-                                                                return (
-                                                                    <div
-                                                                        key={weekIndex}
-                                                                        className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                                                                            hasSlip
-                                                                                ? 'bg-red-500/40 dark:bg-red-500/40 border-0'
-                                                                                : isMissed
-                                                                                ? 'bg-red-500/40 dark:bg-red-500/40 border-0'
-                                                                                : isCompleted
-                                                                                ? 'bg-primary-light dark:bg-primary-dark border border-primary-light dark:border-primary-dark'
-                                                                                : 'bg-outline-light/30 dark:bg-white/30 border border-outline-light/30 dark:border-white/30'
-                                                                        }`}
-                                                                        title={`${date} - ${hasSlip ? 'Slip' : isMissed ? 'Missed' : isCompleted ? 'Completed' : !isHabitScheduled(habit,date) ? 'Rest day' : 'Not completed'}`}
-                                                                    />
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                                </div>
-                            );
-
-    };
-
-    const renderedHabits = localSortedHabits.map(habit => {
-                            const savedDisplay = embedded ? getDisplay(habit.id) : { view: habitView, weeks: weeklyWeeksCount };
-                            const display = savedDisplay.view === 'Streak' && habit.type !== 'avoid' ? DEFAULT_HABIT_DISPLAY : savedDisplay;
-                            if (display.view === 'Streak') {
-                                if (currentDate < habit.startDate) return null;
-                                return { id: "habit:" + habit.id, size: 'square' as const, completed: completedHabitIds.has(habit.id),
-                                    node: <div data-habit-id={habit.id}><AvoidStreakWidget habit={habit} date={currentDate}
-                                        onToggle={onToggleHabit ? date => onToggleHabit(habit.id, date) : undefined}
-                                        onProgress={onUpdateGoalProgress ? (date,value) => onUpdateGoalProgress(habit.id, date, value) : undefined}
-                                        onEdit={onEditHabit ? () => handleEditHabit(habit) : undefined}
-                                        onDisplay={() => openDisplay(habit.id)}
-                                        onDelete={onDeleteHabit ? () => onDeleteHabit(habit.id) : undefined}/></div> };
-                            }
-                            if (display.view === 'Today') {
-                                if (currentDate < habit.startDate) return null;
-                                return { id: "habit:" + habit.id, completed: completedHabitIds.has(habit.id), node: renderDailyHabit(habit) };
-                            }
-                            if (display.view === 'Weekly') {
-                                if (!getMultipleWeeks(display.weeks, embedded ? currentDate : undefined).flat().some(date => date >= habit.startDate)) return null;
-                                return { id: "habit:" + habit.id, completed: completedHabitIds.has(habit.id), node: renderWeeklyHabit(habit, display.weeks) };
-                            }
-                            if (embedded && habit.startDate > currentDate) return null;
-                            return { id: "habit:" + habit.id, completed: completedHabitIds.has(habit.id), node: renderOverallHabit(habit) };
-                        }).filter(item => item !== null);
+    const cardDate = embedded ? currentDate : today;
+    // A finished card stays in its place for a moment, then folds and sinks.
+    const lingering = useLingering(habits.map(habit => habit.id), id => completedHabitIds.has(id), currentDate, 1100);
+    const isExpanded = (habitId: string) => lingering.has(habitId) ? expandedHabits[habitId] !== false : isHabitExpanded(habitId);
+    const renderedHabits = localSortedHabits.flatMap((habit): HomeItem[] => {
+        const display = embedded ? getDisplay(habit.id) : { view: habitView, weeks: weeklyWeeksCount };
+        const isShown = display.view === 'Weekly'
+            ? getMultipleWeeks(display.weeks, cardDate).flat().some(date => date >= habit.startDate)
+            : habit.startDate <= cardDate;
+        if (!isShown) return [];
+        return [{
+            id: 'habit:' + habit.id, completed: completedHabitIds.has(habit.id) && !lingering.has(habit.id),
+            ...((display.view === 'Tile' || display.view === 'Streak') && { size: 'square' as const }),
+            node: <div key={habit.id} {...getDragAndDropProps(habit)}>
+                <HabitCard habit={habit} display={display} date={cardDate}
+                    isExpanded={isExpanded(habit.id)} onToggleExpanded={() => toggleHabitExpanded(habit.id)}
+                    onDisplay={embedded ? next => changeDisplay(habit.id, next) : undefined}
+                    onToggle={onToggleHabit} onProgress={onUpdateGoalProgress} onUpdate={onUpdateHabit}
+                    onEdit={onEditHabit ?? (navigateTo && (() => navigateTo('addHabit')))} onDelete={onDeleteHabit} />
+            </div>,
+        }];
+    });
 
     return (
         <div className={embedded ? "flex flex-col" : "flex flex-col h-full"} ref={screenContainerRef}>
@@ -1527,58 +909,10 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 ) : (
                     <div className={embedded ? 'space-y-3' : 'space-y-3 pb-24'}>
                         {renderMixedItems ? renderMixedItems(renderedHabits) : renderedHabits.map(item => item.node)}
-                        {/* Goal modals for Weekly view */}
-                        {quantityModalOpen && (() => {
-                            const habit = localSortedHabits.find(h => h.id === quantityModalOpen.habitId);
-                            if (!habit || habit.approach !== 'goal' || habit.goalType !== 'quantity' || !habit.goalTarget) return null;
-                            const currentProgress = habit.currentProgress?.[quantityModalOpen.date] || 0;
-                            return (
-                                <QuantityGoalModal
-                                    key={`quantity-${quantityModalOpen.habitId}-${quantityModalOpen.date}`}
-                                    isOpen={!!quantityModalOpen}
-                                    onClose={() => setQuantityModalOpen(null)}
-                                    onSave={(quantity: number) => {
-                                        if (onUpdateGoalProgress) {
-                                            onUpdateGoalProgress(quantityModalOpen.habitId, quantityModalOpen.date, quantity);
-                                        }
-                                        setQuantityModalOpen(null);
-                                    }}
-                                    currentProgress={currentProgress}
-                                    goalTarget={habit.goalTarget || 1}
-                                    goalUnit={habit.goalUnit || 'units'}
-                                    habitTitle={habit.title}
-                                    habitType={habit.type}
-                                />
-                            );
-                        })()}
-                        {timeModalOpen && (() => {
-                            const habit = localSortedHabits.find(h => h.id === timeModalOpen.habitId);
-                            if (!habit || habit.approach !== 'goal' || habit.goalType !== 'time' || !habit.goalTarget) return null;
-                            const currentProgress = habit.currentProgress?.[timeModalOpen.date] || 0;
-                            return (
-                                <TimeGoalModal
-                                    key={`time-${timeModalOpen.habitId}-${timeModalOpen.date}`}
-                                    isOpen={!!timeModalOpen}
-                                    onClose={() => setTimeModalOpen(null)}
-                                    onSave={(minutes: number) => {
-                                        if (onUpdateGoalProgress) {
-                                            onUpdateGoalProgress(timeModalOpen.habitId, timeModalOpen.date, minutes);
-                                        }
-                                        setTimeModalOpen(null);
-                                    }}
-                                    currentProgress={currentProgress}
-                                    goalTarget={habit.goalTarget || 1}
-                                    habitTitle={habit.title}
-                                    habitType={habit.type}
-                                />
-                            );
-                        })()}
                     </div>
                 )}
             </div>
 
-            {displayDialogId && <HabitDisplayDialog key={displayDialogId} display={getDisplay(displayDialogId)} allowStreak={habits.find(h => h.id === displayDialogId)?.type === 'avoid'}
-                onClose={() => setDisplayDialogId(null)} onSave={display => { changeDisplay(displayDialogId, display); setDisplayDialogId(null); }}/>}
             {/* Floating Add Habit Button */}
             {!embedded && <button
                 onClick={handleAddHabit}

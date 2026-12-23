@@ -1,3 +1,4 @@
+import SnackbarHost from './components/feed/snackbar';
 import type { HomeItem } from './utils/unifiedHome';
 import { useAppSettings } from './utils/appSettings';
 import { useEveningCheckin } from './utils/useEveningCheckin';
@@ -1272,6 +1273,7 @@ function App() {
     return (
         <div className="desktop-app app-height w-screen overflow-hidden font-sans antialiased relative">
             {renderContent()}
+            <SnackbarHost />
         </div>
     );
 }

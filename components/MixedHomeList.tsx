@@ -1,15 +1,20 @@
 import { useHomePreferences } from '../context/HomePreferencesContext';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flyFrom } from './feed/ui';
 import { homeGridPositions, homeMasonryPositions } from '../utils/homeGrid';
 import { mergeHomeOrder, moveHomeItem, orderVisibleHomeItems, readHomeOrder, saveHomeOrder, type HomeItem } from '../utils/unifiedHome';
 
-type Props = { items: HomeItem[]; allIds: string[]; userId: string; empty?: React.ReactNode; };
+type Props = {
+    items: HomeItem[]; allIds: string[]; userId: string; empty?: React.ReactNode;
+    /** Cards rise when the day changes, unless a swipe already moves the whole feed. */
+    day?: string; isSwiping?: boolean;
+};
 const interactive = (target: EventTarget | null) => {
     const control = (target as HTMLElement | null)?.closest('button,input,textarea,select,a,[role="button"],[contenteditable]');
     return control && !control.hasAttribute('data-home-drag-surface');
 };
 
-export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
+export default function MixedHomeList({ items, allIds, userId, empty, day, isSwiping }: Props) {
     const preferences = useHomePreferences();
     const [localSaved, setSaved] = useState(() => readHomeOrder(userId));
     const saved = preferences?.order ?? localSaved;
@@ -18,6 +23,15 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
     const grid = items.some(item => item.size === 'square');
     const visible = orderVisibleHomeItems(fullOrder, items);
     const completed = new Set(items.filter(item => item.completed).map(item => item.id));
+    // Square cards go in pairs; one without a neighbour takes the whole row.
+    const solo = new Set<string>();
+    let waiting: string | null = null;
+    visible.forEach((id, i) => {
+        if (waiting && (itemMap.get(id)?.size !== 'square' || completed.has(id) !== completed.has(waiting))) { solo.add(waiting); waiting = null; }
+        if (itemMap.get(id)?.size === 'square') waiting = waiting ? null : id;
+        if (waiting && i === visible.length - 1) solo.add(waiting);
+    });
+    const sizeOf = (id: string) => itemMap.get(id)?.size === 'square' && !solo.has(id) ? 'square' : 'full';
     const host = useRef<HTMLDivElement>(null);
     const [dragged, setDragged] = useState<string | null>(null);
     const [over, setOver] = useState<string | null>(null);
@@ -36,6 +50,8 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
         const group = visible.filter(id => completed.has(id) === completed.has(from));
         const next = moveHomeItem(fullOrder, group, from, to);
         if (next === fullOrder) return;
+        // The person has just put the card there.
+        skipFlight.current = true;
         if (preferences) preferences.setOrder(next);
         else { setSaved(next); saveHomeOrder(userId, next); }
     };
@@ -49,7 +65,12 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
     );
     // Only wide desktop layouts use masonry. ResizeObserver catches opening,
     // closing, font loading and task edits without remounting any card.
-    const layoutKey = visible.map(id => id + ':' + (itemMap.get(id)?.size ?? 'full') + ':' + completed.has(id)).join('|');
+    const layoutKey = visible.map(id => id + ':' + sizeOf(id) + ':' + completed.has(id)).join('|');
+    // Where the cards were before this change, for the flight to their new places.
+    const shown = useRef({ layoutKey: '', day: '' });
+    const before = useRef(new Map<string, { x: number; y: number }>());
+    const skipFlight = useRef(false);
+    if (shown.current.layoutKey !== layoutKey) before.current = new Map(cards().map(el => [el.dataset.homeId!, { x: el.offsetLeft, y: el.offsetTop }]));
     useLayoutEffect(() => {
         const container = host.current;
         if (!container || typeof window.matchMedia !== 'function') return;
@@ -99,6 +120,20 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
             clear();
         };
     }, [layoutKey]);
+    useLayoutEffect(() => {
+        const previous = shown.current;
+        shown.current = { layoutKey, day: day ?? '' };
+        if (previous.day !== shown.current.day) {
+            if (!isSwiping) cards().slice(0, 8).forEach((el, i) => flyFrom(el, 0, 36, i * 40));
+        } else if (previous.layoutKey !== layoutKey && !skipFlight.current) {
+            for (const el of cards()) {
+                const old = before.current.get(el.dataset.homeId!);
+                if (old && (old.x !== el.offsetLeft || old.y !== el.offsetTop)) flyFrom(el, old.x - el.offsetLeft, old.y - el.offsetTop);
+            }
+        }
+        skipFlight.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a swipe in progress only matters when the day changes
+    }, [layoutKey, day]);
     const clearTouchPreview = () => {
         if (host.current) delete host.current.dataset.touchReordering;
         for (const el of cards()) {
@@ -239,8 +274,8 @@ export default function MixedHomeList({ items, allIds, userId, empty }: Props) {
     }, [userId]);
     return <div ref={host} data-home-grid={grid ? "true" : undefined} className={grid ? "mixed-home relative grid grid-cols-2 gap-3 items-start" : "mixed-home relative space-y-3"} aria-label="today items"
         onClickCapture={e => { if (Date.now() < suppressClickUntil.current) { e.preventDefault(); e.stopPropagation(); } }}>
-        {visible.length === 0 ? empty : visible.map((id,index) => <div key={id} data-home-id={id} data-home-size={itemMap.get(id)?.size ?? "full"} data-completed={completed.has(id) ? "true" : undefined} data-start-completed={completed.has(id) && index > 0 && !completed.has(visible[index-1]) ? "true" : undefined}
-            draggable tabIndex={0} aria-label="reorder card" className={`relative cursor-grab rounded-2xl outline-offset-2 min-w-0 ${grid && itemMap.get(id)?.size !== "square" ? "col-span-2" : grid && completed.has(id) && index > 0 && !completed.has(visible[index-1]) ? "col-start-1" : ""} ${dragged === id && !lifted.current ? 'opacity-45' : over === id && dragged && !lifted.current ? 'ring-2 ring-primary-light dark:ring-primary-dark' : ''}`}
+        {visible.length === 0 ? empty : visible.map((id,index) => <div key={id} data-home-id={id} data-home-size={sizeOf(id)} data-home-solo={solo.has(id) || undefined} data-completed={completed.has(id) ? "true" : undefined} data-start-completed={completed.has(id) && index > 0 && !completed.has(visible[index-1]) ? "true" : undefined}
+            draggable tabIndex={0} aria-label="reorder card" className={`relative cursor-grab rounded-[28px] outline-offset-2 min-w-0 ${grid && sizeOf(id) !== "square" ? "col-span-2" : grid && completed.has(id) && index > 0 && !completed.has(visible[index-1]) ? "col-start-1" : ""} ${dragged === id && !lifted.current ? 'opacity-45' : over === id && dragged && !lifted.current ? 'ring-2 ring-primary-light dark:ring-primary-dark' : ''}`}
             style={{userSelect:'none', WebkitTouchCallout:'none'}}
             onContextMenu={e => { if (touch.current) e.preventDefault(); }}
             onDragStart={e => { if(e.target !== e.currentTarget) return; if (!host.current?.contains(e.target as Node) || interactive(e.target) || touch.current) { e.preventDefault(); return; } e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',''); begin(id); }}

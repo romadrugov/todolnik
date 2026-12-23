@@ -1,0 +1,138 @@
+import React from 'react';
+import { Check, ChevronLeft, ChevronRight, Moon, Plus } from 'lucide-react';
+import type { Habit } from '../../types';
+import { daysSinceWeekStart, getDayOfWeekAbbr, getMultipleWeeks, getToday, toLocalISOString } from '../../utils/dateUtils';
+import { weeklyHabitDates } from '../../utils/habitSchedule';
+import { daysWord, habitDay, habitNote, habitStreak } from './habitDay';
+
+/** The round button of a habit: water rises in it until the day is done. */
+export function HabitDrop({ habit, date, size = '', onTap }: { habit: Habit; date: string; size?: '' | 'is-big' | 'is-mini'; onTap?: () => void }) {
+    const day = habitDay(habit, date);
+    const isAvoid = habit.type === 'avoid';
+    // An avoid habit is a success from the start of the day until a slip.
+    const isFull = isAvoid ? !day.isGoal && day.isScheduled && date <= getToday() && !day.isSlip : day.isDone;
+    const shape = day.isSlip ? 'shape-circle' : isFull ? (isAvoid ? 'shape-sunny' : 'shape-burst') : day.fraction > 0 ? 'shape-cookie' : 'shape-circle';
+    const streak = isAvoid && !day.isGoal ? habitStreak(habit, date) : 0;
+    const icon = size === 'is-big' ? 52 : size === 'is-mini' ? 22 : 32;
+    const action = isAvoid && !day.isGoal ? (day.isSlip ? 'unmark slip' : 'mark slip')
+        : !day.isCounted ? (day.isDone ? 'mark as not completed' : 'mark as completed') : 'update progress';
+    return <button type="button" className={`fd-drop fd-num ${shape} ${isFull ? 'is-full' : ''} ${day.isSlip ? 'is-slip' : ''} ${size}`}
+        disabled={!day.canEdit || !onTap} aria-label={`${action}: ${habit.title}, ${day.isCounted ? `${day.value} of ${day.target}, ` : ''}${habitNote(habit, date)}`}
+        onClick={event => { event.stopPropagation(); onTap?.(); }}>
+        <span className="fd-liquid" style={{ top: `${104 - day.fraction * 96}%` }} />
+        {!day.isScheduled ? <Moon size={icon - 6} aria-hidden="true" />
+            : isAvoid && !day.isGoal ? <span>{streak}{size !== 'is-mini' && <small>{daysWord(streak)}</small>}</span>
+                : isFull ? <Check size={icon} strokeWidth={2.5} aria-hidden="true" />
+                    : day.isCounted ? <span>{day.value}{size !== 'is-mini' && <small>of {day.target}{day.unit === 'min' ? ' min' : ''}</small>}</span>
+                        : <Plus size={icon - 2} strokeWidth={2.5} aria-hidden="true" />}
+    </button>;
+}
+
+function dayLabel(habit: Habit, date: string, day: ReturnType<typeof habitDay>): string {
+    const name = getDayOfWeekAbbr(date);
+    if (day.isAutomatic) return `Automatic progress for ${name}`;
+    if (day.isGoal) return `Update goal progress for ${name}`;
+    if (habit.type === 'avoid') return `${day.isSlip ? 'Unmark' : 'Mark'} slip for ${name}`;
+    if (day.isCounted) return day.isDone ? `Reset progress for ${name}` : `Mark completion ${day.value + 1} of ${day.target} for ${name}`;
+    return `Mark as ${day.isDone ? 'not completed' : 'completed'} for ${name}`;
+}
+
+/** Scheduled days of a week; days done in a row grow together. */
+export function HabitWeek({ habit, days, date, onDay }: { habit: Habit; days: string[]; date: string; onDay?: (date: string) => void }) {
+    const today = getToday();
+    const states = days.map(day => habitDay(habit, day, today));
+    return <div className="fd-week">
+        {days.map((day, i) => {
+            const state = states[i];
+            const classes = ['fd-day fd-num', state.isDone && 'is-done', state.isSlip && 'is-slip', day === date && 'is-current',
+                state.isDone && states[i - 1]?.isDone && 'is-left', state.isDone && states[i + 1]?.isDone && 'is-right'].filter(Boolean).join(' ');
+            return <div key={day} data-weekly-date={day}>
+                <span className="fd-week-label">{getDayOfWeekAbbr(day).slice(0, 2).toLowerCase()}</span>
+                <button type="button" className={classes} aria-label={dayLabel(habit, day, state)} aria-current={day === date ? 'date' : undefined}
+                    disabled={!state.canEdit || !onDay} onClick={event => { event.stopPropagation(); onDay?.(day); }}>
+                    <b aria-hidden="true">{!state.isDone && !state.isSlip && state.fraction > 0 && <i style={{ height: `${state.fraction * 100}%` }} />}</b>
+                    <span>{Number(day.slice(8))}</span>
+                </button>
+            </div>;
+        })}
+    </div>;
+}
+
+const shortDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toLowerCase();
+export const weekName = (week: string[]) => week.includes(getToday()) ? 'this week' : `${shortDate(week[0])} – ${shortDate(week[6])}`;
+
+export function HabitWeeks({ habit, count, date, onDay }: { habit: Habit; count: 1 | 2 | 3 | 4; date: string; onDay?: (date: string) => void }) {
+    const weeks = getMultipleWeeks(count, date).map(week => ({ week, days: weeklyHabitDates(habit, week, date) })).filter(({ days }) => days.length > 0);
+    if (!weeks.length) return <p className="fd-note">no scheduled days</p>;
+    return <div className="fd-weeks">
+        {weeks.map(({ week, days }) => <div key={week[0]}>
+            {count > 1 && <p className="fd-note">{weekName(week)}</p>}
+            <HabitWeek habit={habit} days={days} date={date} onDay={onDay} />
+        </div>)}
+    </div>;
+}
+
+/** Days of a month up to today, or null when the habit had none. */
+export function monthRate(habit: Habit, month: string): number | null {
+    const today = getToday();
+    let planned = 0, done = 0;
+    for (const date of monthDays(month)) {
+        const day = habitDay(habit, date, today);
+        // Today counts once it is decided.
+        if (!day.isScheduled || date > today || (date === today && !day.isDone && !day.isSlip)) continue;
+        planned++;
+        if (day.isDone) done++;
+    }
+    return planned ? Math.round(100 * done / planned) : null;
+}
+const monthDays = (month: string) => {
+    const [year, index] = month.split('-').map(Number);
+    return Array.from({ length: new Date(year, index, 0).getDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+};
+export const shiftMonth = (month: string, by: number) => {
+    const [year, index] = month.split('-').map(Number);
+    return toLocalISOString(new Date(year, index - 1 + by, 1)).slice(0, 7);
+};
+
+/** Move through periods: a caption between two arrows. */
+export const PeriodNav = ({ name, unit, onPrevious, onNext }: { name: string; unit: string; onPrevious?: () => void; onNext?: () => void }) => <div className="fd-month-nav">
+    <button type="button" className="fd-icon" aria-label={`previous ${unit}`} disabled={!onPrevious} onClick={event => { event.stopPropagation(); onPrevious?.(); }}><ChevronLeft size={20} aria-hidden="true" /></button>
+    <span>{name}</span>
+    <button type="button" className="fd-icon" aria-label={`next ${unit}`} disabled={!onNext} onClick={event => { event.stopPropagation(); onNext?.(); }}><ChevronRight size={20} aria-hidden="true" /></button>
+</div>;
+
+export function HabitMonth({ habit, month, onMonth }: { habit: Habit; month: string; onMonth: (month: string) => void }) {
+    const today = getToday();
+    const days = monthDays(month);
+    const rate = monthRate(habit, month);
+    const [year] = month.split('-');
+    const name = new Date(`${month}-01T12:00:00`).toLocaleDateString('en-US', { month: 'long' }).toLowerCase() + (year === today.slice(0, 4) ? '' : ` ${year}`);
+    return <>
+        <PeriodNav name={rate === null ? name : `${name}, ${rate}%`} unit="month"
+            onPrevious={month > habit.startDate.slice(0, 7) ? () => onMonth(shiftMonth(month, -1)) : undefined}
+            onNext={month < today.slice(0, 7) ? () => onMonth(shiftMonth(month, 1)) : undefined} />
+        <div className="fd-month">
+            {days.map((date, i) => {
+                const day = habitDay(habit, date, today);
+                const state = day.isDone ? 'done' : day.isSlip ? 'slip' : !day.isScheduled ? 'rest' : date > today ? 'ahead' : 'open';
+                return <span key={date} title={`${date}: ${state === 'open' ? habitNote(habit, date, today) : state}`}
+                    className={`fd-shape ${day.isDone ? 'shape-cookie is-done' : day.isSlip ? 'shape-circle is-slip' : 'shape-circle'} ${date === today ? 'is-now' : ''} ${state === 'rest' || state === 'ahead' ? 'is-rest' : ''}`}
+                    style={i === 0 ? { gridColumnStart: daysSinceWeekStart(new Date(`${date}T12:00:00`)) + 1 } : undefined}>{i + 1}</span>;
+            })}
+        </div>
+    </>;
+}
+
+const PATH = 'M24 22L30 22L36 22L42 22L48 22L54 22L60 22L66 22L72 22L78 22L84 22L90 22L96 22L102 22L108 22L114 22L120 22L126 22L132 22L138 22L144 22L150 22L156 22L162 22L168 22L174 22L180 22L186 22L192 22L198 22L204 22L210 22L216 22L222 22L228 22L234 22L240 22L246 22L252 22L258 22L264 22L270 22L276 22L282 22L288 22L294 22L300 22L305.1 22.3L311 24.7L315.8 29.1L318.9 35.2L320 42L318.9 48.8L315.8 54.9L311 59.3L305.1 61.7L302 62L296 62L290 62L284 62L278 62L272 62L266 62L260 62L254 62L248 62L242 62L236 62L230 62L224 62L218 62L212 62L206 62L200 62L194 62L188 62L182 62L176 62L170 62L164 62L158 62L152 62L146 62L140 62L134 62L128 62L122 62L116 62L110 62L104 62L98 62L92 62L86 62L80 62L74 62L68 62L62 62L56 62L50 62L44 62L38 62L32 62L26 62L20.9 62.3L15 64.7L10.2 69.1L7.1 75.2L6 82L7.1 88.8L10.2 94.9L15 99.3L20.9 101.7L24 102L30 102L36 102L42 102L48 102L54 102L60 102L66 102L72 102L78 102L84 102L90 102L96 102L102 102L108 102L114 102L120 102L126 102L132 102L138 102L144 102L150 102L156 102L162 102L168 102L174 102L180 102L186 102L192 102L198 102L204 102L210 102L216 102L222 102L228 102L234 102L240 102L246 102L252 102L258 102L264 102L270 102L276 102L282 102L288 102';
+const GOAL = 'M16 0l4.6 6.2 7.6-1.3-.9 7.7 6.7 3.8-6.7 3.8.9 7.7-7.6-1.3L16 32.8l-4.6-6.2-7.6 1.3.9-7.7L-2 16.4l6.7-3.8-.9-7.7 7.6 1.3z';
+/** The way to the goal: a dot for a day, or for a week when there are too many. */
+export function ChallengePath({ completed, total }: { completed: number; total: number }) {
+    const length = Math.max(1, total - 1);
+    const walked = Math.min(completed, total) - 1;
+    return <svg className="fd-path" viewBox="0 0 326 120" role="img" aria-label={`${completed} of ${total} days`}>
+        <path d={PATH} />
+        {walked >= 0 && <path className="is-walked" d={PATH} pathLength={length} strokeDasharray={`${walked} ${length + 1}`} />}
+        <path className="is-days" d={PATH} pathLength={length} strokeDasharray={`0 ${total > 60 ? 7 : 1}`} />
+        <path className="is-goal" d={GOAL} transform="translate(290 86)" />
+    </svg>;
+}

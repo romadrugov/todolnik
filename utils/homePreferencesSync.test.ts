@@ -122,8 +122,8 @@ it('keeps syncing order and displays when the server rejects settings', async ()
     expect(rows.get('setting:weekStart')).toBe('sun');
 });
 it('ignores settings and values it does not know', async () => {
-    rows.set('setting:accent','neon'); rows.set('setting:density','compact'); rows.set('setting:carryForward',false);
+    rows.set('setting:accent','neon'); rows.set('setting:shadow','deep'); rows.set('setting:density','compact'); rows.set('setting:carryForward',false);
     const storage = new MemoryStorage();
     await new HomePreferencesSync('u',storage,remote,()=>{}).sync();
-    expect(settings(storage)).toEqual({carryForward:false});
+    expect(settings(storage)).toEqual({density:'compact',carryForward:false});
 });

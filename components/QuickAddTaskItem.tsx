@@ -184,9 +184,9 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone }) =
   };
 
   return (
-    <div ref={containerRef} className="flex items-start space-x-4 py-3 group">
-      <div className="mt-1 w-6 h-6 rounded-full border-2 border-dashed border-outline-light/50 dark:border-outline-dark/50" />
-      <div className="flex-grow pt-0.5 flex items-center gap-2">
+    <div ref={containerRef} className="fd-quick flex items-center gap-3 min-h-[60px]">
+      <div className="w-7 h-7 flex-shrink-0 rounded-full border-2 border-dashed border-current opacity-40" />
+      <div className="flex-grow min-w-0 flex items-center gap-2">
         <input
           ref={inputRef}
           type="text"
@@ -209,8 +209,8 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone }) =
               inputRef.current.focus();
             }
           }}
-          placeholder="Type task name and press Enter"
-          className="flex-grow bg-transparent focus:outline-none text-body-large text-on-surface-light dark:text-on-surface-dark placeholder:text-on-surface-variant-light dark:placeholder:text-on-surface-variant-dark"
+          placeholder="new task, then enter"
+          className="flex-grow min-w-0 bg-transparent focus:outline-none text-base text-current placeholder:text-current placeholder:opacity-60"
         />
         <button
           ref={closeButtonRef}
@@ -219,7 +219,7 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone }) =
             // Предотвращаем blur при клике на крестик
             e.preventDefault();
           }}
-          className="flex-shrink-0 w-6 h-6 rounded-full hover:bg-surface-variant-light dark:hover:bg-surface-variant-dark flex items-center justify-center text-on-surface-variant-light dark:text-on-surface-variant-dark transition-colors"
+          className="fd-icon"
           aria-label="Close"
           type="button"
         >

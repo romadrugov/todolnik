@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Ban, Repeat } from 'lucide-react';
 import Confetti from '../../components/Confetti';
-import HabitItem from '../../components/HabitItem';
+import HabitCard from '../../components/feed/HabitCard';
+import { DEFAULT_HABIT_DISPLAY } from '../../utils/unifiedHome';
 import { Habit } from '../../types';
 import { getToday } from '../../utils/dateUtils';
 
@@ -72,15 +73,7 @@ const LandingHabitsDeepDive = () => {
                             </div>
 
                             <div className="transform scale-105 transition-transform duration-300">
-                                <div onClick={() => !habit.completedOn.includes(today) && handleToggle()}>
-                                    <HabitItem
-                                        habit={habit}
-                                        onToggle={handleToggle}
-                                        onUpdateGoalProgress={() => { }}
-                                        currentDate={today}
-                                    // Mock these if needed but HabitItem might not use them heavily for basic display
-                                    />
-                                </div>
+                                <HabitCard habit={habit} display={DEFAULT_HABIT_DISPLAY} date={today} onToggle={handleToggle} />
                             </div>
 
                             <div className="mt-6 p-4 rounded-xl bg-surface-variant-light/30 dark:bg-surface-variant-dark/30 text-sm text-on-surface-light/70 dark:text-on-surface-dark/70">

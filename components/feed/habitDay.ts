@@ -1,0 +1,50 @@
+import type { Habit } from '../../types';
+import { getAvoidStreak } from '../../utils/avoidStreak';
+import { getHabitDailyFraction, getHabitStreak, isHabitCompletedForDate } from '../../utils/dailyHabitProgress';
+import { getToday } from '../../utils/dateUtils';
+import { getChallenge } from '../../utils/habitChallenge';
+import { isAutomaticHealthHabit } from '../../utils/healthHabits';
+import { isHabitScheduled } from '../../utils/habitSchedule';
+
+/** How one habit stands on one day, in the words and numbers of its card. */
+export function habitDay(habit: Habit, date: string, today = getToday()) {
+    const isGoal = habit.approach === 'goal' && (habit.goalTarget ?? 0) > 0;
+    const target = isGoal ? habit.goalTarget! : habit.type === 'do' ? Math.max(1, habit.dailyCount ?? 1) : 1;
+    const value = isGoal ? habit.currentProgress?.[date] ?? 0 : habit.completedOn.filter(day => day === date).length;
+    const isScheduled = isHabitScheduled(habit, date);
+    const isPast = date <= today;
+    const isDone = isHabitCompletedForDate(habit, date, today);
+    const isSlip = habit.type === 'avoid' && isScheduled && isPast && getHabitDailyFraction(habit, date, today) === 0;
+    const unit = isGoal ? (habit.goalType === 'time' ? 'min' : habit.goalUnit || '') : habit.unit || '';
+    return {
+        value, target, unit, isGoal, isScheduled, isDone, isSlip,
+        isCounted: isGoal || target > 1,
+        isAutomatic: isAutomaticHealthHabit(habit),
+        /** Only a scheduled day that has come can be marked. */
+        canEdit: isScheduled && isPast && !isAutomaticHealthHabit(habit),
+        fraction: isPast && isScheduled ? Math.min(1, value / target) : 0,
+    };
+}
+export type HabitDay = ReturnType<typeof habitDay>;
+
+export const habitStreak = (habit: Habit, date: string, today = getToday()): number =>
+    habit.type === 'avoid' ? getAvoidStreak(habit, date, today).count : getHabitStreak(habit, date < today ? date : today);
+
+export const daysWord = (count: number) => (count === 1 ? 'day' : 'days');
+
+export function habitNote(habit: Habit, date: string, today = getToday()): string {
+    const day = habitDay(habit, date, today);
+    if (!day.isScheduled) return 'rest day';
+    if (date > today) return '';
+    if (date === today && getChallenge(habit, today)?.justReset) return 'no worries! try again tomorrow 🤘';
+    if (day.isAutomatic && habit.currentProgress?.[date] == null) return 'waiting for data';
+    const left = `${Math.max(0, day.target - day.value)} ${day.unit}`.trim();
+    if (habit.type === 'avoid') {
+        if (!day.isGoal) return day.isSlip ? 'slip recorded' : date === today ? 'no slips today' : 'no slips';
+        if (day.isSlip) return `over the limit of ${day.target} ${day.unit}`.trim();
+        return day.value === day.target ? 'reached the limit' : `${left} left`;
+    }
+    if (day.isDone) return 'done';
+    if (day.isCounted) return `${left} to go`;
+    return date === today ? 'not yet today' : 'not done';
+}

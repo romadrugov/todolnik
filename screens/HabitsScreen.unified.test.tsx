@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HabitsScreen from './HabitsScreen';
 import CreateItemMenu from '../components/CreateItemMenu';
 import MixedHomeList from '../components/MixedHomeList';
-import { getToday, getYesterday } from '../utils/dateUtils';
+import { getToday, getTomorrow, getYesterday } from '../utils/dateUtils';
 import { readHabitDisplays, saveHabitDisplays, setUnifiedHomeEnabled, unifiedHomeEnabled } from '../utils/unifiedHome';
 import { DayOfWeek, type Habit } from '../types';
 vi.mock('../context/AppContext', () => ({ useStore: () => ({ user: { id: 'test' }, initialDataStatus: 'ready' }) }));
@@ -13,6 +13,9 @@ const habits: Habit[] = ['daily','weekly','overall'].map((id, position) => ({
   approach: 'yes_no', dailyCount: 1, color: 'bg-purple-100', textColor: 'text-purple-800', challengeMode: false, position
 }));
 let host: HTMLDivElement, root: Root;
+const open = async (id: string, from: ParentNode = host) => act(async () => from.querySelector<HTMLButtonElement>('[data-habit-id="' + id + '"] .fd-cover')!.click());
+const sheet = () => document.querySelector<HTMLElement>('[role="dialog"]')!;
+const button = (text: string, parent: ParentNode = document) => [...parent.querySelectorAll('button')].find(b => b.textContent?.trim() === text)!;
 const card = (id: string) => host.querySelector<HTMLElement>('[data-habit-id="' + id + '"]')!;
 describe('unified home', () => {
   beforeEach(() => {
@@ -28,19 +31,12 @@ describe('unified home', () => {
     await act(async () => root.render(<HabitsScreen embedded habits={habits} currentDate="2026-01-02" onToggleHabit={toggle}/>));
     expect(card('daily').textContent).toContain('daily habit');
     expect(card('weekly').textContent).toContain('weekly habit');
-    expect(card('overall').querySelectorAll('[title]').length).toBeGreaterThan(50);
+    expect(card('overall').querySelectorAll('[title]')).toHaveLength(31);
     expect(card('weekly').querySelectorAll('button').length).toBeGreaterThan(8);
-    await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="mark as completed"]')!.click());
+    await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label^="mark as completed"]')!.click());
     expect(toggle.mock.calls[0].slice(0,2)).toEqual(['daily','2026-01-02']);
-    await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="more actions"]')!.click());
-    const entry = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.trim() === 'display')!;
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    await act(async () => entry.click());
-    const dialog = document.querySelector('[role="dialog"]')!;
-    const choice = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === 'weekly')!;
-    await act(async () => choice.click());
-    expect(readHabitDisplays('test').daily).toBeUndefined();
-    await act(async () => Array.from(dialog.querySelectorAll('button')).find(b => b.textContent?.trim() === 'save')!.click());
+    await open('daily');
+    await act(async () => button('week', sheet()).click());
     expect(readHabitDisplays('test').daily.view).toBe('Weekly');
     expect(card('daily').querySelectorAll('button').length).toBeGreaterThan(7);
     expect(localStorage.getItem('habitsView')).toBe('Overall');
@@ -61,7 +57,7 @@ describe('unified home', () => {
     await act(async () => root.render(<HabitsScreen embedded habits={[sample]} currentDate="2026-01-07"/>));
     expect(card('weekly').querySelectorAll('[data-weekly-date]')).toHaveLength(0);
     expect(card('weekly').textContent).toContain('no scheduled days');
-    expect(card('weekly').querySelector('[aria-label="more actions" i]')).not.toBeNull();
+    expect(card('weekly').querySelector('.fd-cover')).not.toBeNull();
   });
   it('interleaves list cards with habits, persists the order and keeps the edit action', async () => {
     const ids = ['habit:daily','habit:weekly','habit:overall','list:work'];
@@ -70,10 +66,6 @@ describe('unified home', () => {
     await act(async () => root.render(render()));
     const order = () => [...host.querySelectorAll<HTMLElement>('[data-home-id]')].map(el => el.dataset.homeId);
     expect(order()).toEqual(ids);
-    // The outer mixed list/grid owns the gap, not the full-width habit cards.
-    for (const id of ['daily','weekly','overall']) {
-      expect(card(id).querySelector(':scope > .rounded-2xl')?.classList.contains('mb-3')).toBe(false);
-    }
     const work = host.querySelector('[data-home-id="list:work"]')!;
     await act(async () => work.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true})));
     expect(order()).toEqual(['habit:daily','habit:weekly','list:work','habit:overall']);
@@ -91,33 +83,80 @@ describe('unified home', () => {
     const finished = habits.map(h => h.id === 'daily' ? {...h,completedOn:[day]} : h);
     await act(async () => root.render(render(finished)));
     expect(order()).toEqual(['habit:weekly','list:work','habit:overall','habit:daily']);
-    expect(card('daily').querySelector('[aria-label="habit completed"]')).not.toBeNull();
+    expect(card('daily').querySelector('[data-habit-completed]')).not.toBeNull();
     const expand = card('daily').querySelector<HTMLButtonElement>('[aria-label="expand habit details"]')!;
     expect(expand).not.toBeNull();
     await act(async () => expand.click());
     expect(card('daily').querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
     await act(async () => root.render(render(habits)));
     expect(order()).toEqual(ids);
-    expect(card('daily').querySelector('[aria-label="habit completed"]')).toBeNull();
+    expect(card('daily').querySelector('[data-habit-completed]')).toBeNull();
     const allDone = habits.map(h => ({...h,completedOn:[day]}));
     await act(async () => root.render(render(allDone)));
     expect(order()).toEqual(['list:work','habit:daily','habit:weekly','habit:overall']);
-    expect(card('weekly').querySelector('[aria-label="Expand"]')).not.toBeNull();
-    expect(card('overall').querySelector('[aria-label="Expand"]')).not.toBeNull();
+    expect(card('weekly').querySelector('[aria-label="expand habit details"]')).not.toBeNull();
+    expect(card('overall').querySelector('[aria-label="expand habit details"]')).not.toBeNull();
     await act(async () => root.render(render(allDone, getYesterday())));
     expect(order()).toEqual(ids);
     expect(card('daily').querySelector('[aria-label="collapse habit details"]')).not.toBeNull();
   });
-  it('puts display before delete in all three card menus', async () => {
-    await act(async () => root.render(<HabitsScreen embedded habits={habits} currentDate={getToday()} onDeleteHabit={vi.fn()}/>));
+  it('opens the same sheet from every view and deletes only after a second tap', async () => {
+    const remove = vi.fn();
+    await act(async () => root.render(<HabitsScreen embedded habits={habits} currentDate={getToday()} onDeleteHabit={remove}/>));
     for(const id of ['daily','weekly','overall']){
-      const trigger = card(id).querySelector<HTMLButtonElement>('[aria-label="more actions" i]')!;
-      await act(async () => trigger.click());
-      const buttons = [...document.querySelectorAll('button')].map(b=>b.textContent?.trim().toLowerCase());
-      expect(buttons.indexOf('display')).toBeGreaterThanOrEqual(0);
-      expect(buttons.indexOf('delete')).toBeGreaterThan(buttons.indexOf('display'));
-      await act(async () => trigger.click());
+      await open(id);
+      expect([...sheet().querySelectorAll('.fd-views button')].map(b => b.textContent)).toEqual(['today','tile','week','month','streak']);
+      await act(async () => button('delete', sheet()).click());
+      expect(remove).not.toHaveBeenCalled();
+      await act(async () => button('delete for good?', sheet()).click());
+      expect(remove).toHaveBeenLastCalledWith(id);
+      expect(sheet()).toBeNull();
+      remove.mockClear();
     }
+  });
+  it('adds one to a small goal by a tap, even faster than the store answers', async () => {
+    const progress = vi.fn(), day = getToday();
+    const glasses: Habit = {...habits[0], approach:'goal', goalType:'quantity', goalTarget:8, goalUnit:'glasses', currentProgress:{[day]:2}};
+    await act(async () => root.render(<HabitsScreen embedded habits={[glasses]} currentDate={day} onUpdateGoalProgress={progress}/>));
+    const drop = card('daily').querySelector<HTMLButtonElement>('.fd-drop')!;
+    expect(card('daily').textContent).toContain('6 glasses to go');
+    await act(async () => { drop.click(); drop.click(); });
+    expect(progress.mock.calls).toEqual([['daily',day,3],['daily',day,4]]);
+  });
+  it('asks for a number when the goal is too big for taps', async () => {
+    const progress = vi.fn(), day = getToday();
+    const steps: Habit = {...habits[0], approach:'goal', goalType:'quantity', goalTarget:8000, currentProgress:{[day]:2000}};
+    await act(async () => root.render(<HabitsScreen embedded habits={[steps]} currentDate={day} onUpdateGoalProgress={progress}/>));
+    await act(async () => card('daily').querySelector<HTMLButtonElement>('.fd-drop')!.click());
+    expect(progress).not.toHaveBeenCalled();
+    expect(document.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('2000');
+  });
+  it('cannot mark future days, rest days and automatic habits', async () => {
+    const day = getToday();
+    const steps: Habit = {...habits[0], id:'steps', approach:'goal', goalType:'quantity', goalTarget:10, healthConnect:{metric:'steps',sinceDate:day}};
+    const rest: Habit = {...habits[0], id:'rest', schedule:[{from:'2025-01-01',repeat:{type:'monthly',days:[Number(day.slice(8)) === 1 ? 2 : 1]}}]};
+    const isLocked = (id: string) => card(id).querySelector<HTMLButtonElement>('.fd-drop')!.disabled;
+    const screen = (date: string) => <HabitsScreen embedded habits={[habits[0],steps,rest]} currentDate={date} onToggleHabit={vi.fn()} onUpdateGoalProgress={vi.fn()}/>;
+    await act(async () => root.render(screen(day)));
+    expect(['daily','steps','rest'].map(isLocked)).toEqual([false,true,true]);
+    expect(card('steps').textContent).toContain('waiting for data');
+    expect(card('rest').textContent).toContain('rest day');
+    await act(async () => root.render(screen(getTomorrow())));
+    expect(isLocked('daily')).toBe(true);
+  });
+  it('draws the way of a challenge and offers to go on after it', async () => {
+    const update = vi.fn(async () => {}), day = getToday();
+    saveHabitDisplays('test', { daily: { view: 'Challenge', weeks: 1 } });
+    const run: Habit = {...habits[0], startDate:getYesterday(), completedOn:[getYesterday()], challengeMode:true, challengeDays:2};
+    const screen = (habit: Habit) => <HabitsScreen embedded habits={[habit]} currentDate={day} onToggleHabit={vi.fn()} onUpdateHabit={update}/>;
+    await act(async () => root.render(screen(run)));
+    expect(card('daily').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 2 days');
+    await act(async () => root.render(screen({...run, completedOn:[getYesterday(),day]})));
+    await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="expand habit details"]')!.click());
+    expect(card('daily').textContent).toContain('2-day challenge completed!');
+    expect(button('extend', card('daily'))).toBeDefined();
+    await act(async () => root.render(screen({...run, challengeMode:false})));
+    expect(card('daily').querySelector('[data-habit-view]')?.getAttribute('data-habit-view')).toBe('Today');
   });
   it('shows the reset message only for an avoid habit with a slip today', async () => {
     const challenge = {challengeMode:true, challengeDays:30, resetChallengeOnFailure:true, startDate:getYesterday()};
@@ -128,7 +167,7 @@ describe('unified home', () => {
     ];
     await act(async () => root.render(<HabitsScreen embedded habits={sample} currentDate={getToday()}/>));
     expect(card('daily').textContent).not.toContain('no worries');
-    expect(card('daily').textContent).toContain('challenge:');
+    expect(card('daily').textContent).toContain('0 of 30 days');
     expect(card('avoid').textContent).toContain('no worries');
     expect(card('avoid-yesterday').textContent).not.toContain('no worries');
   });
@@ -138,7 +177,7 @@ describe('unified home', () => {
     expect(readHabitDisplays('other')).toEqual({});
     localStorage.setItem('habitsView','Overall');
     await act(async () => root.render(<HabitsScreen habits={habits}/>));
-    expect(card('daily').querySelectorAll('[title]').length).toBeGreaterThan(50);
+    expect(card('daily').querySelectorAll('[title]').length).toBeGreaterThan(27);
     setUnifiedHomeEnabled(true);
     expect(unifiedHomeEnabled()).toBe(true);
     expect(readHabitDisplays('test').weekly.weeks).toBe(2);
@@ -158,7 +197,7 @@ describe('unified home', () => {
 });
 
 describe('avoid streak widget',()=>{
-    it('keeps the streak dialog open while correcting this or a previous week and overlays the action menu',async()=>{
+    it('keeps the sheet open while correcting this or a previous week',async()=>{
         (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
         localStorage.clear();
         const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
@@ -169,17 +208,9 @@ describe('avoid streak widget',()=>{
         const dialog=()=>document.querySelector<HTMLElement>('[role="dialog"][aria-label="avoid habit"]')!;
         try{
             await act(async()=>app.render(<HabitsScreen embedded habits={[avoid]} currentDate={date} onToggleHabit={toggle}/>));
-            await act(async()=>container.querySelector<HTMLButtonElement>('[data-avoid-streak-widget]')!.click());
-            expect(dialog().classList.contains('text-center')).toBe(true);
+            await open('avoid',container);
             expect(dialog().querySelectorAll('[data-weekly-date]')).toHaveLength(7);
-            const mainAction=[...dialog().querySelectorAll('button')].find(b=>b.textContent?.trim()==='mark slip')!;
-            expect(mainAction.querySelector('svg')?.getAttribute('viewBox')).toBe('0 -960 960 960');
-            await act(async()=>dialog().querySelector<HTMLButtonElement>('[aria-label="more actions"]')!.click());
-            const menu=dialog().querySelector('[role="menu"]')!;
-            expect(menu.classList.contains('absolute')).toBe(true);
-            expect(menu.textContent).toContain('display');
-            await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
-            expect(dialog().querySelector('[role="menu"]')).toBeNull();
+            expect(button('mark slip',dialog())).toBeDefined();
             await act(async()=>dialog().querySelector<HTMLButtonElement>('[aria-label="previous week"]')!.click());
             const yesterday=dialog().querySelector<HTMLButtonElement>('[data-weekly-date="2026-01-04"] button')!;
             expect(yesterday.disabled).toBe(false);
@@ -203,7 +234,7 @@ describe('avoid streak widget',()=>{
         saveHabitDisplays('test',{avoid:{view:'Streak',weeks:1}});
         try{
             await act(async()=>app.render(<HabitsScreen embedded habits={[avoid]} currentDate={date} onUpdateGoalProgress={progress}/>));
-            await act(async()=>container.querySelector<HTMLButtonElement>('[data-avoid-streak-widget]')!.click());
+            await open('avoid',container);
             await act(async()=>document.querySelector<HTMLButtonElement>('[data-weekly-date="2026-01-06"] button')!.click());
             expect(document.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('3');
             await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Save')!.click());
@@ -212,7 +243,7 @@ describe('avoid streak widget',()=>{
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
         }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
     });
-    it('offers streak only for avoid, supports change back, and marks/unmarks from the popup',async()=>{
+    it('shows the streak as a square, marks and unmarks a slip and changes back',async()=>{
         (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
         localStorage.clear();
         const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
@@ -220,45 +251,32 @@ describe('avoid streak widget',()=>{
         const avoid:Habit={...habits[0],id:'avoid',title:'avoid habit',type:'avoid',startDate:getYesterday()};
         const doHabit={...habits[0],id:'do'};
         const toggle=vi.fn();
-        const render=(h:Habit)=> <HabitsScreen embedded habits={[h,doHabit]} currentDate={date} onToggleHabit={toggle} onEditHabit={vi.fn()} onDeleteHabit={vi.fn()} renderMixedItems={items=><MixedHomeList items={items} allIds={['habit:avoid','habit:do']} userId="test"/>}/>;
-        const button=(text:string, parent:ParentNode=document)=>[...parent.querySelectorAll('button')].find(b=>b.textContent?.trim()===text)!;
+        const render=(h:Habit)=> <HabitsScreen embedded habits={[h,doHabit]} currentDate={date} onToggleHabit={toggle} renderMixedItems={items=><MixedHomeList items={items} allIds={['habit:avoid','habit:do']} userId="test"/>}/>;
+        const home=(id:string)=>container.querySelector<HTMLElement>('[data-home-id="habit:'+id+'"]')!;
+        const count=()=>container.querySelector('[data-streak-count]')?.textContent;
         try{
             await act(async()=>app.render(render(avoid)));
-            const doCard=container.querySelector('[data-habit-id="do"]')!;
-            await act(async()=>doCard.querySelector<HTMLButtonElement>('[aria-label="more actions"]')!.click());
-            await act(async()=>button('display').click());
-            expect(button('streak',document.querySelector('[role="dialog"]')!)).toBeUndefined();
-            await act(async()=>button('cancel').click());
-            await act(async()=>container.querySelector<HTMLButtonElement>('[data-habit-id="avoid"] [aria-label="more actions"]')!.click());
-            await act(async()=>button('display').click());
-            await act(async()=>button('streak').click());
-            await act(async()=>button('save').click());
+            await open('avoid',container);
+            await act(async()=>button('streak',sheet()).click());
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
-            const widget=()=>container.querySelector<HTMLButtonElement>('[data-avoid-streak-widget]')!;
-            expect(widget().querySelector('[data-streak-count]')?.textContent).toBe('1');
-            expect(widget().classList.contains('text-center')).toBe(true);
-            expect(widget().classList.contains('p-4')).toBe(true);
-            expect(widget().querySelector('svg')).toBeNull();
-            expect(widget().textContent).toBe('avoid habit1day');
-            expect(container.querySelector('[data-home-id="habit:avoid"]')?.getAttribute('data-home-size')).toBe('square');
-            expect(container.querySelector('[data-home-id="habit:do"]')?.classList.contains('col-span-2')).toBe(true);
-            await act(async()=>widget().click());
-            expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-            await act(async()=>button('mark slip').click());
+            expect(count()).toBe('1');
+            // A square without a neighbour takes the whole row.
+            expect(home('avoid').dataset.homeSize).toBe('full');
+            await act(async()=>button('mark slip',sheet()).click());
             expect(toggle).toHaveBeenCalledWith('avoid',date);
             await act(async()=>app.render(render({...avoid,completedOn:[date]})));
-            expect(widget().querySelector('[data-streak-count]')?.textContent).toBe('0');
-            expect(widget().textContent).toBe('avoid habit0days');
-            await act(async()=>widget().click());
-            await act(async()=>button('unmark slip').click());
-            expect(toggle).toHaveBeenCalledTimes(2);
-            await act(async()=>widget().click());
-            await act(async()=>document.querySelector<HTMLButtonElement>('[role="dialog"] [aria-label="more actions"]')!.click());
-            await act(async()=>button('display',document.querySelector('[role="dialog"]')!).click());
-            await act(async()=>button('today').click());
-            await act(async()=>button('save').click());
-            expect(container.querySelector('[data-avoid-streak-widget]')).toBeNull();
-            expect(readHabitDisplays('test').avoid.view).toBe('Today');
+            expect(count()).toBe('0');
+            expect(button('unmark slip',sheet())).toBeDefined();
+            await act(async()=>button('today',sheet()).click());
+            expect(count()).toBeUndefined();
+            await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+            expect(sheet()).toBeNull();
+            await open('do',container);
+            await act(async()=>button('tile',sheet()).click());
+            await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+            await open('avoid',container);
+            await act(async()=>button('tile',sheet()).click());
+            expect([home('avoid'),home('do')].map(el=>el.dataset.homeSize)).toEqual(['square','square']);
         }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
     });
 });

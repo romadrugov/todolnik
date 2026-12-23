@@ -14,11 +14,18 @@ export interface AppSettings {
     unified: boolean;
     /** Default "carry forward" of new tasks. */
     carryForward: boolean;
+    /** Lists and habits in their own colors, or neutral cards with color accents only. */
+    look: 'color' | 'calm';
+    density: 'cozy' | 'compact';
+    /** Tasks of the home feed: a card per list or per part of the day. */
+    group: 'lists' | 'time';
 }
 export type SettingName = keyof AppSettings;
 
 export const ACCENTS = Object.keys(accents.seeds) as Accent[];
-export const DEFAULT_SETTINGS: AppSettings = { accent: 'violet', weekStart: 'mon', unified: true, carryForward: true };
+export const DEFAULT_SETTINGS: AppSettings = {
+    accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists',
+};
 /** Read by the inline script of index.html as well. */
 export const SETTINGS_KEY = 'todolnik.settings';
 
@@ -28,6 +35,9 @@ const valid: Record<SettingName, (value: unknown) => boolean> = {
     weekStart: value => value === 'mon' || value === 'sun',
     unified: isBoolean,
     carryForward: isBoolean,
+    look: value => value === 'color' || value === 'calm',
+    density: value => value === 'cozy' || value === 'compact',
+    group: value => value === 'lists' || value === 'time',
 };
 export const isSettingName = (name: string): name is SettingName => Object.prototype.hasOwnProperty.call(valid, name);
 

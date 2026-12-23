@@ -1,4 +1,4 @@
-import { readHomeOrder, readHabitDisplays, saveHomeOrder, saveHabitDisplays, type HabitDisplay } from './unifiedHome';
+import { HABIT_VIEWS, readHomeOrder, readHabitDisplays, saveHomeOrder, saveHabitDisplays, type HabitDisplay } from './unifiedHome';
 import { claimSettings, isSettingName, parseSettings, saveSettings, type AppSettings, type SettingName } from './appSettings';
 
 export type HomePreferences = { order: string[]; displays: Record<string, HabitDisplay> };
@@ -19,7 +19,7 @@ function parseOrder(value: unknown): string[] | undefined {
 }
 function parseDisplay(value: unknown): HabitDisplay | undefined {
     const d = value as HabitDisplay | null;
-    return d && ['Today', 'Weekly', 'Overall', 'Streak'].includes(d.view) && [1, 2, 3, 4].includes(d.weeks)
+    return d && HABIT_VIEWS.includes(d.view) && [1, 2, 3, 4].includes(d.weeks)
         ? { view: d.view, weeks: d.weeks } : undefined;
 }
 
