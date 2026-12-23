@@ -232,3 +232,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 
 ### Android 0.6.14 — streak dialog (staged)
 - Shared weekly calendar in streak dialog, navigation to prior weeks, historical slip and goal editing, centered title/counter/action, anchored action menu and original slip icon. No native code or schema changes. VersionCode 6011 remains reserved for the next signed release.
+
+- Owner requested the signed 0.6.14 APK (versionCode 6011). Trigger release CI for the staged branch; verify regression tests, production package, certificate, alignment and release asset before reporting success. Device and database synchronization tests remain pending.
