@@ -3,6 +3,12 @@ import type { Task, List, Habit, SyncOperation, FailedSyncOperation, ListCollabo
 import { logger } from './utils/logger';
 import { isHabitCompletionOperation } from './utils/habitProgress';
 
+/**
+ * Owner given to operations parked by the version 28 upgrade. It matches no real
+ * user, so they are kept on the device but never sent or offered for retry.
+ */
+export const PARKED_SYNC_OWNER = 'parked-before-v28';
+
 // We extend Dexie to get type-safety for our tables.
 export class TodolnikDB extends Dexie {
   tasks!: Table<Task>;
@@ -34,6 +40,42 @@ export class TodolnikDB extends Dexie {
         syncFailedQueue: 'id, timestamp, userId, failedAt, retryable',
         listCollaborators: 'id, listId, userId, status, [listId+userId]',
         userProfiles: 'id, email'
+      });
+
+      // A build that is not in git raised some browsers to version 27, and later
+      // builds that asked for 26 could not open the database there. Never declare a
+      // version lower than one already released.
+      let cameThroughV27 = false;
+      (this as Dexie).version(27).stores({}).upgrade(() => {
+        // Runs only for databases older than 27, which stayed usable all along.
+        cameThroughV27 = true;
+      });
+      (this as Dexie).version(28).stores({}).upgrade(async (tx) => {
+        if (cameThroughV27) return;
+        // Queues in a version 27 database froze when it became unreadable. Sending
+        // them now could overwrite newer server data, so park them instead.
+        const queued: SyncOperation[] = await tx.table('syncQueue').toArray();
+        const failed: FailedSyncOperation[] = await tx.table('syncFailedQueue').toArray();
+        if (queued.length + failed.length === 0) return;
+
+        await tx.table('syncFailedQueue').bulkPut([
+          ...failed.map((op) => ({ ...op, userId: PARKED_SYNC_OWNER })),
+          ...queued.map((op) => ({
+            ...op,
+            lastError: 'Parked: queued before the local database became unreadable',
+            failedAt: Date.now(),
+            retryable: false,
+            userId: PARKED_SYNC_OWNER,
+          })),
+        ]);
+        await tx.table('syncQueue').clear();
+        // Outside the upgrade transaction: the logger makes network requests.
+        setTimeout(() => {
+          logger.warn('Parked stale sync operations during local database upgrade', {
+            queued: queued.length,
+            failed: failed.length,
+          }, 'db');
+        }, 0);
       });
     } catch (error) {
       logger.error('Failed to initialize IndexedDB schema', error, 'db');

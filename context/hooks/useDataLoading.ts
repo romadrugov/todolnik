@@ -185,8 +185,9 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
     const promiseAllStartTime = Date.now();
 
     // Add timeout for Promise.all (increased to 30 seconds, as each attempt can take up to 10 sec)
+    let dataTimeoutId: ReturnType<typeof setTimeout> | undefined;
     const dataTimeout = new Promise<never>((_, reject) => {
-      setTimeout(() => {
+      dataTimeoutId = setTimeout(() => {
         const elapsed = Date.now() - promiseAllStartTime;
         logger.error(`loadUserData: Data loading timeout after ${elapsed}ms`, undefined, 'useDataLoading', {
           fingerprint: 'load_user_data_parallel_timeout',
@@ -216,6 +217,7 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
         { data: SupabaseListRow[] | null; error: { message: string } | null },
         { data: SupabaseHabitRow[] | null; error: { message: string } | null }
       ];
+      clearTimeout(dataTimeoutId);
     } catch (timeoutError) {
       logger.error('loadUserData: Promise.all timeout or error', timeoutError, 'useDataLoading', {
         fingerprint: 'load_user_data_promise_all_failed',
