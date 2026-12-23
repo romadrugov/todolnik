@@ -21,6 +21,9 @@ import ListsScreen from './screens/ListsScreen';
 import HabitsScreen from './screens/HabitsScreen';
 import AddTaskScreen from './screens/AddTaskScreen';
 import AddHabitScreen from './screens/AddHabitScreen';
+import type { HabitForm } from './components/editor/habitForm';
+import type { TaskForm } from './components/editor/taskForm';
+import { holdsBack, holdsHashChange } from './utils/leaveGuard';
 import ProfileScreen from './screens/ProfileScreen';
 import ListDetailScreen from './screens/ListDetailScreen';
 import EditSubtaskScreen from './screens/EditSubtaskScreen';
@@ -244,6 +247,9 @@ function App() {
         return null;
     });
     const [habitToEdit, setHabitToEdit] = useState<Partial<Habit> | null>(null);
+    /** Both forms of a new item, once the user has switched between task and habit. */
+    const [drafts, setDrafts] = useState<{ task?: Partial<TaskForm>; habit?: Partial<HabitForm> }>({});
+    useEffect(() => { if (!isEditorView(view)) setDrafts({}); }, [view]);
     /** Tracks which task id was hydrated from store (CR-6 — avoid overwriting in-flight edits). */
     const taskToEditHydratedIdRef = useRef<string | null>(null);
     const [habitsCurrentDate, setHabitsCurrentDate] = useState<string>(() => {
@@ -527,6 +533,7 @@ function App() {
     // Handle browser back/forward navigation
     useEffect(() => {
         const handlePopState = (event: PopStateEvent) => {
+            if (holdsBack()) return;
             // Save current scroll position before navigating away
             if (mainScrollRef.current && (view === 'tasks' || view === 'lists')) {
                 saveScrollPosition(view, {
@@ -636,6 +643,7 @@ function App() {
         // Also listen for hashchange events (for OAuth callback URL cleanup)
         // But prevent infinite loops by checking if we're already navigating
         const handleHashChange = () => {
+            if (holdsHashChange()) return;
             // Skip if we're currently navigating programmatically
             if (isNavigatingRef.current) {
                 return;
@@ -981,6 +989,20 @@ function App() {
         navigateTo(unified ? 'tasks' : 'habits', false);
     };
 
+    /** Task and habit are two forms of one window: the name and the notes go along, the rest waits for the way back. */
+    const handleSwitchEditor = (next: { view: 'addTask'; habit: HabitForm } | { view: 'addHabit'; task: TaskForm }) => {
+        const { title, details } = next.view === 'addTask' ? next.habit : next.task;
+        if (next.view === 'addTask') {
+            setDrafts({ habit: next.habit, task: { ...drafts.task, title, details } });
+            if (!taskToEdit) setTaskToEdit({ dueDate: next.habit.startDate });
+        } else {
+            setDrafts({ task: next.task, habit: { ...drafts.habit, title, details } });
+            if (!habitToEdit) setHabitToEdit({ startDate: next.task.dueDate });
+        }
+        window.history.replaceState({ ...window.history.state, view: next.view }, '', viewUrl(next.view, unified));
+        setView(next.view);
+    };
+
     const handleEditSubtask = (subtask: SubTask, taskId: string) => {
         setSubtaskToEdit({ subtask, taskId });
         // Add to history so back navigation works correctly
@@ -1199,9 +1221,11 @@ function App() {
                 <div className="contents" inert={overlayOpen}>
                     {(!overlayOpen || desktop) && renderScreen(overlayOpen ? (editorBase === 'listDetail' && !listDetailId ? 'tasks' : editorBase) : view)}
                 </div>
-                {view === 'addTask' && <AddTaskScreen onDone={handleDoneAddTask} taskToEdit={taskToEdit} currentDate={currentDate} windowed={desktop} />}
+                {view === 'addTask' && <AddTaskScreen onDone={handleDoneAddTask} taskToEdit={taskToEdit} currentDate={currentDate} windowed={desktop}
+                    draft={drafts.task} onSwitchKind={task => handleSwitchEditor({ view: 'addHabit', task })} />}
                 {view === 'profile' && user && <ProfileScreen onBack={handleBackFromProfile} windowed={desktop} />}
-                {view === 'addHabit' && <AddHabitScreen onDone={handleDoneAddHabit} habitToEdit={habitToEdit} windowed={desktop} />}
+                {view === 'addHabit' && <AddHabitScreen onDone={handleDoneAddHabit} habitToEdit={habitToEdit} windowed={desktop}
+                    draft={drafts.habit} onSwitchKind={habit => handleSwitchEditor({ view: 'addTask', habit })} />}
             </>
         );
     };
