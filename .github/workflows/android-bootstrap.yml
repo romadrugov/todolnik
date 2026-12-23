@@ -105,7 +105,7 @@ jobs:
       - name: Stamp Android release version
         run: |
           sed -i -E 's/versionCode [0-9]+/versionCode 6011/' android/app/build.gradle
-          sed -i -E 's/versionName "[^"]+"/versionName "0.6.13"/' android/app/build.gradle
+          sed -i -E 's/versionName "[^"]+"/versionName "0.6.14"/' android/app/build.gradle
 
       - name: Assemble release APK (non-debuggable)
         run: |
@@ -138,30 +138,30 @@ jobs:
           "$tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/todolnik-aligned.apk"
           "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
-            --out todolnik-0.6.13.apk "$RUNNER_TEMP/todolnik-aligned.apk"
-          "$tools/apksigner" verify --verbose --print-certs todolnik-0.6.13.apk > "$RUNNER_TEMP/cert.txt"
+            --out todolnik-0.6.14.apk "$RUNNER_TEMP/todolnik-aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs todolnik-0.6.14.apk > "$RUNNER_TEMP/cert.txt"
           actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/cert.txt")"
           if [[ "${actual,,}" != "${ANDROID_CERT_SHA256,,}" ]]; then
             echo "::error::Unexpected signing certificate; refusing to publish"
             exit 1
           fi
-          "$tools/zipalign" -c -P 16 4 todolnik-0.6.13.apk
-          "$tools/aapt" dump badging todolnik-0.6.13.apk > "$RUNNER_TEMP/badging.txt"
-          grep -F "package: name='com.todolnik.app' versionCode='6011' versionName='0.6.13'" "$RUNNER_TEMP/badging.txt"
+          "$tools/zipalign" -c -P 16 4 todolnik-0.6.14.apk
+          "$tools/aapt" dump badging todolnik-0.6.14.apk > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.todolnik.app' versionCode='6011' versionName='0.6.14'" "$RUNNER_TEMP/badging.txt"
           grep -F "application-label:'Todolnik'" "$RUNNER_TEMP/badging.txt"
           if grep -q 'application-debuggable' "$RUNNER_TEMP/badging.txt"; then
             echo "::error::APK is debuggable"
             exit 1
           fi
-          sha256sum todolnik-0.6.13.apk > todolnik-0.6.13.apk.sha256
+          sha256sum todolnik-0.6.14.apk > todolnik-0.6.14.apk.sha256
 
       - name: Upload signed production APK
         uses: actions/upload-artifact@v4
         with:
-          name: todolnik-0.6.13-release-apk
+          name: todolnik-0.6.14-release-apk
           path: |
-            todolnik-0.6.13.apk
-            todolnik-0.6.13.apk.sha256
+            todolnik-0.6.14.apk
+            todolnik-0.6.14.apk.sha256
           if-no-files-found: error
           retention-days: 14
 
@@ -170,5 +170,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          tag="v0.6.13-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" todolnik-0.6.13.apk todolnik-0.6.13.apk.sha256 --target "$GITHUB_SHA" --title "Todolnik 0.6.13 (build ${GITHUB_RUN_NUMBER})" --notes "Signed, non-debuggable Android APK (com.todolnik.app). New signing identity; not compatible with installs signed by the old key. Android device regression and Play feature recovery remain pending." --prerelease
+          tag="v0.6.14-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" todolnik-0.6.14.apk todolnik-0.6.14.apk.sha256 --target "$GITHUB_SHA" --title "Todolnik 0.6.14 (build ${GITHUB_RUN_NUMBER})" --notes "Signed, non-debuggable Android APK (com.todolnik.app). New signing identity; not compatible with installs signed by the old key. Android device regression and Play feature recovery remain pending." --prerelease

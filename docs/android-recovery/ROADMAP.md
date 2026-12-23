@@ -228,3 +228,7 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 
 ### Android 0.6.13 — weekly habit display (staged)
 - Weekly cards show only selected recurrence days, preserving historical activity and keeping monthly cards editable in weeks without occurrences. No migration or native integration change; versionCode 6011 is still reserved for the next signed release.
+
+
+### Android 0.6.14 — streak dialog (staged)
+- Shared weekly calendar in streak dialog, navigation to prior weeks, historical slip and goal editing, centered title/counter/action, anchored action menu and original slip icon. No native code or schema changes. VersionCode 6011 remains reserved for the next signed release.
