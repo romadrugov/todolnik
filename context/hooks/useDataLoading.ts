@@ -27,6 +27,7 @@ import { defaultUiState } from '../types/uiStateTypes';
 import { toLocalISOString, doesDateMatchRepeatPattern, isPlainDueSatisfiedByCompletions, isRepeatCycleSkipped, isRepeatOccurrenceClearedForDay } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { isHabitCompletionOperation } from '../../utils/habitProgress';
+import { applyPendingOperations, mergeQueueSnapshots } from '../services/pendingOperations';
 import { saveLocalListCollaborators, saveLocalUserProfiles, getSyncQueue } from '../../db';
 
 function maxCompletedOnDate(completedOn: string[] | undefined): string | null {
@@ -102,6 +103,9 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       }
       return { data: null, error: { message: 'All retries exhausted' } };
     };
+
+    // Edits that may be sent while the requests below are in flight.
+    const queueBeforeLoad = await getSyncQueue();
 
     // Load lists (own + shared)
     const listsPromise = (async () => {
@@ -296,8 +300,11 @@ export const loadUserData = async (userId: string): Promise<{ lists: List[]; tas
       throw new Error('Unable to load a complete user data snapshot');
     }
 
-    const loadedLists = (listsResult?.data || []).map(mapSupabaseListToAppList);
-    const loadedTasks = (tasksResult?.data || []).map(mapSupabaseTaskToAppTask).map(ensureTaskDefaults);
+    const pendingOperations = mergeQueueSnapshots(queueBeforeLoad, await getSyncQueue());
+    const loadedLists = applyPendingOperations(listsResult.data || [], pendingOperations, 'lists')
+      .map(mapSupabaseListToAppList);
+    const loadedTasks = applyPendingOperations(tasksResult.data || [], pendingOperations, 'tasks')
+      .map(mapSupabaseTaskToAppTask).map(ensureTaskDefaults);
     const loadedHabits = (habitsResult?.data || []).map(mapSupabaseHabitToAppHabit);
 
     let listsWithShared: List[] = loadedLists;
