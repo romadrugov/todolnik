@@ -14,10 +14,12 @@ const mocks = vi.hoisted(() => ({
   authCallback: null as null | ((event: string, session: unknown) => Promise<void>),
   initialEvent: Promise.resolve() as Promise<unknown>,
   load: vi.fn(),
+  signOut: vi.fn().mockResolvedValue({ error: null }),
 }));
 vi.mock('../../supabaseClient', () => ({
   supabase: {
     auth: {
+      signOut: mocks.signOut,
       onAuthStateChange: (callback: (event: string, session: unknown) => Promise<void>) => {
         mocks.authCallback = callback;
         mocks.initialEvent = Promise.resolve().then(() => callback('INITIAL_SESSION', mocks.session));
@@ -45,7 +47,7 @@ let rejectLoad: (error: Error) => void;
 describe('authenticated cold startup', () => {
   let host: HTMLDivElement;
   let root: ReturnType<typeof createRoot>;
-  let state: { status: string; habits: Habit[]; tasks: Task[]; snapshot: boolean; signIn: () => Promise<void> };
+  let state: { status: string; habits: Habit[]; tasks: Task[]; snapshot: boolean; signIn: () => Promise<void>; logout: () => Promise<void> };
   beforeEach(() => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     localStorage.clear();
@@ -73,7 +75,7 @@ describe('authenticated cold startup', () => {
       const [, setLists] = useState<List[]>([]);
       const [habits, setHabits] = useState<Habit[]>([]);
       const auth = useAuth({ ...stable, setTasks, setLists, setHabits });
-      state = { status: auth.initialDataStatus, habits, tasks, snapshot: auth.hasDataSnapshot, signIn: auth.signInWithGoogle };
+      state = { logout: auth.logout, status: auth.initialDataStatus, habits, tasks, snapshot: auth.hasDataSnapshot, signIn: auth.signInWithGoogle };
       return null;
     }
     await act(async () => { root.render(<Harness/>); });
@@ -125,5 +127,13 @@ describe('authenticated cold startup', () => {
     await act(async () => resolveLoad(saved));
     expect(state).toMatchObject({ status: 'ready', tasks: [task], habits: [habit], snapshot: true });
     expect(loadFromCache('user')?.habits).toEqual([habit]);
+  });
+  it('signs out on this device only and leaves other sessions alone', async () => {
+    await start();
+    await act(async () => resolveLoad(saved));
+    await act(async () => state.logout());
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(state).toMatchObject({ tasks: [], habits: [] });
   });
 });
