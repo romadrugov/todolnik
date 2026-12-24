@@ -24,11 +24,15 @@ export default function DotEater({ done, total, value, label }: { done: number; 
         const timer = setTimeout(() => setIsChasing(true), LAST_BITE);
         return () => clearTimeout(timer);
     }, [isComplete]);
+    // Shares of the way: the eater stands on his, the dots left spread evenly from the one before him to the end.
+    const way = Math.min(1, done / Math.max(1, total - 1));
+    const left = total - done;
+    const at = (share: number) => ({ '--at': share }) as React.CSSProperties;
     return <div className="fd-dots" style={{ '--dots': Math.max(1, total) } as React.CSSProperties} role="progressbar" aria-label={label}
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.max(0, Math.min(1, value)) * 100)}>
         {isComplete && isChasing ? <div className="fd-chase"><div><Eater /><Ghost /></div></div> : <>
-            {Array.from({ length: total }, (_, i) => <i key={i} className={i < done ? 'is-eaten' : ''} style={{ '--at': i + 1 } as React.CSSProperties} />)}
-            <span style={{ '--at': Math.min(done, total) } as React.CSSProperties}><Eater /></span>
+            {Array.from({ length: total }, (_, i) => <i key={i} className={i < done ? 'is-eaten' : ''} style={at(i < done ? way : way + (1 - way) * (i - done) / Math.max(1, left - 1))} />)}
+            <span className={isComplete ? 'is-full' : ''} style={at(way)}><Eater /></span>
         </>}
     </div>;
 }
