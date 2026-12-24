@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/AppContext';
 import LegalNote from '../components/LegalNote';
+import BarColor from '../components/BarColor';
 import SignInDemo from '../components/start/SignInDemo';
 
 const appLogoUrl = new URL('../icons/Logo.png', import.meta.url).href;
@@ -29,6 +30,7 @@ const WelcomeScreen: React.FC = () => {
     };
 
     return <div className="st-welcome">
+        <BarColor color="var(--st-top)" bottom="var(--color-surface)" />
         <div className="st-stage">
             <i className="shape-cookie tone-pink" aria-hidden="true" /><i className="shape-clover tone-teal" aria-hidden="true" /><i className="shape-sunny tone-amber" aria-hidden="true" />
             <SignInDemo />

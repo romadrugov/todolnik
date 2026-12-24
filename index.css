@@ -70,6 +70,8 @@
 :root.dark [data-heatmap-level="3"] { --heatmap-cell-fill: var(--color-heatmap-high); --heatmap-cell-ink: var(--color-on-primary); }
 :root.dark [data-heatmap-level="4"] { --heatmap-cell-fill: var(--color-primary); --heatmap-cell-ink: var(--color-on-primary); }
 
+/* What the main screens have at the top: the status bar takes this color, see components/BarColor. */
+html, html.dark { --bar-page: var(--color-surface); }
 :root.dark, :root.dark body { background-color: var(--color-surface); }
 @media (hover: hover) and (pointer: fine) {
   :root.dark [class~="dark:hover:bg-red-500/20"]:hover { background-color: var(--color-error-container); }
@@ -101,6 +103,7 @@ html[data-still] :not(.animate-spin), html[data-still] ::before, html[data-still
 /* Desktop uses the same data, cards and actions as mobile. No width-only
    changes on touch-first devices, even on landscape tablets. */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  html { --bar-page: var(--color-surface-container-low); }
   .desktop-app { background: var(--color-surface-container-low); }
   .desktop-shell { width: min(100%, 1720px); margin-inline: auto; background: var(--color-surface-container-low); }
   .desktop-shell > header { background: transparent; padding: 20px 16px; }
@@ -190,6 +193,7 @@ html[data-still] :not(.animate-spin), html[data-still] ::before, html[data-still
   .desktop-panel > .desktop-panel-permission { position: absolute; }
 }
 @media (min-width: 768px) and (max-width: 1023px) and (hover: hover) and (pointer: fine) {
+  html { --bar-page: var(--color-surface-container-low); }
   .desktop-app { background: var(--color-surface-container-low); }
   .desktop-shell, .desktop-panel { width: min(720px, 100%); margin-inline: auto; }
   .desktop-panel > footer { position: absolute; }

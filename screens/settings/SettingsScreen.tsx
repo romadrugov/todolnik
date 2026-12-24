@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Bell, ChartNoAxesColumn, Cloud, House, Info, Palette, Users, X, type LucideIcon } from 'lucide-react';
 import '../../components/settings/settings.css';
 import AvatarCropModal from '../../components/AvatarCropModal';
+import BarColor from '../../components/BarColor';
 import EditorWindow from '../../components/EditorWindow';
 import { CookieAvatar, SettingsGroup, SettingsRow } from '../../components/settings/ui';
 import { useStore } from '../../context/AppContext';
@@ -133,6 +134,7 @@ export default function SettingsScreen({ onBack, windowed }: { onBack: () => voi
     return <EditorWindow windowed={windowed} label="settings" windowClassName="settings-window" onRequestClose={onBack}
         closeNestedLayer={() => { if (!photo) return false; setPhoto(null); return true; }}>
         <div ref={root} tabIndex={-1} className="settings">
+            {!windowed && <BarColor color="var(--set-page)" />}
             {(windowed || !shown) && <nav key="list" className={`set-pane is-list ${mode}`} aria-label="settings">
                 <div className="set-bar">
                     {!windowed && <button type="button" className="set-icon-button" aria-label="back" onClick={onBack}><ArrowLeft size={24} aria-hidden="true" /></button>}
