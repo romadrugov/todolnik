@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import MixedHomeList from './MixedHomeList';
+import { saveLocalSetting } from '../utils/appSettings';
 import { mergeHomeOrder, moveHomeItem, readHomeOrder } from '../utils/unifiedHome';
 let host: HTMLDivElement, root: Root;
 const ids = ['habit:a','list:b','habit:c','list:d'];
@@ -82,6 +83,18 @@ it('sorts completed cards after pending cards without rewriting saved order and 
     expect(order()).toEqual(['list:d','habit:c','habit:a','list:b']);
     await act(async()=>root.render(view([])));
     expect(order()).toEqual(['habit:a','list:b','list:d','habit:c']);
+});
+
+it('keeps completed cards in place and lets them be reordered when the move is turned off', async () => {
+    const view = (completed: string[]) => <MixedHomeList items={ids.map(id=>({id, node:<div>{id}</div>,completed:completed.includes(id)}))} allIds={ids} userId="test"/>;
+    await act(async()=>root.render(view(['habit:a'])));
+    expect(order()).toEqual(['list:b','habit:c','list:d','habit:a']);
+    await act(async()=>saveLocalSetting('doneLast', false));
+    expect(order()).toEqual(ids);
+    await act(async()=>card('habit:a').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true})));
+    expect(order()).toEqual(['list:b','habit:a','habit:c','list:d']);
+    await act(async()=>saveLocalSetting('doneLast', true));
+    expect(order()).toEqual(['list:b','habit:c','list:d','habit:a']);
 });
 
 it('previews a horizontal swap between square touch widgets and leaves full cards in their row',async()=>{

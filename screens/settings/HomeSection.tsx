@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, Check, CircleArrowRight, List as ListIcon } from 'lucide-react';
+import { ArrowDownToLine, CalendarDays, Check, CircleArrowRight, List as ListIcon } from 'lucide-react';
 import { useStore } from '../../context/AppContext';
 import { useSettings } from '../../context/HomePreferencesContext';
 import { logger } from '../../utils/logger';
@@ -47,6 +47,12 @@ export default function HomeSection() {
             <SettingsChoice label="tasks in the feed" value={settings.group} options={GROUPS} onChange={value => setSetting('group', value)} />
             <SettingsHint>{settings.group === 'time' ? 'tasks of all lists by their reminder: morning, afternoon, evening and any time.' : 'a card for every list.'}</SettingsHint>
         </>}
+        <SettingsHeading>completed</SettingsHeading>
+        <SettingsGroup>
+            <SettingsRow icon={ArrowDownToLine} tone="primary" title="move to the bottom"
+                subtitle={settings.unified ? 'completed lists and habits go under the open ones' : 'completed lists go under the open ones'}
+                end={<SettingsSwitch label="move completed to the bottom" checked={settings.doneLast} onChange={value => setSetting('doneLast', value)} />} />
+        </SettingsGroup>
         <SettingsHeading>calendar</SettingsHeading>
         <SettingsGroup>
             <SettingsRow icon={CalendarDays} tone="primary" title="week starts on" end={<SettingsChoice compact label="week starts on" value={settings.weekStart}

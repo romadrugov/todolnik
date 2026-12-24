@@ -52,7 +52,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     const isWide = useDashboardLayout();
     const { lists, tasks, habits, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
-    const [{ group }] = useSettings();
+    const [{ group, doneLast }] = useSettings();
     const byTime = unified && group === 'time';
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const calendarContainerRef = useRef<HTMLDivElement>(null);
@@ -317,17 +317,16 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     }, [lists, tasks, currentDate, user]);
 
     const sortedLists = useMemo(() => {
-        // Sort lists: completed lists go to the end, others maintain their position order
+        // Completed lists go to the end unless that is turned off, others maintain their position order
         const sorted = [...listsWithTasks].sort((a, b) => {
             // If one is completed and the other is not, completed goes last
-            if (a.allCompleted !== b.allCompleted) {
+            if (doneLast && a.allCompleted !== b.allCompleted) {
                 return a.allCompleted ? 1 : -1;
             }
-            // Both have the same completion status, sort by position
             return a.list.position - b.list.position;
         });
         return sorted;
-    }, [listsWithTasks]);
+    }, [listsWithTasks, doneLast]);
 
     useLayoutEffect(() => {
         if (draggedListId) return;

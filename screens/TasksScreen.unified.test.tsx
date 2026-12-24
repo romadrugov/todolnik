@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import TasksScreen from './TasksScreen';
 import HabitsScreen from './HabitsScreen';
 import { getToday, getTomorrow } from '../utils/dateUtils';
+import { saveLocalSetting } from '../utils/appSettings';
 import type { Habit, List, Task } from '../types';
 const today = getToday();
 const list: List = {id:'list',name:'work',color:'bg-purple-100',textColor:'text-purple-800',position:0};
@@ -170,4 +171,13 @@ it('groups the tasks of the day by the time of their reminder',async()=>{
     expect(host.querySelector('[data-home-id="time:evening"]')?.textContent).toContain('late task');
     await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="mark task as complete: late task"]')!.click());
     expect(store.toggleTaskCompletion.mock.calls.at(-1)?.slice(0,2)).toEqual(['late',today]);
+});
+
+it.each([true, false])('separate tabs: a finished list goes under the open one only while the move is on (%s)',async(doneLast)=>{
+    saveLocalSetting('unified', false);
+    saveLocalSetting('doneLast', doneLast);
+    store.lists=[{...list,id:'done',name:'finished'},{...list,id:'open',name:'unfinished',position:1}];
+    store.tasks=[{...task,id:'a',listId:'done',completedOn:[today]},{...task,id:'b',listId:'open'}];
+    await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={vi.fn()} onAddTask={vi.fn()} navigateTo={vi.fn()}/>));
+    expect([...host.querySelectorAll('[data-list-id]')].map(el=>el.getAttribute('data-list-id'))).toEqual(doneLast ? ['open','done'] : ['done','open']);
 });

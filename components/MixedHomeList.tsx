@@ -2,6 +2,7 @@ import { useHomePreferences } from '../context/HomePreferencesContext';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flyFrom } from './feed/ui';
 import { homeGridPositions, homeMasonryPositions } from '../utils/homeGrid';
+import { useAppSettings } from '../utils/appSettings';
 import { mergeHomeOrder, moveHomeItem, orderVisibleHomeItems, readHomeOrder, saveHomeOrder, type HomeItem } from '../utils/unifiedHome';
 
 type Props = {
@@ -14,8 +15,11 @@ const interactive = (target: EventTarget | null) => {
     return control && !control.hasAttribute('data-home-drag-surface');
 };
 
-export default function MixedHomeList({ items, allIds, userId, empty, day, isSwiping }: Props) {
+export default function MixedHomeList({ items: given, allIds, userId, empty, day, isSwiping }: Props) {
     const preferences = useHomePreferences();
+    const { doneLast } = useAppSettings();
+    // Without the move a completed card is like any other: it keeps its place, its neighbour and can be dragged anywhere.
+    const items = doneLast ? given : given.map(item => ({ ...item, completed: false }));
     const [localSaved, setSaved] = useState(() => readHomeOrder(userId));
     const saved = preferences?.order ?? localSaved;
     const fullOrder = mergeHomeOrder(saved, allIds);
