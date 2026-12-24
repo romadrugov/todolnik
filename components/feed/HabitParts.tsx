@@ -23,11 +23,23 @@ export const SlipButton = ({ habit, isSlip, isBig, disabled, onTap }: { habit: H
     </button>;
 };
 
+type ChallengeDay = { day: number; total: number } | null;
+/** The streak of a habit; during a challenge, its day instead: the two would mostly say the same. */
+export const StreakFlame = ({ streak, challenge }: { streak: number; challenge: ChallengeDay }) => !challenge && streak < 1 ? null
+    : <span className="fd-flame fd-num" role="img" aria-label={challenge ? `day ${challenge.day} of ${challenge.total}` : `${streak} ${daysWord(streak)} in a row`}>
+        🔥 {challenge ? `day ${challenge.day}/${challenge.total}` : streak}
+    </span>;
+/** The same in the middle of a round shape. */
+export const FlameCount = ({ streak, challenge }: { streak: number; challenge: ChallengeDay }) => <span className={challenge && challenge.total > 99 ? 'fd-count is-long' : 'fd-count'}>
+    <small>🔥{challenge && ' day'}</small>
+    <span data-streak-count>{challenge ? `${challenge.day}/${challenge.total}` : streak}</span>
+    {!challenge && <small>{daysWord(streak)}</small>}
+</span>;
+
 /** The round button of a habit: water rises in it until the day is done. */
-export function HabitDrop({ habit, date, size = '', challenge, onTap }: {
+export function HabitDrop({ habit, date, size = '', challenge = null, onTap }: {
     habit: Habit; date: string; size?: '' | 'is-big' | 'is-mini';
-    /** Shows the days of the challenge instead of the streak of an avoid habit. */
-    challenge?: { shown: number; total: number } | null; onTap?: () => void;
+    challenge?: ChallengeDay; onTap?: () => void;
 }) {
     const day = habitDay(habit, date);
     const isAvoid = habit.type === 'avoid';
@@ -45,7 +57,7 @@ export function HabitDrop({ habit, date, size = '', challenge, onTap }: {
         onClick={event => { event.stopPropagation(); onTap?.(); }}>
         <span className="fd-liquid" style={{ top: `${104 - day.fraction * 96}%` }} />
         {!day.isScheduled ? <Moon size={icon - 6} aria-hidden="true" />
-            : isAvoid && !day.isGoal ? <span>{challenge ? challenge.shown : streak}{size !== 'is-mini' && <small>{challenge ? `of ${challenge.total} ${daysWord(challenge.total)}` : daysWord(streak)}</small>}</span>
+            : isAvoid && !day.isGoal ? size === 'is-mini' ? <span>{streak}</span> : <FlameCount streak={streak} challenge={challenge} />
                 : isFull ? <Check size={icon} strokeWidth={2.5} aria-hidden="true" />
                     : day.isCounted ? <span>{amount(day.value)}{size !== 'is-mini' && <small>of {amount(day.target)}{day.unit === 'min' ? ' min' : ''}</small>}</span>
                         : <Check size={icon} strokeWidth={2.5} aria-hidden="true" className="fd-open-mark" />}
@@ -164,7 +176,8 @@ const TODAY_LABEL = { counted: 'today counted', open: 'today still open', slip: 
 /** The way to the goal: a dot for a day, or for a week when there are too many. Today stands out, and differently after a slip. */
 export function ChallengePath({ completed, total, today }: { completed: number; total: number; today?: NonNullable<ReturnType<typeof getChallenge>>['today'] }) {
     const length = Math.max(1, total - 1);
-    const walked = Math.min(completed, total) - 1;
+    // The way is walked up to a slip as well.
+    const walked = Math.min(today?.state === 'slip' ? today.number : completed, total) - 1;
     const place = today && pointAt((today.number - 1) / length);
     // The last day stops short of the star, not on top of it.
     if (place && place[1] > 101) place[0] = Math.min(place[0], 272);

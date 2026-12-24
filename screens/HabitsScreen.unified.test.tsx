@@ -155,7 +155,7 @@ describe('unified home', () => {
     const walk: Habit = {...habits[0], startDate:getYesterday(), approach:'goal', goalType:'quantity', goalTarget:10000, goalUnit:'steps',
       completedOn:[getYesterday()], currentProgress:{[getYesterday()]:12000,[day]:6342}, challengeMode:true, challengeDays:30, healthConnect:{metric:'steps',sinceDate:getYesterday()}};
     await act(async () => root.render(<HabitsScreen embedded habits={[walk]} currentDate={day}/>));
-    expect(card('daily').querySelector('.fd-challenge')?.textContent).toBe('1 of 30 days');
+    expect(card('daily').querySelector('.fd-flame')?.textContent).toBe('🔥 day 2/30');
     expect(card('daily').textContent).toContain('6,342 of 10,000 steps');
     expect(card('daily').textContent).not.toContain('to go');
     await act(async () => root.render(<HabitsScreen embedded habits={[{...walk, currentProgress:{[day]:0}}]} currentDate={day}/>));
@@ -187,13 +187,14 @@ describe('unified home', () => {
     ];
     await act(async () => root.render(<HabitsScreen embedded habits={sample} currentDate={getToday()}/>));
     expect(card('daily').textContent).not.toContain('no worries');
-    expect(card('daily').textContent).toContain('0 of 30 days');
+    expect(card('daily').textContent).toContain('🔥 day 1/30');
     expect(card('avoid').textContent).toContain('no worries');
-    expect(card('avoid').textContent).toContain('2 of 30 days');
+    expect(card('avoid').textContent).toContain('🔥 day 2/30');
+    expect(host.textContent).not.toContain('of 30 days');
     expect(card('avoid-yesterday').textContent).not.toContain('no worries');
     saveHabitDisplays('test', { avoid: { view: 'Challenge', weeks: 1 } });
     await act(async () => root.render(<HabitsScreen key="challenge" embedded habits={sample} currentDate={getToday()}/>));
-    expect(card('avoid').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('2 of 30 days, slip today');
+    expect(card('avoid').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 30 days, slip today');
     expect(card('avoid').textContent).toContain('no worries');
   });
   it('keeps legacy global view and the saved layout independent', async () => {
@@ -278,7 +279,7 @@ describe('avoid streak widget',()=>{
         const slip=()=>slipButton(container)!;
         try{
             await render(avoid);
-            expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toMatch(/^\d+ days? in a row$/);
+            expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toBe('day 2 of 30');
             expect(container.querySelector('.fd-drop')).toBeNull();
             expect(slip().getAttribute('aria-pressed')).toBe('false');
             expect(slip().title).toBe('mark slip');
@@ -297,10 +298,10 @@ describe('avoid streak widget',()=>{
             expect(slip().title).toBe('mark slip');
             expect(container.querySelector('.fd-flame')).not.toBeNull();
             expect(container.querySelector('.fd-drop')).toBeNull();
-            for (const view of ['Tile','Weekly'] as const) {
+            for (const view of ['Tile','Weekly','Overall','Streak'] as const) {
                 await act(async()=>app.render(<HabitCard habit={{...avoid,completedOn:[date]}} display={{view,weeks:1}} date={date} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
-                expect(slip().title).toBe('unmark slip');
-                expect(container.textContent).toContain('2 of 30 days'.slice(view==='Tile'?2:0));
+                if (view!=='Streak') expect(slip().title).toBe('unmark slip');
+                expect(container.textContent).toContain('🔥 day'+(['Tile','Streak'].includes(view)?'':' ')+'2/30');
             }
         }finally{act(()=>app.unmount());container.remove();}
     });
