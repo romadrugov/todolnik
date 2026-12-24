@@ -24,8 +24,8 @@ export function getChallenge(habit: Habit, today = getToday()) {
     return {
         total, completed, isCompleted: completed >= total,
         missed: habit.resetChallengeOnFailure ? 0 : Math.max(0, reachedOn - total),
-        /** The day of the challenge to show: a slip does not take away the day that it happened on. */
-        shown: isSlipToday ? Math.min(todayNumber, total) : completed,
+        /** Which day of the challenge it is, never 0. A rest day keeps the number of the day before it. */
+        day: Math.min(total, Math.max(1, isScheduledToday ? todayNumber : completed)),
         /** Where today is on the way, counted from 1; null on a rest day and after the end. */
         today: isScheduledToday && todayNumber <= total
             ? { number: todayNumber, state: isSlipToday ? 'slip' as const : isTodayCounted ? 'counted' as const : 'open' as const } : null,
