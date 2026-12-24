@@ -287,3 +287,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Merged `main` (`1c12293`): the way of a challenge keeps the progress on the day of a slip and marks today; slips and challenge days are shown in every habit view; the streak of an avoid habit counts the current day.
 - The regression tests and the Vite build passed locally. versionName 0.17.3, versionCode 6018. Signed build requested by the owner.
 - Not verified: anything on a physical device.
+
+- Signed production 0.17.3: [CI #51679856768](https://github.com/romadrugov/todolnik/actions/runs/51679856768) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6018). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.17.3-build.57.1). Physical-device check by the owner remains pending.
