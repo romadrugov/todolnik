@@ -1,3 +1,6 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { logger } from './logger';
+
 /** Colors of the system bars. The status bar takes the color of what is under it: the screen, a full-screen
  * editor, the settings, the shade of a sheet. Every such layer marks itself with components/BarColor. */
 type Rgb = [number, number, number];
@@ -24,12 +27,23 @@ export function blendColors(colors: string[]): string | null {
     return result && toHex(result);
 }
 
+const systemBars = Capacitor.getPlatform() === 'android'
+    ? registerPlugin<{ setColors(colors: { top: string; bottom: string }): Promise<void> }>('TodolnikSystemBars') : null;
+let sent = '';
+/** Android does not read theme-color: the bars get their colors from native/android/system-bars. */
+function sendToAndroid(top: string, bottom: string) {
+    if (!systemBars || sent === top + bottom) return;
+    sent = top + bottom;
+    systemBars.setColors({ top, bottom }).catch(error => logger.warn('The system bars did not take the color', { error }, 'barColor'));
+}
+
 /** The layers stand in the page in the order they cover each other. */
 export function updateBarColor() {
     const layers = [...document.querySelectorAll<HTMLElement>('[data-bar-color]')].map(layer => getComputedStyle(layer));
     const top = blendColors(layers.map(style => style.backgroundColor))
         ?? getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim();
     if (top) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
+    if (top) sendToAndroid(top, blendColors(layers.map(style => style.color)) ?? top);
 }
 
 let isPlanned = false;

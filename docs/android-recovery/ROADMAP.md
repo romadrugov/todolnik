@@ -260,3 +260,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device, including system back inside the new forms and photo picking.
 
 - Signed production 0.11.0 build 49.1: [CI #51462181280](https://github.com/romadrugov/todolnik/actions/runs/51462181280) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6014). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.11.0-build.49.1). Physical-device check by the owner remains pending.
+
+### Android 0.16.1 — web 0.16.1 parity, system bars in the color of the app
+- The bars showed the window background of the device theme (`Theme.AppCompat.DayNight`): since targetSdk 35 they are transparent, and the archived app colored them with `@capacitor/status-bar`, which was not carried over.
+- `native/android/system-bars` paints the window behind the bars with the colors that `utils/barColor.ts` sends, and picks dark or light icons for them. `scripts/patch-android-system-bars.mjs` registers it in the generated project.
+- 324 tests and the Vite build passed locally; the Kotlin file compiles against the Android 16 classes with stubs of Capacitor and AndroidX. versionName 0.16.1, versionCode 6015.
+- Not verified: the Gradle build and anything on a physical device.
