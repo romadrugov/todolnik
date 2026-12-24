@@ -1,24 +1,21 @@
 import React from 'react';
-import { Check, ChevronLeft, ChevronRight, Moon } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Moon, X } from 'lucide-react';
 import type { Habit } from '../../types';
 import { daysSinceWeekStart, getDayOfWeekAbbr, getMultipleWeeks, getToday, toLocalISOString } from '../../utils/dateUtils';
 import { weeklyHabitDates } from '../../utils/habitSchedule';
 import type { getChallenge } from '../../utils/habitChallenge';
 import { daysWord, formatAmount, habitDay, habitNote, habitStreak, shortAmount } from './habitDay';
 
-/** Somebody sitting on the ground after a slip, in a box of 32 by 32. */
-const FALLEN = <>
-    <circle cx="11" cy="10.5" r="3.8" />
-    <path d="M11.5 17L13 25.5L20 20.5L25 26H28.5M11.5 18L6 25.5" />
-    <path className="is-thin" d="M3.5 7.5L5 8.5M9 2.5L9.5 4M16 3.5L15 5" />
-</>;
-
 /** Marks the slip of an avoid habit: somebody losing the ground, and sitting on it once it has happened. */
 export const SlipButton = ({ habit, isSlip, isBig, disabled, onTap }: { habit: Habit; isSlip: boolean; isBig?: boolean; disabled?: boolean; onTap: () => void }) => {
     const label = isSlip ? 'unmark slip' : 'mark slip';
     return <button type="button" className={`fd-slip ${isBig ? 'is-big' : ''}`} disabled={disabled} aria-pressed={isSlip} aria-label={`${label}: ${habit.title}`} title={label} onClick={onTap}>
         {/* A new element for each state, so the figure tumbles every time. */}
-        {isSlip ? <svg key="down" viewBox="0 0 32 32" aria-hidden="true">{FALLEN}</svg> : <svg key="up" viewBox="0 0 32 32" aria-hidden="true">
+        {isSlip ? <svg key="down" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="11" cy="10.5" r="3.8" />
+            <path d="M11.5 17L13 25.5L20 20.5L25 26H28.5M11.5 18L6 25.5" />
+            <path className="is-thin" d="M3.5 7.5L5 8.5M9 2.5L9.5 4M16 3.5L15 5" />
+        </svg> : <svg key="up" viewBox="0 0 32 32" aria-hidden="true">
             <circle cx="8.5" cy="7" r="3.8" />
             <path d="M11 12.5L15.5 19.5L21.5 17.5L27.5 11.5M15.5 19.5L21 23L27 22.5M11 12.5L17.5 11.5L20.5 6M11 12.5L6.5 16.5L3.5 21.5" />
             <path className="is-thin" d="M8 28.5H24" />
@@ -27,7 +24,11 @@ export const SlipButton = ({ habit, isSlip, isBig, disabled, onTap }: { habit: H
 };
 
 /** The round button of a habit: water rises in it until the day is done. */
-export function HabitDrop({ habit, date, size = '', onTap }: { habit: Habit; date: string; size?: '' | 'is-big' | 'is-mini'; onTap?: () => void }) {
+export function HabitDrop({ habit, date, size = '', challenge, onTap }: {
+    habit: Habit; date: string; size?: '' | 'is-big' | 'is-mini';
+    /** Shows the days of the challenge instead of the streak of an avoid habit. */
+    challenge?: { shown: number; total: number } | null; onTap?: () => void;
+}) {
     const day = habitDay(habit, date);
     const isAvoid = habit.type === 'avoid';
     // An avoid habit is a success from the start of the day until a slip.
@@ -44,7 +45,7 @@ export function HabitDrop({ habit, date, size = '', onTap }: { habit: Habit; dat
         onClick={event => { event.stopPropagation(); onTap?.(); }}>
         <span className="fd-liquid" style={{ top: `${104 - day.fraction * 96}%` }} />
         {!day.isScheduled ? <Moon size={icon - 6} aria-hidden="true" />
-            : isAvoid && !day.isGoal ? <span>{streak}{size !== 'is-mini' && <small>{daysWord(streak)}</small>}</span>
+            : isAvoid && !day.isGoal ? <span>{challenge ? challenge.shown : streak}{size !== 'is-mini' && <small>{challenge ? `of ${challenge.total} ${daysWord(challenge.total)}` : daysWord(streak)}</small>}</span>
                 : isFull ? <Check size={icon} strokeWidth={2.5} aria-hidden="true" />
                     : day.isCounted ? <span>{amount(day.value)}{size !== 'is-mini' && <small>of {amount(day.target)}{day.unit === 'min' ? ' min' : ''}</small>}</span>
                         : <Check size={icon} strokeWidth={2.5} aria-hidden="true" className="fd-open-mark" />}
@@ -74,7 +75,7 @@ export function HabitWeek({ habit, days, date, onDay }: { habit: Habit; days: st
                 <button type="button" className={classes} aria-label={dayLabel(habit, day, state)} aria-current={day === date ? 'date' : undefined}
                     disabled={!state.canEdit || !onDay} onClick={event => { event.stopPropagation(); onDay?.(day); }}>
                     <b aria-hidden="true">{!state.isDone && !state.isSlip && state.fraction > 0 && <i style={{ height: `${state.fraction * 100}%` }} />}</b>
-                    <span>{Number(day.slice(8))}</span>
+                    <span>{state.isSlip ? <X size={20} strokeWidth={3} aria-hidden="true" /> : Number(day.slice(8))}</span>
                 </button>
             </div>;
         })}
@@ -140,7 +141,7 @@ export function HabitMonth({ habit, month, onMonth }: { habit: Habit; month: str
                 const state = day.isDone ? 'done' : day.isSlip ? 'slip' : !day.isScheduled ? 'rest' : date > today ? 'ahead' : 'open';
                 return <span key={date} title={`${date}: ${state === 'open' ? habitNote(habit, date, today) : state}`}
                     className={`fd-shape ${day.isDone ? 'shape-cookie is-done' : day.isSlip ? 'shape-circle is-slip' : 'shape-circle'} ${date === today ? 'is-now' : ''} ${state === 'rest' || state === 'ahead' ? 'is-rest' : ''}`}
-                    style={i === 0 ? { gridColumnStart: daysSinceWeekStart(new Date(`${date}T12:00:00`)) + 1 } : undefined}>{i + 1}</span>;
+                    style={i === 0 ? { gridColumnStart: daysSinceWeekStart(new Date(`${date}T12:00:00`)) + 1 } : undefined}>{day.isSlip ? <X size={18} strokeWidth={3} role="img" aria-label={`${i + 1}, slip`} /> : i + 1}</span>;
             })}
         </div>
     </>;
@@ -174,8 +175,8 @@ export function ChallengePath({ completed, total, today }: { completed: number; 
         <path className="is-goal" d={GOAL} transform="translate(290 86)" />
         {place && <g className={`fd-path-today is-${today!.state}`} transform={`translate(${place.join(' ')})`}>
             {today!.state === 'slip' ? <>
-                <rect x="-14" y="-14" width="28" height="28" rx="9" />
-                <g className="is-fallen" transform="translate(-10.5 -10.5) scale(.65)">{FALLEN}</g>
+                <circle className="is-ring" r="12" />
+                <path d="M-4 -4L4 4M4 -4L-4 4" />
             </> : <>
                 <circle className="is-ring" r="11" />
                 <circle className="is-core" r="4.5" />
