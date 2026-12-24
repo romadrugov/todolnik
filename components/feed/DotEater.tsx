@@ -15,8 +15,8 @@ export const Ghost = () => <svg className="fd-ghost" viewBox="0 0 22 24" aria-hi
 const Cherry = () => <svg viewBox="0 0 20 20" aria-hidden="true">
     <path className="is-stem" d="M5.5 12C6 7 9.5 3.5 16 2C13.5 5 13 8 14 12.5" />
     <path className="is-leaf" d="M16 2C12.5 -.5 8.5 .5 7 3.5C10.5 5 14 4.5 16 2Z" />
-    <circle cx="5.5" cy="14.5" r="4.5" /><circle cx="14.5" cy="15.2" r="4.5" />
-    <path className="is-shine" d="M3.4 13.6A2.4 2.4 0 0 1 5 12.3M12.4 14.3A2.4 2.4 0 0 1 14 13" />
+    <circle cx="5" cy="14.5" r="4.3" /><circle cx="15" cy="15.2" r="4.3" />
+    <path className="is-shine" d="M3 13.6A2.4 2.4 0 0 1 4.6 12.3M13 14.3A2.4 2.4 0 0 1 14.6 13" />
 </svg>;
 /** The time the way to the last dot takes. */
 const LAST_BITE = 700;
