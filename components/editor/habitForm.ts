@@ -39,7 +39,7 @@ export const habitFormOf = (habit: Partial<Habit> | null | undefined): HabitForm
         metric: '', volumeMl: '250', repeat: dailyRepeat(), startDate: habit?.startDate || getToday(),
         challengeMode: false, challengeDays: 30, resetChallengeOnFailure: false, ...listColorOptions[0],
     };
-    if (!habit?.id) return form;
+    if (!habit) return form;
     const isGoal = habit.approach === 'goal';
     const isTime = isGoal && habit.goalType === 'time';
     const today = getToday();

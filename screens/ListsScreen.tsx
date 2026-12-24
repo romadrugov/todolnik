@@ -9,9 +9,12 @@ function isValidEmail(value: string): boolean {
     const t = value.trim();
     return t.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 }
-import { ArrowLeft, Pencil, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Pencil, Plus } from 'lucide-react';
 import { badgeShape, People } from '../components/feed/ui';
 import { isPlainDueSatisfiedByCompletions } from '../utils/dateUtils';
+import ListStarter from '../components/start/ListStarter';
+import { LIST_IDEAS, useCreateLists } from '../components/start/starters';
+import { logger } from '../utils/logger';
 import ListEditor from '../components/editor/ListEditor';
 import { feedTone } from '../utils/listColors';
 import { getScrollPosition } from '../utils/scrollPosition';
@@ -47,6 +50,19 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [isCollabDialogOpen, setIsCollabDialogOpen] = useState(false);
+
+    const { isCreating, create } = useCreateLists();
+    const [picked, setPicked] = useState<string[]>([]);
+    const [createError, setCreateError] = useState('');
+    const createPicked = async () => {
+        setCreateError('');
+        try {
+            await create(LIST_IDEAS.filter(idea => picked.includes(idea.name)));
+        } catch (reason) {
+            logger.error('Failed to create the first lists', reason, 'ListsScreen');
+            setCreateError('not all lists were created. try again.');
+        }
+    };
 
     const sortedLists = [...lists].sort((a, b) => a.position - b.position);
 
@@ -173,67 +189,11 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                 <div className="space-y-3 pb-24">
                     {sortedLists.length === 0 && initialDataStatus !== 'ready' ? (
                         <InitialDataState status={initialDataStatus} />
-                    ) : sortedLists.length === 0 ? (
-                        // Empty state: No lists at all
-                        <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                            <div className="relative mb-6">
-                                <div className="w-20 h-20 rounded-full bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                                    </svg>
-                                </div>
-                            </div>
-                            <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">
-                                Create your first list
-                            </h3>
-                            <p className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark mb-6 max-w-sm">
-                                Lists help you organize your tasks. Create different lists for work, personal, shopping, or any category you need.
-                            </p>
-                            <div className="space-y-3 w-full max-w-sm">
-                                <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-2xl p-4 text-left">
-                                    <div className="flex items-start space-x-3">
-                                        <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                            </svg>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-1">
-                                                Why use lists?
-                                            </p>
-                                            <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                Organize tasks by project, category, or priority. Each list can have its own color to make it easy to identify at a glance.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-2xl p-4 text-left">
-                                    <div className="flex items-start space-x-3">
-                                        <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                            </svg>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-1">
-                                                get started
-                                            </p>
-                                            <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                tap the &quot;create list&quot; button below to create your first list. you can rename it, change its color, and add tasks to it.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => setIsAddDialogOpen(true)}
-                                    className="w-full px-6 py-3 rounded-2xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20 flex items-center justify-center space-x-2"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
-                                    </svg>
-                                    <span>create list</span>
-                                </button>
-                            </div>
+                    ) : sortedLists.length === 0 || isCreating ? (
+                        <div className="st-empty-lists">
+                            <p>a list gathers tasks of one kind and gives them its color. pick a few to start with</p>
+                            <ListStarter isLarge picked={picked} isCreating={isCreating} error={createError} onOwn={() => setIsAddDialogOpen(true)} onCreate={createPicked}
+                                onToggle={name => setPicked(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name])} />
                         </div>
                     ) : (
                         <div className="fd-lists">
@@ -259,33 +219,10 @@ const ListsScreen: React.FC<ListsScreenProps> = ({ onSelectList, onBack, openEdi
                         </div>
                     )}
                     
-                    {/* Show hint to create first task if lists exist but no tasks */}
-                    {sortedLists.length > 0 && tasks.length === 0 && (
-                        <div className="mt-6 bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-2xl p-5 border-2 border-dashed border-primary-light/30 dark:border-primary-dark/30">
-                            <div className="flex items-start space-x-4">
-                                <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                                    </svg>
-                                </div>
-                                <div className="flex-1">
-                                    <h4 className="text-title-medium font-semibold text-on-surface-light dark:text-on-surface-dark mb-1">
-                                        Great! Now create your first task
-                                    </h4>
-                                    <p className="text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark mb-4">
-                                        You've created your first list! Go to {unified ? 'today' : 'the tasks tab'} to add tasks and start organizing your day.
-                                    </p>
-                                    <button
-                                        onClick={onBack}
-                                        className="w-full px-4 py-3 rounded-xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-md shadow-primary-light/20 dark:shadow-primary-dark/20 flex items-center justify-center space-x-2"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                                        </svg>
-                                        <span>{unified ? 'go to today' : 'go to tasks'}</span>
-                                    </button>
-                                </div>
-                            </div>
+                    {sortedLists.length > 0 && !isCreating && tasks.length === 0 && (
+                        <div className="fd-tone tone-primary st-next">
+                            <p>now the first task</p>
+                            <button type="button" className="fd-pill is-on" onClick={onBack}>{unified ? 'go to today' : 'go to tasks'}<ArrowRight size={20} aria-hidden="true" /></button>
                         </div>
                     )}
                 </div>
