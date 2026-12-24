@@ -32,6 +32,12 @@ describe('daily habit completion',()=>{
         expect(getHabitDailyFraction({...limit,currentProgress:{[today]:3}},today,today)).toBe(1);
         expect(getHabitDailyFraction({...limit,currentProgress:{[today]:4}},today,today)).toBe(0);
     });
+    it('leaves avoid habits out of the day, with or without a slip',()=>{
+        const done = {...habit,completedOn:[today]}, avoid = {...habit,id:'a',type:'avoid' as const};
+        const limit = {...avoid,id:'l',approach:'goal' as const,goalTarget:3,currentProgress:{[today]:4}};
+        expect(getDailyHabitProgress([done,avoid,{...avoid,id:'s',completedOn:[today]},limit],today,today)).toEqual({completed:1,total:1,progress:1});
+        expect(getDailyHabitProgress([avoid],today,today)).toEqual({completed:0,total:0,progress:0});
+    });
     it('excludes not-started habits and does not complete future days',()=>{
         expect(isHabitCompletedForDate({...habit,startDate:tomorrow,completedOn:[today]},today,today)).toBe(false);
         expect(isHabitCompletedForDate({...habit,completedOn:[tomorrow]},tomorrow,today)).toBe(false);
