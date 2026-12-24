@@ -265,4 +265,6 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - The bars showed the window background of the device theme (`Theme.AppCompat.DayNight`): since targetSdk 35 they are transparent, and the archived app colored them with `@capacitor/status-bar`, which was not carried over.
 - `native/android/system-bars` paints the window behind the bars with the colors that `utils/barColor.ts` sends, and picks dark or light icons for them. `scripts/patch-android-system-bars.mjs` registers it in the generated project.
 - 324 tests and the Vite build passed locally; the Kotlin file compiles against the Android 16 classes with stubs of Capacitor and AndroidX. versionName 0.16.1, versionCode 6015.
-- Not verified: the Gradle build and anything on a physical device.
+- Not verified: anything on a physical device, including the bars themselves.
+
+- Signed production 0.16.1 build 51.1: [CI #51599393281](https://github.com/romadrugov/todolnik/actions/runs/51599393281) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6015). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.16.1-build.51.1). Physical-device check by the owner remains pending.
