@@ -293,7 +293,8 @@ html[data-look="calm"]:not(.dark) .fd-switch > button:not([aria-pressed="true"])
 .fd-scrim { position: fixed; inset: 0; z-index: 9000; background: rgb(0 0 0 / .36); animation: animate-scrim .2s; }
 @keyframes animate-scrim { from { opacity: 0; } }
 .fd-scrim.is-leaving { opacity: 0; transition: opacity .18s; }
-.fd-sheet { position: fixed; z-index: 9001; left: 0; right: 0; bottom: 0; max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 32px 32px 0 0; background: var(--fd-sheet); color: var(--color-on-surface); outline: none; animation: fd-up .34s cubic-bezier(.2, 0, 0, 1); --fd-hole: var(--fd-sheet); }
+/* Stands on the keyboard of a phone: --fd-keyboard is its height, see Sheet.tsx. */
+.fd-sheet { --ed-control: var(--fd-raised); position: fixed; z-index: 9001; left: 0; right: 0; bottom: var(--fd-keyboard, 0px); max-height: calc(88vh - var(--fd-keyboard, 0px)); max-height: calc(88dvh - var(--fd-keyboard, 0px)); display: flex; flex-direction: column; overflow: hidden; border-radius: 32px 32px 0 0; background: var(--fd-sheet); color: var(--color-on-surface); outline: none; animation: fd-up .34s cubic-bezier(.2, 0, 0, 1); --fd-hole: var(--fd-sheet); }
 .fd-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; padding: 4px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
 .fd-sheet-body::-webkit-scrollbar { display: none; }
 .fd-sheet-body > * { flex: none; }
@@ -331,6 +332,38 @@ html[data-look="calm"]:not(.dark) .fd-switch > button:not([aria-pressed="true"])
 .fd-round { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 30px; background: var(--fd-raised); transition: border-radius var(--spring-fast-time) var(--spring-fast); }
 .fd-round:active { border-radius: 18px; }
 .fd-round:disabled { opacity: .4; }
+.fd-round:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.fd-main { width: 100%; min-height: 56px; padding: 0 24px; border-radius: 28px; background: var(--tone-accent); color: var(--tone-on-accent); font-size: 1.0625rem; font-weight: 600; transition: border-radius var(--spring-fast-time) var(--spring-fast), background-color .2s; }
+.fd-main:active { border-radius: 16px; }
+.fd-main:disabled { background: var(--fd-raised); color: var(--color-on-surface-variant); }
+.fd-views small { font-size: .8125rem; font-weight: 400; opacity: .8; }
+.fd-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fd-number { display: flex; align-items: center; gap: 10px; }
+.fd-number > .fd-round { flex: none; }
+.fd-number > input { flex: 1; min-width: 0; height: 60px; border-radius: 20px; background: var(--fd-raised); outline: none; text-align: center; font-size: 2rem; }
+.fd-number > input:focus { box-shadow: inset 0 0 0 2px var(--tone-accent); }
+.fd-days { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 0 14px; font-size: 2.5rem; line-height: 3rem; }
+.fd-days > span { opacity: .55; }
+.fd-days > b { color: var(--tone-accent); }
+.fd-days > small { align-self: flex-end; font: 500 1rem/2.25rem Roboto, sans-serif; letter-spacing: 0; color: var(--color-on-surface-variant); }
+.fd-timer { position: relative; width: min(232px, 64vw); aspect-ratio: 1; margin: 0 auto; display: grid; place-items: center; }
+.fd-timer > div { display: grid; justify-items: center; }
+.fd-timer b { font-size: 3.25rem; line-height: 3.5rem; }
+.fd-timer > .fd-shape { width: 60%; height: 60%; background: var(--tone-accent); color: var(--tone-on-accent); animation: fd-pop var(--spring-slow-time) var(--spring-slow); }
+.fd-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fd-ring :is(path, circle) { fill: none; stroke-linejoin: round; }
+.fd-ring mask circle { transition: stroke-dasharray .3s linear; }
+.fd-ring > .is-track { stroke: var(--tone-track); stroke-width: 6; }
+.fd-ring .is-under { stroke: var(--fd-sheet); stroke-width: 12; }
+.fd-ring > .is-end { fill: var(--tone-accent); }
+.fd-ring path { stroke: var(--tone-accent); stroke-width: 7; animation: fd-ring 1.6s linear infinite paused; }
+.fd-ring.is-running path { animation-play-state: running; }
+@keyframes fd-ring { to { transform: rotate(15deg); } }
+.fd-timer-actions { display: flex; align-items: center; gap: 10px; }
+.fd-play { flex: 1; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 30px; background: var(--tone-card); color: var(--tone-on); font-size: 1.125rem; font-weight: 600; transition: border-radius var(--spring-fast-time) var(--spring-fast), background-color .2s; }
+.fd-play.is-on { border-radius: 18px; background: var(--tone-track); }
+.fd-play:active { border-radius: 14px; }
+.fd-play:disabled { opacity: .4; }
 .fd-block { padding: 8px 12px 12px; border-radius: 24px; background: var(--fd-raised); }
 
 .fd-snack { position: fixed; z-index: 9500; left: 16px; right: 16px; bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 68px); min-height: 52px; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 20px; border-radius: 26px; background: var(--color-inverse-surface, #313033); color: var(--color-inverse-on-surface, #F4EFF4); font-size: .9375rem; line-height: 1.25rem; animation: fd-snack var(--spring-default-time) var(--spring-default); }

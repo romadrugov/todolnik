@@ -17,6 +17,7 @@ export default function Sheet({ label, className = '', onClose, children, footer
     const body = useRef<HTMLDivElement>(null);
     const grab = useRef<HTMLDivElement>(null);
     const scrim = useRef<HTMLDivElement>(null);
+    const root = useRef<HTMLDivElement>(null);
     const done = useRef(false);
     const latestClose = useRef(onClose);
     latestClose.current = onClose;
@@ -44,6 +45,26 @@ export default function Sheet({ label, className = '', onClose, children, footer
             if (isFree && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
         };
     }, [close]);
+
+    // A phone draws its keyboard over the page, so the sheet has to step up.
+    useEffect(() => {
+        const view = window.visualViewport;
+        if (!view) return;
+        const place = () => {
+            const covered = view.scale > 1.01 ? 0 : Math.round(window.innerHeight - view.height - view.offsetTop);
+            // Less than that is a toolbar of the browser.
+            const keyboard = `${covered > 100 ? covered : 0}px`;
+            if (keyboard === root.current?.style.getPropertyValue('--fd-keyboard')) return;
+            root.current?.style.setProperty('--fd-keyboard', keyboard);
+            // The sheet is lower now, so the field may have gone out of its sight.
+            const field = document.activeElement;
+            if (covered > 100 && field instanceof HTMLInputElement && body.current?.contains(field)) field.scrollIntoView?.({ block: 'center' });
+        };
+        place();
+        view.addEventListener('resize', place);
+        view.addEventListener('scroll', place);
+        return () => { view.removeEventListener('resize', place); view.removeEventListener('scroll', place); };
+    }, []);
 
     // Pulling the sheet down. Native listeners: React's touchmove is passive, so it cannot stop
     // the browser from taking the gesture over for scrolling or for a page reload.
@@ -112,7 +133,7 @@ export default function Sheet({ label, className = '', onClose, children, footer
     }, [close]);
 
     // React events pass through a portal to the card that opened the sheet, hence the stops.
-    return createPortal(<div className="font-sans" onClick={stop} onMouseDown={stop} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop} onDragStart={stop} onKeyDown={stop}>
+    return createPortal(<div ref={root} className="font-sans" onClick={stop} onMouseDown={stop} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop} onDragStart={stop} onKeyDown={stop}>
         <div ref={scrim} className={`fd-scrim ${leaving ? 'is-leaving' : ''}`} onClick={() => close()} />
         <div ref={panel} className={`fd-sheet ${leaving ? 'is-leaving' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
             <div ref={grab} className="fd-grab" aria-hidden="true" />

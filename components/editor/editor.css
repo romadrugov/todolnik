@@ -113,7 +113,10 @@ html[data-look="calm"] .ed.ed { --ed-control: var(--color-surface-container-high
 .ed-days.is-month > button { height: 42px; }
 .ed-days > button[aria-pressed="true"] { border-radius: 23px; background: var(--tone-accent); color: var(--tone-on-accent); font-weight: 700; }
 .ed-month { display: flex; align-items: center; }
-.ed-month > b { flex: 1; text-align: center; font-weight: 600; }
+.ed-month-name { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 22px; font-weight: 600; }
+.ed-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px 0; }
+.ed-months > button { min-height: 52px; border-radius: 14px; background: var(--ed-control); font-size: .9375rem; font-weight: 500; transition: border-radius var(--spring-fast-time) var(--spring-fast), background-color .15s; }
+.ed-months > button[aria-pressed="true"] { border-radius: 26px; background: var(--tone-accent); color: var(--tone-on-accent); font-weight: 700; }
 .ed-calendar { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 2px; font-size: .875rem; }
 .ed-calendar > span { height: 24px; font-size: .75rem; color: var(--color-on-surface-variant); }
 .ed-calendar > button { width: 42px; height: 42px; font-weight: 500; font-variant-numeric: tabular-nums; }

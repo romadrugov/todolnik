@@ -132,8 +132,6 @@ html[data-still] :not(.animate-spin), html[data-still] ::before, html[data-still
   .desktop-day-navigation > .fd-icon:hover { background: var(--color-surface-container-highest); }
   .desktop-dashboard .dashboard-date-filters { flex-direction: column; align-items: stretch; gap: 12px; }
   .desktop-dashboard .dashboard-date-options { position: relative; min-width: 0; }
-  /* The popover must cover all subsequent actions, including create's z-30. */
-  .desktop-dashboard .dashboard-calendar-popover { z-index: 40; }
   .desktop-dashboard .mobile-lists-button { display: none; }
   .desktop-dashboard .desktop-lists-button {
     display: grid; grid-template-columns: 24px minmax(0,1fr) 24px;

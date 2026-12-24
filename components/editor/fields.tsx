@@ -118,19 +118,28 @@ export const ColorField = ({ value, isDisabled, onChange }: { value: string; isD
         })}
     </div>;
 
-/** One month. The week starts on the day chosen in settings. */
-const MonthGrid: React.FC<{ value: string; onChange: (date: string) => void }> = ({ value, onChange }) => {
+/** One month. The week starts on the day chosen in settings. The caption opens the months of the year. */
+export const MonthGrid: React.FC<{ value: string; onChange: (date: string) => void }> = ({ value, onChange }) => {
     const [month, setMonth] = useState(() => { const date = localDate(value); return new Date(date.getFullYear(), date.getMonth(), 1); });
-    const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
+    const [isYear, setIsYear] = useState(false);
+    const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by * (isYear ? 12 : 1), 1));
+    const unit = isYear ? 'year' : 'month';
     const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     const today = getToday();
     return <div>
         <div className="ed-month">
-            <button type="button" className="fd-icon" aria-label="previous month" onClick={() => move(-1)}><ChevronLeft size={22} aria-hidden="true" /></button>
-            <b>{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toLowerCase()}</b>
-            <button type="button" className="fd-icon" aria-label="next month" onClick={() => move(1)}><ChevronRight size={22} aria-hidden="true" /></button>
+            <button type="button" className="fd-icon" aria-label={`previous ${unit}`} onClick={() => move(-1)}><ChevronLeft size={22} aria-hidden="true" /></button>
+            <button type="button" className="ed-month-name" aria-expanded={isYear} onClick={() => setIsYear(!isYear)}>
+                {isYear ? month.getFullYear() : month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toLowerCase()}<Chevron open={isYear} size={18} />
+            </button>
+            <button type="button" className="fd-icon" aria-label={`next ${unit}`} onClick={() => move(1)}><ChevronRight size={22} aria-hidden="true" /></button>
         </div>
-        <div className="ed-calendar">
+        {isYear ? <div className="ed-months">
+            {Array.from({ length: 12 }, (_, i) => <button key={i} type="button" aria-pressed={i === month.getMonth()}
+                onClick={() => { setMonth(new Date(month.getFullYear(), i, 1)); setIsYear(false); }}>
+                {new Date(2026, i, 1).toLocaleDateString('en-US', { month: 'short' }).toLowerCase()}
+            </button>)}
+        </div> : <div className="ed-calendar">
             {orderWeekdays(DAY_NAMES).map(name => <span key={name}>{name}</span>)}
             {Array.from({ length: count }, (_, i) => {
                 const date = toLocalISOString(new Date(month.getFullYear(), month.getMonth(), i + 1));
@@ -139,7 +148,7 @@ const MonthGrid: React.FC<{ value: string; onChange: (date: string) => void }> =
                     className={`fd-shape ${isOn ? 'shape-cookie' : 'shape-circle'}`} style={i ? undefined : { gridColumnStart: daysSinceWeekStart(month) + 1 }}
                     onClick={() => onChange(date)}>{i + 1}</button>;
             })}
-        </div>
+        </div>}
     </div>;
 };
 
