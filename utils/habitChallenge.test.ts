@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DayOfWeek, type Habit } from '../types';
-import { getChallenge } from './habitChallenge';
+import { getBestStreak, getChallenge } from './habitChallenge';
 
 const today = '2026-12-24', yesterday = '2026-12-23', tomorrow = '2026-12-25';
 const avoid: Habit = { id: 'h', title: 'avoid', type: 'avoid', startDate: '2026-12-20', completedOn: [], color: '', textColor: '', position: 0,
@@ -14,8 +14,14 @@ describe('today in a challenge', () => {
         expect(getChallenge(slipped, tomorrow)).toMatchObject({ completed: 1, today: { number: 1, state: 'counted' }, restartsTomorrow: false });
     });
     it('marks a slip on the first and on the last day', () => {
-        expect(getChallenge({ ...avoid, completedOn: [yesterday, today] }, today)).toMatchObject({ completed: 0, today: { number: 1, state: 'slip' } });
+        expect(getChallenge({ ...avoid, completedOn: [yesterday, today] }, today)).toMatchObject({ completed: 0, shown: 1, today: { number: 1, state: 'slip' } });
         expect(getChallenge({ ...avoid, challengeDays: 5, completedOn: [today] }, today)).toMatchObject({ completed: 4, isCompleted: false, today: { number: 5, state: 'slip' } });
+    });
+    it('shows the day of the slip and never a longer run than the best one', () => {
+        const slipped = { ...avoid, completedOn: [today] };
+        expect(getChallenge(slipped, today)).toMatchObject({ completed: 4, shown: 5 });
+        expect(getChallenge(slipped, tomorrow)).toMatchObject({ shown: 1 });
+        expect([avoid, slipped, { ...avoid, completedOn: ['2026-12-21'] }].map(habit => getBestStreak(habit, today))).toEqual([5, 5, 3]);
     });
     it('goes on after a slip when the challenge does not start over', () => {
         const slipped = { ...avoid, resetChallengeOnFailure: false, completedOn: [today] };
