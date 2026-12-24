@@ -5,12 +5,17 @@ import type { HabitIdea } from '../components/start/starters';
 import InitialDataState from '../components/InitialDataState';
 import { useStore } from '../context/AppContext';
 import type { HabitCompletionAction } from '../utils/habitProgress';
+import { Plus } from 'lucide-react';
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import type { View, Habit, HabitView } from '../types';
 import HabitCard from '../components/feed/HabitCard';
 import { useLingering } from '../components/feed/motion';
+import { Fold } from '../components/feed/ui';
 import { DEFAULT_HABIT_DISPLAY, readHabitDisplays, saveHabitDisplays, type HabitDisplay, type HomeItem } from '../utils/unifiedHome';
 import { getMultipleWeeks, getToday } from '../utils/dateUtils';
+
+/** The same names as in the sheet of a habit. */
+const VIEWS: { view: HabitView; name: string }[] = [{ view: 'Today', name: 'today' }, { view: 'Weekly', name: 'week' }, { view: 'Overall', name: 'month' }];
 
 interface HabitsScreenProps {
     embedded?: boolean;
@@ -66,10 +71,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
         const parsed = parseInt(saved || '1');
         return [1, 2, 3, 4].includes(parsed) ? (parsed as 1 | 2 | 3 | 4) : 1;
     });
-    
-    // Weeks dropdown state
-    const [isWeeksDropdownOpen, setIsWeeksDropdownOpen] = useState(false);
-    const weeksDropdownRef = useRef<HTMLDivElement>(null);
     
     // Use prop if provided, otherwise use local state
     const [localCurrentDate, setLocalCurrentDate] = useState(() => {
@@ -289,20 +290,6 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     useEffect(() => {
         if (!embedded) localStorage.setItem('habitsView', habitView);
     }, [embedded, habitView]);
-
-    // Close weeks dropdown when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (weeksDropdownRef.current && !weeksDropdownRef.current.contains(event.target as Node)) {
-                setIsWeeksDropdownOpen(false);
-            }
-        };
-        
-        if (isWeeksDropdownOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-            return () => document.removeEventListener('mousedown', handleClickOutside);
-        }
-    }, [isWeeksDropdownOpen]);
 
     const handleViewClick = (view: HabitView) => {
         setHabitView(view);
@@ -794,80 +781,20 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
             {/* View tabs */}
             {!embedded && habits.length > 0 && (
                 <div className="px-4 pt-0.5 pb-2">
-                    <div className="relative flex justify-between items-center">
-                        <div className="flex gap-2 items-center">
-                            {(['Today', 'Weekly', 'Overall'] as const).map(view => (
-                                <button
-                                    key={view}
-                                    type="button"
-                                    aria-pressed={habitView === view}
-                                    onClick={() => handleViewClick(view)}
-                                    className={`px-4 py-2 rounded-full font-semibold text-sm focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark ${habitView === view
-                                        ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
-                                        : 'bg-surface-variant-light/40 dark:bg-surface-variant-dark/40 text-on-surface-variant-light dark:text-on-surface-variant-dark'}`}
-                                >
-                                    {view.toLowerCase()}
-                                </button>
-                            ))}
-                        </div>
-                        
-                        {/* Weeks dropdown for Weekly view */}
-                        {habitView === 'Weekly' && (
-                            <div ref={weeksDropdownRef} className="relative">
-                                <button
-                                    onClick={() => setIsWeeksDropdownOpen(!isWeeksDropdownOpen)}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-light dark:bg-surface-container-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark transition-colors"
-                                >
-                                    <span className="text-xs font-semibold text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                        {weeklyWeeksCount}W
-                                    </span>
-                                    <svg 
-                                        xmlns="http://www.w3.org/2000/svg" 
-                                        className={`h-3.5 w-3.5 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-transform ${isWeeksDropdownOpen ? 'rotate-180' : ''}`}
-                                        fill="none" 
-                                        viewBox="0 0 24 24" 
-                                        stroke="currentColor" 
-                                        strokeWidth={2.5}
-                                    >
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                </button>
-                                
-                                {/* Dropdown menu */}
-                                {isWeeksDropdownOpen && (
-                                    <div className="absolute top-full right-0 mt-2 bg-surface-light dark:bg-surface-dark rounded-2xl shadow-lg ring-1 ring-black/5 dark:ring-white/5 z-50 overflow-hidden min-w-[130px]">
-                                        {([1, 2, 3, 4] as const).map((weeks, index) => (
-                                            <button
-                                                key={weeks}
-                                                onClick={() => {
-                                                    setWeeklyWeeksCount(weeks);
-                                                    localStorage.setItem('weeklyWeeksCount', String(weeks));
-                                                    setIsWeeksDropdownOpen(false);
-                                                }}
-                                                className={`w-full text-left px-4 py-2.5 text-body-medium font-medium transition-colors flex items-center justify-between ${
-                                                    weeklyWeeksCount === weeks
-                                                        ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
-                                                        : 'text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark'
-                                                }`}
-                                            >
-                                                <span>{weeks} week{weeks > 1 ? 's' : ''}</span>
-                                                {weeklyWeeksCount === weeks && (
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                    </svg>
-                                                )}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                    <div className="fd-switch" role="group" aria-label="view">
+                        {VIEWS.map(({ view, name }) => <button key={view} type="button" aria-pressed={habitView === view} onClick={() => handleViewClick(view)}>{name}</button>)}
                     </div>
+                    <Fold open={habitView === 'Weekly'}><div className="fd-group fd-weeks-choice" role="group" aria-label="weeks">
+                        {([1, 2, 3, 4] as const).map(weeks => <button key={weeks} type="button" aria-pressed={weeklyWeeksCount === weeks} onClick={() => {
+                            setWeeklyWeeksCount(weeks);
+                            localStorage.setItem('weeklyWeeksCount', String(weeks));
+                        }}>{weeks} {weeks === 1 ? 'week' : 'weeks'}</button>)}
+                    </div></Fold>
                 </div>
             )}
             <div 
                 ref={habitsContainerRef}
-                className={embedded ? "min-w-0" : "flex-1 overflow-y-auto scrollbar-hide px-4 py-6"}
+                className={embedded ? "min-w-0" : "flex-1 overflow-y-auto scrollbar-hide px-4 pt-2 pb-6"}
                 style={{
                     transform: embedded ? undefined : `translateX(${swipeOffset}px)`,
                     transition: isAnimating ? 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
@@ -895,28 +822,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                 )}
             </div>
 
-            {/* Floating Add Habit Button */}
-            {!embedded && <button
-                onClick={handleAddHabit}
-                className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"
-                aria-label="Create new habit"
-            >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-6 w-6"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                >
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M12 6v12m6-6H6"
-                    />
-                </svg>
-                <span>add habit</span>
-            </button>}
+            {!embedded && <button type="button" className="fd-fab" aria-label="Create new habit" onClick={handleAddHabit}><Plus size={24} aria-hidden="true" />habit</button>}
         </div>
     );
 };

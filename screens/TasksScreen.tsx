@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, List as ListIcon } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, List as ListIcon, Plus } from 'lucide-react';
 import { getDailyHabitProgress } from '../utils/dailyHabitProgress';
 import { getTasksForDate } from '../utils/dayProgress';
 import MixedHomeList from '../components/MixedHomeList';
@@ -1010,18 +1010,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                 </div>
                 {unified && <div className="dashboard-bottom-space h-24" aria-hidden="true" />}
             </div>
-            {!unified && lists.length > 0 && !isFirstRun && (
-            <button
-                onClick={onAddTask}
-                className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"
-                aria-label="create new task"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
-                </svg>
-                <span>create task</span>
-            </button>
-            )}
+            {!unified && lists.length > 0 && !isFirstRun && <button type="button" className="fd-fab" aria-label="create new task" onClick={onAddTask}><Plus size={24} aria-hidden="true" />task</button>}
         </div>
     );
 };

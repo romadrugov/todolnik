@@ -7,7 +7,7 @@ export const Eater = () => <svg className="fd-eater" viewBox="0 0 24 24" aria-hi
         <circle cx="13" cy="5.5" r="1.8" />
     </g>
 </svg>;
-const Ghost = () => <svg className="fd-ghost" viewBox="0 0 22 24" aria-hidden="true">
+export const Ghost = () => <svg className="fd-ghost" viewBox="0 0 22 24" aria-hidden="true">
     <path d="M1 23V11A10 10 0 0 1 21 11V23L17.7 20L14.3 23L11 20L7.7 23L4.3 20Z" />
     <circle cx="7.5" cy="10" r="2" /><circle cx="14.5" cy="10" r="2" />
     <path className="is-mouth" d="M5.5 16L7.7 14.5L9.9 16L12.1 14.5L14.3 16L16.5 14.5" />
