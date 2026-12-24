@@ -1290,7 +1290,7 @@ function App() {
                     {!unified && screen === 'habits' && renderHabitSection()}
 
                 </main>
-                {!unified && screen !== 'login' && <BottomNav activeView={screen} navigateTo={navigateTo} unified={unified} />}
+                {!unified && screen !== 'login' && <BottomNav activeView={screen} navigateTo={navigateTo} />}
             </div>
         );
     };

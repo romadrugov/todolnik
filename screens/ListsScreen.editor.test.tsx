@@ -74,14 +74,14 @@ it('lets an admin change a list of another person but not delete it, and shows t
     await click('leave');
     await click('Edit family');
     expect(editor()).toBeNull();
-    expect(document.body.textContent).toContain('People & access');
+    expect(document.body.textContent).toContain('people & access');
 });
 it('closes one layer at a time on "back" and never leaves the screen', async () => {
     await click('Edit home');
     await click('share this listonly you');
-    expect(document.body.textContent).toContain('People & access');
+    expect(document.body.textContent).toContain('people & access');
     await act(async () => { expect(holdsBack()).toBe(true); });
-    expect(document.body.textContent).not.toContain('People & access');
+    expect(document.body.textContent).not.toContain('people & access');
     expect(editor()).not.toBeNull();
     await type('house');
     await act(async () => { expect(holdsBack()).toBe(true); });

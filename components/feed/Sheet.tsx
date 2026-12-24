@@ -4,7 +4,10 @@ import { motionAllowed } from './motion';
 
 /** Runs the action after the sheet has gone, so a card that disappears does not cut the animation. */
 export type CloseSheet = (then?: () => void) => void;
+/** Content that moves under the finger itself, such as a photo being cropped. It listens to touches on the document. */
+const keepsTouch = (target: EventTarget) => !!(target as Element).closest?.('[data-keeps-touch]');
 const stop = (event: React.SyntheticEvent) => event.stopPropagation();
+const stopTouch = (event: React.TouchEvent) => { if (!keepsTouch(event.target)) event.stopPropagation(); };
 
 /** Bottom sheet on a phone, dialog on a desktop. */
 export default function Sheet({ label, className = '', onClose, children, footer }: {
@@ -82,7 +85,7 @@ export default function Sheet({ label, className = '', onClose, children, footer
         const onStart = (event: TouchEvent) => {
             const { clientX: x, clientY: y } = event.touches[0];
             const isDialog = !grab.current?.offsetHeight;
-            from = event.touches.length === 1 && !isDialog ? { x, y, onGrab: grab.current!.contains(event.target as Node) } : null;
+            from = event.touches.length === 1 && !isDialog && !keepsTouch(event.target!) ? { x, y, onGrab: grab.current!.contains(event.target as Node) } : null;
             trail = [{ y, at: event.timeStamp }];
             if (isPulling) { isPulling = false; settle(); }
         };
@@ -133,7 +136,7 @@ export default function Sheet({ label, className = '', onClose, children, footer
     }, [close]);
 
     // React events pass through a portal to the card that opened the sheet, hence the stops.
-    return createPortal(<div ref={root} className="font-sans" onClick={stop} onMouseDown={stop} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop} onDragStart={stop} onKeyDown={stop}>
+    return createPortal(<div ref={root} className="font-sans" onClick={stop} onMouseDown={stop} onTouchStart={stopTouch} onTouchMove={stopTouch} onTouchEnd={stopTouch} onDragStart={stop} onKeyDown={stop}>
         <div ref={scrim} className={`fd-scrim ${leaving ? 'is-leaving' : ''}`} onClick={() => close()} />
         <div ref={panel} className={`fd-sheet ${leaving ? 'is-leaving' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
             <div ref={grab} className="fd-grab" aria-hidden="true" />
