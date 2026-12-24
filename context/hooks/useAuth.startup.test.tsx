@@ -11,10 +11,12 @@ const mocks = vi.hoisted(() => ({
   session: { user: { id: 'user', email: 'person@example.invalid', user_metadata: {} } },
   initialEvent: Promise.resolve() as Promise<unknown>,
   load: vi.fn(),
+  signOut: vi.fn().mockResolvedValue({ error: null }),
 }));
 vi.mock('../../supabaseClient', () => ({
   supabase: {
     auth: {
+      signOut: mocks.signOut,
       onAuthStateChange: (callback: (event: string, session: unknown) => Promise<void>) => {
         mocks.initialEvent = Promise.resolve().then(() => callback('INITIAL_SESSION', mocks.session));
         return { data: { subscription: { unsubscribe: vi.fn() } } };
@@ -41,6 +43,7 @@ describe('authenticated cold startup', () => {
   let host: HTMLDivElement;
   let root: ReturnType<typeof createRoot>;
   let state: { status: string; habits: Habit[]; tasks: Task[]; snapshot: boolean };
+  let logout: () => Promise<void>;
   beforeEach(() => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     localStorage.clear();
@@ -66,6 +69,7 @@ describe('authenticated cold startup', () => {
       const [habits, setHabits] = useState<Habit[]>([]);
       const auth = useAuth({ ...stable, setTasks, setLists, setHabits });
       state = { status: auth.initialDataStatus, habits, tasks, snapshot: auth.hasDataSnapshot };
+      logout = auth.logout;
       return null;
     }
     await act(async () => { root.render(<Harness/>); });
@@ -98,5 +102,13 @@ describe('authenticated cold startup', () => {
     await act(async () => rejectLoad(new Error('offline')));
     expect(state).toMatchObject({ status: 'error', snapshot: false });
     expect(loadFromCache('user')).toBeNull();
+  });
+  it('signs out on this device only and leaves other sessions alone', async () => {
+    await start();
+    await act(async () => resolveLoad(saved));
+    await act(async () => logout());
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(state).toMatchObject({ tasks: [], habits: [] });
   });
 });
