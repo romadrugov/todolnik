@@ -273,3 +273,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Merged `main` (`eadfdb0`): editors in the accent color, slip icon button, cherry at the end of the day progress, the walker faces the viewer and waves the flag.
 - 325 tests and the Vite build passed locally. versionName 0.17.0, versionCode 6016. Signed build requested by the owner.
 - Not verified: anything on a physical device.
+
+- Signed production 0.17.0 build 53.1: [CI #51614774008](https://github.com/romadrugov/todolnik/actions/runs/51614774008) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6016). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.17.0-build.53.1). Physical-device check by the owner remains pending.
