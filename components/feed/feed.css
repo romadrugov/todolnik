@@ -257,7 +257,8 @@ html[data-look="calm"] .fd-habit .fd-pill:not(.is-on, .is-slip), html[data-look=
 .fd-path .is-days { stroke: var(--tone-on); stroke-width: 3.5; opacity: .35; }
 .fd-path .is-goal path { fill: var(--tone-on); stroke: none; }
 .fd-path .is-goal .is-gap { fill: var(--tone-card); stroke: var(--tone-card); stroke-width: 7; }
-.fd-path .is-goal .is-stem { fill: none; stroke: var(--tone-on); stroke-width: 2.6; }
+.fd-path .is-goal text { fill: var(--tone-card); font-size: 15px; font-weight: 700; }
+.fd-path .is-goal.is-long text { font-size: 12.5px; }
 .fd-way { position: relative; }
 /* Today on the way: a ring in the colour of the card cuts it out of the line. A slip is a cross, here and in the calendars. */
 .fd-way-day { position: absolute; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; }

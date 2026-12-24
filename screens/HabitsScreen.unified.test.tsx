@@ -172,6 +172,7 @@ describe('unified home', () => {
     expect(card('daily').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 2 days, today still open');
     expect(card('daily').querySelector('.fd-way-day.is-open button')?.getAttribute('aria-label')).toContain('mark as completed');
     expect(card('daily').querySelector('[aria-expanded]')).toBeNull();
+    expect(card('daily').querySelector('.fd-path .is-goal')?.textContent).toBe('2');
     await act(async () => root.render(screen({...run, completedOn:[getYesterday(),day]})));
     expect(card('daily').textContent).toContain('2-day challenge completed!');
     expect(button('extend', card('daily'))).toBeDefined();
