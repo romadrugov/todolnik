@@ -1340,7 +1340,8 @@ export const useAuth = ({
     const userId = userRef.current?.id;
 
     try {
-      await supabase.auth.signOut();
+      // supabase-js defaults to 'global', which ends the user's sessions on every device.
+      await supabase.auth.signOut({ scope: 'local' });
     } catch (err) {
       logger.error('logout failed', err, 'useAuth');
     } finally {
