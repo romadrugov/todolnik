@@ -59,7 +59,7 @@ export function habitNote(habit: Habit, date: string, today = getToday()): strin
     const day = habitDay(habit, date, today);
     if (!day.isScheduled) return 'rest day';
     if (date > today) return '';
-    if (date === today && getChallenge(habit, today)?.justReset) return 'no worries! try again tomorrow 🤘';
+    if (date === today && getChallenge(habit, today)?.restartsTomorrow) return 'no worries! try again tomorrow 🤘';
     if (day.isAutomatic && habit.currentProgress?.[date] == null) return 'waiting for data';
     const left = `${formatAmount(Math.max(0, day.target - day.value))} ${day.unit}`.trim();
     if (habit.type === 'avoid') {

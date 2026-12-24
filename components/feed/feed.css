@@ -120,6 +120,8 @@ html[data-look="calm"]:not(.dark) .desktop-shell > header, html[data-look="calm"
 html[data-look="calm"] .fd-flame { background: color-mix(in srgb, var(--tone-accent) 14%, var(--fd-calm-card)); }
 .fd-note { font-size: .875rem; line-height: 1.25rem; color: var(--tone-muted); }
 .fd-body { padding-top: 12px; }
+/* Room at the sides for the mark of today, which is wider than the way under it. */
+.fd-habit > .fd-fold > div { margin-inline: -12px; padding-inline: 12px; }
 .fd-drop { position: relative; z-index: 1; isolation: isolate; flex: none; width: 72px; height: 72px; display: grid; place-items: center; overflow: hidden; text-align: center; background: var(--tone-track); color: var(--tone-on); font-size: 1.25rem; line-height: 1.5rem; transition: clip-path var(--spring-default-time) var(--spring-default), background-color .3s, transform var(--spring-fast-time) var(--spring-fast), color .2s; }
 .fd-drop:active:not(:disabled) { transform: scale(.9); }
 .fd-drop:disabled { cursor: default; }
@@ -247,6 +249,16 @@ html[data-look="calm"] .fd-habit .fd-pill:not(.is-on, .is-slip), html[data-look=
 .fd-path .is-walked { stroke: var(--tone-accent); transition: stroke-dasharray var(--spring-slow-time) var(--spring-slow); }
 .fd-path .is-days { stroke: var(--tone-on); stroke-width: 3.5; opacity: .35; }
 .fd-path .is-goal { fill: var(--tone-on); stroke: none; }
+/* Today on the way: a ring in the colour of the card cuts it out of the line. A slip looks like the pressed slip button. */
+.fd-path-today :is(rect, .is-ring) { stroke: var(--tone-card); stroke-width: 3; }
+.fd-path-today .is-ring { fill: var(--tone-on); }
+.fd-path-today .is-core { fill: var(--tone-card); }
+.fd-path-today.is-open .is-ring { fill: var(--tone-card); stroke: var(--tone-on); }
+.fd-path-today.is-open .is-core { fill: var(--tone-on); }
+.fd-path-today rect { fill: var(--tone-muted); }
+.fd-path .is-fallen path { stroke: var(--tone-card); stroke-width: 3; }
+.fd-path .is-fallen .is-thin { stroke-width: 2; }
+.fd-path .is-fallen circle { fill: var(--tone-card); }
 
 /* Top of the home screen */
 .fd-list-button { background: var(--color-surface-container-high); color: var(--color-on-surface-variant); }

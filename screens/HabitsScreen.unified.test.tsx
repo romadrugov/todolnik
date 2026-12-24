@@ -169,7 +169,8 @@ describe('unified home', () => {
     const run: Habit = {...habits[0], startDate:getYesterday(), completedOn:[getYesterday()], challengeMode:true, challengeDays:2};
     const screen = (habit: Habit) => <HabitsScreen embedded habits={[habit]} currentDate={day} onToggleHabit={vi.fn()} onUpdateHabit={update}/>;
     await act(async () => root.render(screen(run)));
-    expect(card('daily').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 2 days');
+    expect(card('daily').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 2 days, today still open');
+    expect(card('daily').querySelector('.fd-path-today.is-open')).not.toBeNull();
     await act(async () => root.render(screen({...run, completedOn:[getYesterday(),day]})));
     await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="expand habit details"]')!.click());
     expect(card('daily').textContent).toContain('2-day challenge completed!');
@@ -188,7 +189,12 @@ describe('unified home', () => {
     expect(card('daily').textContent).not.toContain('no worries');
     expect(card('daily').textContent).toContain('0 of 30 days');
     expect(card('avoid').textContent).toContain('no worries');
+    expect(card('avoid').textContent).toContain('1 of 30 days');
     expect(card('avoid-yesterday').textContent).not.toContain('no worries');
+    saveHabitDisplays('test', { avoid: { view: 'Challenge', weeks: 1 } });
+    await act(async () => root.render(<HabitsScreen key="challenge" embedded habits={sample} currentDate={getToday()}/>));
+    expect(card('avoid').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 30 days, slip today');
+    expect(card('avoid').textContent).toContain('no worries');
   });
   it('keeps legacy global view and the saved layout independent', async () => {
     setUnifiedHomeEnabled(false);
