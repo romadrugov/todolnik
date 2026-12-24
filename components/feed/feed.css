@@ -257,13 +257,14 @@ html[data-look="calm"]:not(.dark) .fd-switch > button:not([aria-pressed="true"])
 .fd-progress-count { font-size: 2.5rem; line-height: 2.75rem; font-stretch: 118%; letter-spacing: -1px; }
 .fd-progress > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .fd-progress p { font-size: .875rem; line-height: 1.25rem; }
-/* Stops lie from half an eater after the left edge to half an eater before the right one. */
-.fd-dots { position: relative; height: 24px; container-type: inline-size; color: var(--color-primary); --step: calc((100cqw - 24px) / var(--dots)); }
-.fd-dots > :is(i, span) { position: absolute; top: 50%; left: calc(12px + var(--step) * var(--at)); }
-.fd-dots > i { --dot: clamp(2px, calc(var(--step) * .5), 6px); width: var(--dot); height: var(--dot); margin: calc(var(--dot) / -2); border-radius: 50%; background: currentColor; transition: opacity .1s .3s, transform .1s .3s; }
+/* The next dot is always a clear gap ahead of the eater, however many there are. An eaten one goes into his mouth. */
+.fd-dots { position: relative; height: 24px; container-type: inline-size; color: var(--color-primary); --lane: calc(100cqw - 24px); --gap: max(24px, var(--lane) / var(--dots)); --step: calc((var(--lane) - var(--gap)) / max(1, var(--dots) - 1)); }
+.fd-dots > :is(i, span) { position: absolute; top: 50%; left: calc(12px + (var(--lane) - var(--gap)) * var(--at)); transition: left .6s cubic-bezier(.4, 0, .3, 1); }
+.fd-dots > i { --dot: clamp(2px, calc(var(--step) * .5), 6px); width: var(--dot); height: var(--dot); margin: calc(var(--dot) / -2) 0 0 calc(var(--gap) - var(--dot) / 2); border-radius: 50%; background: currentColor; transition: left .6s cubic-bezier(.4, 0, .3, 1), margin .6s cubic-bezier(.4, 0, .3, 1), opacity .1s .3s, transform .1s .3s; }
 .fd-dots > i:nth-last-child(2) { --dot: clamp(4px, calc(var(--step) * .8), 11px); }
-.fd-dots > .is-eaten { opacity: 0; transform: scale(0); }
-.fd-dots > span { margin: -12px; transition: left .6s cubic-bezier(.4, 0, .3, 1); }
+.fd-dots > .is-eaten { margin-left: calc(var(--dot) / -2); opacity: 0; transform: scale(0); }
+.fd-dots > span { margin: -12px; }
+.fd-dots > .is-full { left: calc(12px + var(--lane)); }
 .fd-dots svg { display: block; height: 24px; overflow: visible; fill: currentColor; }
 .fd-dots circle { fill: var(--color-primary-container); }
 .fd-eater > :is(g, .is-jaw) { transform-origin: 12px 12px; }
