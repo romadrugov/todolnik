@@ -26,7 +26,7 @@ export function HabitWalk({ habit, date }: { habit: Habit; date: string }) {
             <svg className="fd-walk-hills" viewBox="0 0 300 48" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M0 48V30C30 10 62 10 96 30C124 46 150 36 178 20C206 4 236 6 262 24C278 35 290 36 300 32V48Z" />
             </svg>
-            <Flag className="fd-walk-goal" size={26} strokeWidth={2.5} aria-hidden="true" />
+            {!day.isDone && <Flag className="fd-walk-goal" size={26} strokeWidth={2.5} aria-hidden="true" />}
             <i /><b />
             <svg className="fd-walker" viewBox="0 0 36 46" aria-hidden="true">
                 <g>
@@ -34,7 +34,11 @@ export function HabitWalk({ habit, date }: { habit: Habit; date: string }) {
                     <path className="is-leg is-back" d="M17 27L18.5 35L15 43" />
                     <path className="is-leg" d="M17 27L18.5 35L15 43" />
                     <path className="is-body" d="M18.5 16L17 27" />
-                    <path className="is-arm" d="M18 16L14 22L17 27" />
+                    {day.isDone ? <g className="fd-walk-flag">
+                        <path className="is-pole" d="M26.5 12V-12" />
+                        <path className="is-cloth" d="M27 -12C31 -15 35 -9 41 -12V-1C35 2 31 -4 27 -1Z" />
+                        <path d="M18 16L24 15L26.5 8" />
+                    </g> : <path className="is-arm" d="M18 16L14 22L17 27" />}
                     <circle cx="20" cy="6.5" r="5" />
                 </g>
             </svg>
