@@ -10,9 +10,9 @@ export interface InvitesState {
     remove: (id: string) => void;
     reload: () => void;
 }
-const ROLE: Record<ListRole, string> = { view: 'view only', edit: 'can edit', admin: 'can edit and invite' };
+const ROLE: Record<ListRole, string> = { view: 'view only', edit: 'can edit', admin: 'can edit tasks and the list' };
 const INVITE_ROLE: Record<ListRole, string> = {
-    view: 'you will be able to see tasks', edit: 'you will be able to edit tasks', admin: 'you will be able to edit tasks and invite people',
+    view: 'you will be able to see tasks', edit: 'you will be able to edit tasks', admin: 'you will be able to edit tasks and the list itself',
 };
 export const splitSharedLists = (lists: List[], userId?: string) => {
     // A list just created offline has no owner yet.

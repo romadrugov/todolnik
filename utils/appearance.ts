@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { updateBarColor } from './barColor';
 import { getAppSettings, subscribeSettings } from './appSettings';
 
 /** Theme of this device. index.html applies the same rules before the first paint. */
@@ -22,8 +23,7 @@ export function applyAppearance() {
     root.setAttribute('data-look', look);
     root.setAttribute('data-density', density);
     root.toggleAttribute('data-still', !motion);
-    const surface = getComputedStyle(root).getPropertyValue('--color-surface').trim();
-    if (surface) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface);
+    updateBarColor();
 }
 
 export function setTheme(theme: Theme) {

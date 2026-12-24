@@ -11,7 +11,7 @@
 
 ### 2. Цвета и темы
 
-- Цветовая палитра и токены темы определены в утилитах (`themeColors`, Tailwind‑классы, кастомные классы Material‑подобного стиля).
+- Цветовая палитра и токены темы определены в CSS‑переменных `--color-*` (Tailwind‑классы, кастомные классы Material‑подобного стиля).
 - Поддерживаются светлая и тёмная темы:
   - автоопределение по системным настройкам;
   - ручной выбор сохраняется в `localStorage`.
@@ -41,7 +41,8 @@
 - `TaskItem`, `TaskList`, `SubTaskItem`, `QuickAddTaskItem` — базовые кирпичи задач.
 - `HabitItem`, `ProgressChart`, `HeatmapCalendar`, `CircularProgress`, `RadialProgress` — визуализация привычек.
 - `components/editor/` — формы задачи, привычки, сабтаска и листа: каркас окна, строки, переключатели, календарь, фото; логика полей в `taskForm.ts` и `habitForm.ts`.
-- `ImageGallery`, `ImagePreview`, `AvatarCropModal` — работа с изображениями.
+- `components/feed/Sheet.tsx` — нижняя шторка (на десктопе — диалог); на ней стоят `DateSheet`, `QuantitySheet`, `TimerSheet`, `ChallengeSheet`, `PeopleSheet`, `AvatarCropModal`. Новые окна поверх экрана делаем на ней, одновременно открыта только одна.
+- `ImagePreview` — фото задачи на весь экран, тёмный в обеих темах; закрывается кнопкой, жестом вверх или вниз и «назад».
 
 **Правила:**
 

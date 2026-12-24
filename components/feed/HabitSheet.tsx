@@ -9,7 +9,7 @@ import EditDelete from './EditDelete';
 import { HabitWalk } from './HabitWalk';
 import Sheet from './Sheet';
 import { HabitDrop, HabitWeek, monthRate, PeriodNav, weekName } from './HabitParts';
-import { habitDay, habitNote, habitStreak } from './habitDay';
+import { goalStep, habitDay, habitNote, habitStreak } from './habitDay';
 
 const VIEWS: { view: HabitDisplay['view']; name: string; icon: LucideIcon }[] = [
     { view: 'Today', name: 'today', icon: PanelTop }, { view: 'Tile', name: 'tile', icon: Square }, { view: 'Weekly', name: 'week', icon: CalendarRange },
@@ -20,14 +20,6 @@ const shiftWeek = (date: string, by: number) => {
     next.setDate(next.getDate() + by * 7);
     return toLocalISOString(next);
 };
-/** About twenty steps to a goal of any size: 1, 5, 10, 50, 100, 500 and so on. */
-const stepFor = (habit: Habit, target: number) => {
-    if (habit.goalType === 'time') return target > 10 ? 5 : 1;
-    let step = 1;
-    for (let i = 0; target / step > 20; i++) step *= i % 2 ? 2 : 5;
-    return step;
-};
-
 /** Everything about one habit: opened by a tap on its card. Absent handlers hide their buttons. */
 export default function HabitSheet({ habit, date, tone, display, challenge, won, onClose, onTap, onStep, onDay, onDisplay, onEdit, onDelete }: {
     habit: Habit; date: string; tone: string; display: HabitDisplay; challenge: ReturnType<typeof getChallenge>; won: React.ReactNode; onClose: () => void;
@@ -42,7 +34,7 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
     const lastWeek = getMultipleWeeks(1, date > today ? date : today)[0];
     const days = weeklyHabitDates(habit, week, weekOf);
     const rate = monthRate(habit, (date < today ? date : today).slice(0, 7));
-    const step = day.isGoal ? stepFor(habit, day.target) : 1;
+    const step = day.isGoal ? goalStep(habit) : 1;
     const isAvoidToggle = habit.type === 'avoid' && !day.isGoal;
 
     return <Sheet label={habit.title} className={tone} onClose={onClose}

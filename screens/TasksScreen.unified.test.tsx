@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import TasksScreen from './TasksScreen';
 import HabitsScreen from './HabitsScreen';
 import { getToday, getTomorrow } from '../utils/dateUtils';
+import { saveLocalSetting } from '../utils/appSettings';
 import type { Habit, List, Task } from '../types';
 const today = getToday();
 const list: List = {id:'list',name:'work',color:'bg-purple-100',textColor:'text-purple-800',position:0};
@@ -145,9 +146,9 @@ it('desktop day navigation uses the same selected date and create actions', asyn
     expect(addTask).not.toHaveBeenCalled();
 });
 
-it('keeps date popover and labeled lists action separate from the daily progress',async()=>{
-    const navigate=vi.fn();
-    await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={vi.fn()} onAddTask={vi.fn()} onAddHabit={vi.fn()} navigateTo={navigate} renderHabits={mix=><HabitsScreen embedded currentDate={today} habits={store.habits} renderMixedItems={mix}/>}/>));
+it('opens the calendar in a sheet and keeps labeled lists action separate from the daily progress',async()=>{
+    const navigate=vi.fn(), change=vi.fn();
+    await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={change} onAddTask={vi.fn()} onAddHabit={vi.fn()} navigateTo={navigate} renderHabits={mix=><HabitsScreen embedded currentDate={today} habits={store.habits} renderMixedItems={mix}/>}/>));
     const lists=host.querySelector<HTMLButtonElement>('.desktop-lists-button')!;
     const dates=host.querySelector('.dashboard-date-options')!;
     expect(lists.textContent?.trim()).toBe('lists');
@@ -156,7 +157,10 @@ it('keeps date popover and labeled lists action separate from the daily progress
     expect(lists.previousElementSibling?.querySelector('.dashboard-create')).not.toBeNull();
     const other=Array.from(dates.querySelectorAll('button')).find(b=>b.textContent==='other')!;
     await act(async()=>other.click());
-    expect(dates.querySelector('.dashboard-calendar-popover')).not.toBeNull();
+    const sheet=document.querySelector<HTMLElement>('[role=dialog][aria-label="choose a day"]')!;
+    await act(async()=>sheet.querySelector<HTMLButtonElement>('.ed-calendar button:not([aria-pressed="true"])')!.click());
+    expect(change).toHaveBeenCalledOnce();
+    expect(document.querySelector('[role=dialog]')).toBeNull();
     expect(progress()).not.toBeNull();
     await act(async()=>lists.click());
     expect(navigate).toHaveBeenCalledWith('lists');
@@ -170,4 +174,31 @@ it('groups the tasks of the day by the time of their reminder',async()=>{
     expect(host.querySelector('[data-home-id="time:evening"]')?.textContent).toContain('late task');
     await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="mark task as complete: late task"]')!.click());
     expect(store.toggleTaskCompletion.mock.calls.at(-1)?.slice(0,2)).toEqual(['late',today]);
+});
+
+it.each([true, false])('separate tabs: a finished list goes under the open one only while the move is on (%s)',async(doneLast)=>{
+    saveLocalSetting('unified', false);
+    saveLocalSetting('doneLast', doneLast);
+    store.lists=[{...list,id:'done',name:'finished'},{...list,id:'open',name:'unfinished',position:1}];
+    store.tasks=[{...task,id:'a',listId:'done',completedOn:[today]},{...task,id:'b',listId:'open'}];
+    await act(async()=>root.render(<TasksScreen onEditTask={vi.fn()} currentDate={today} setCurrentDate={vi.fn()} onAddTask={vi.fn()} navigateTo={vi.fn()}/>));
+    expect([...host.querySelectorAll('[data-list-id]')].map(el=>el.getAttribute('data-list-id'))).toEqual(doneLast ? ['open','done'] : ['done','open']);
+});
+
+it('moves a task and a subtask to another day from the sheet',async()=>{
+    localStorage.setItem('todolnik.settings',JSON.stringify({values:{group:'time'}}));
+    store.updateTask=vi.fn().mockResolvedValue(undefined);
+    store.updateSubtask=vi.fn().mockResolvedValue(undefined);
+    store.tasks=[{...task,subtasks:[{id:'sub',title:'small step',completedOn:[],position:0}]}];
+    const press=(root:ParentNode,name:string)=>act(async()=>[...root.querySelectorAll('button')].find(b=>b.textContent?.trim().startsWith(name))!.click());
+    const open=(name:string)=>act(async()=>[...host.querySelectorAll<HTMLElement>('.fd-text')].find(el=>el.textContent?.includes(name))!.click());
+    await act(async()=>root.render(render()));
+    await open(task.title);
+    await press(document.querySelector('[role=dialog]')!,'move');
+    await press(document.querySelector('[role=dialog][aria-label="move task"]')!,'tomorrow');
+    expect(store.updateTask).toHaveBeenCalledWith(expect.objectContaining({id:task.id,dueDate:getTomorrow()}));
+    await open('small step');
+    await press(document.querySelector('[role=dialog]')!,'move');
+    await press(document.querySelector('[role=dialog][aria-label="move subtask"]')!,'tomorrow');
+    expect(store.updateSubtask).toHaveBeenCalledWith(task.id,expect.objectContaining({id:'sub',dueDate:getTomorrow()}));
 });

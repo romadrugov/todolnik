@@ -1,363 +1,228 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { TaskImage } from '../types';
+import BarColor from './BarColor';
+import { motionAllowed } from './feed/motion';
 
-interface ImagePreviewProps {
-  images: TaskImage[];
-  isOpen: boolean;
-  onClose: () => void;
-  initialIndex?: number; // Initial image index to display
-  onSelectImage?: (index: number) => void; // Оставляем для обратной совместимости, но не используем
-}
-
-const ImagePreview: React.FC<ImagePreviewProps> = ({
-  images,
-  isOpen,
-  onClose,
-  initialIndex = 0,
-}) => {
-  const [selectedIndex, setSelectedIndex] = useState(initialIndex);
-  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
-  const [needsExpansion, setNeedsExpansion] = useState(false);
-  const descriptionRef = React.useRef<HTMLDivElement>(null);
-  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
-  const imageContainerRef = React.useRef<HTMLDivElement>(null);
-  const touchStartX = React.useRef<number>(0);
-  const touchStartY = React.useRef<number>(0);
-  const isSwiping = React.useRef<boolean>(false);
-
-  // Normalize images - handle legacy formats (string URLs or objects) for backward compatibility
-  const normalizedImages = React.useMemo(() => {
-    return images.map((img: TaskImage | string | { url?: string; caption?: string }) => {
-      if (typeof img === 'string') {
-        if (img.startsWith('{') || img.startsWith('[')) {
-          try {
-            const parsed = JSON.parse(img);
-            if (parsed && typeof parsed === 'object' && parsed.url) {
-              return { url: parsed.url, caption: parsed.caption || '' };
-            }
-            if (typeof parsed === 'string') {
-              return { url: parsed, caption: '' };
-            }
-          } catch (e) {
-            // Not valid JSON
-          }
-        }
-        return { url: img, caption: '' };
-      }
-      if (img && typeof img === 'object') {
-        const urlValue = img.url || '';
-        if (typeof urlValue === 'string' && (urlValue.startsWith('{') || urlValue.startsWith('['))) {
-          try {
-            const parsed = JSON.parse(urlValue);
-            if (parsed && typeof parsed === 'object' && parsed.url) {
-              return { url: parsed.url, caption: parsed.caption || img.caption || '' };
-            }
-          } catch (e) {
-            // Not valid JSON
-          }
-        }
-        return { url: urlValue || '', caption: img.caption || '' };
-      }
-      return { url: '', caption: '' };
-    }).filter((img: TaskImage) => img.url);
-  }, [images]);
-
-  // Reset selected index and description state when modal opens
-  React.useEffect(() => {
-    if (isOpen) {
-      setSelectedIndex(initialIndex);
-      setIsDescriptionExpanded(false);
-      
-      // Add history entry for Android back button
-      window.history.pushState({ imagePreviewOpen: true }, '');
-    }
-  }, [isOpen, initialIndex]);
-
-  // Handle Android back button gesture
-  React.useEffect(() => {
-    const handlePopState = (_event: PopStateEvent) => {
-      if (isOpen) {
-        onClose();
-      }
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, [isOpen, onClose]);
-
-  // Reset description expanded state when image changes
-  React.useEffect(() => {
-    setIsDescriptionExpanded(false);
-    setNeedsExpansion(false);
-  }, [selectedIndex]);
-
-          // Check if description exceeds 2 lines
-  React.useEffect(() => {
-    if (descriptionRef.current) {
-      const checkNeedsExpansion = () => {
-        if (descriptionRef.current) {
-          // Temporarily remove max-height to measure full height
-          const originalMaxHeight = descriptionRef.current.style.maxHeight;
-          descriptionRef.current.style.maxHeight = 'none';
-          const fullHeight = descriptionRef.current.scrollHeight;
-          descriptionRef.current.style.maxHeight = originalMaxHeight;
-          
-          setNeedsExpansion(fullHeight > 60); // 2 lines + padding = 60px
-        }
-      };
-      
-      // Check after a short delay to ensure DOM is ready
-      const timeoutId = setTimeout(checkNeedsExpansion, 100);
-      
-      // Also observe resize
-      const resizeObserver = new ResizeObserver(checkNeedsExpansion);
-      resizeObserver.observe(descriptionRef.current);
-      
-      return () => {
-        clearTimeout(timeoutId);
-        resizeObserver.disconnect();
-      };
-    }
-  }, [selectedIndex, isOpen, normalizedImages]);
-
-  // Scroll to description when expanded
-  React.useEffect(() => {
-    if (isDescriptionExpanded && descriptionRef.current && scrollContainerRef.current) {
-      // Scroll to make description visible
-      setTimeout(() => {
-        if (descriptionRef.current && scrollContainerRef.current) {
-          const descriptionTop = descriptionRef.current.getBoundingClientRect().top;
-          const scrollContainerTop = scrollContainerRef.current.getBoundingClientRect().top;
-          const scrollOffset = descriptionTop - scrollContainerTop + scrollContainerRef.current.scrollTop - 20; // 20px offset for better visibility
-          scrollContainerRef.current.scrollTo({
-            top: scrollOffset,
-            behavior: 'smooth'
-          });
-        }
-      }, 100);
-    }
-  }, [isDescriptionExpanded]);
-
-  // Handle swipe gestures for image navigation
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (normalizedImages.length <= 1) return;
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-    isSwiping.current = false;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (normalizedImages.length <= 1) return;
-    const touchX = e.touches[0].clientX;
-    const touchY = e.touches[0].clientY;
-    const deltaX = Math.abs(touchX - touchStartX.current);
-    const deltaY = Math.abs(touchY - touchStartY.current);
-    
-    // Only start swiping if horizontal movement is greater than vertical
-    if (deltaX > deltaY && deltaX > 10) {
-      isSwiping.current = true;
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (normalizedImages.length <= 1 || !isSwiping.current) return;
-    
-    const touchEndX = e.changedTouches[0].clientX;
-    const deltaX = touchEndX - touchStartX.current;
-    const minSwipeDistance = 50; // Minimum distance for swipe
-    
-    if (Math.abs(deltaX) > minSwipeDistance) {
-      if (deltaX > 0 && selectedIndex > 0) {
-        // Swipe right - previous image
-        setSelectedIndex(selectedIndex - 1);
-      } else if (deltaX < 0 && selectedIndex < normalizedImages.length - 1) {
-        // Swipe left - next image
-        setSelectedIndex(selectedIndex + 1);
-      }
-    }
-    
-    isSwiping.current = false;
-  };
-
-  if (!isOpen || normalizedImages.length === 0) return null;
-
-  const currentImage = normalizedImages[selectedIndex];
-  // Create array with all images and their indices for thumbnails
-  const allImagesWithIndices = normalizedImages
-    .map((img, index) => ({ image: img, originalIndex: index }));
-
-  return createPortal(
-    <div
-      className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[9998] p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-xl w-full h-full max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-hidden flex flex-col animate-scale-in"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header with close button */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
-          <h2 className="text-title-large text-on-surface-light dark:text-on-surface-dark">
-            Attachments ({normalizedImages.length})
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark transition-colors"
-            style={{ WebkitTapHighlightColor: 'transparent' }}
-            aria-label="Close"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6 text-on-surface-light dark:text-on-surface-dark"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Content area with adaptive layout */}
-        <div className="flex-1 overflow-hidden flex flex-col px-6 min-h-0">
-          {/* Scrollable area for image and description */}
-          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0 scroll-container" style={{ scrollbarWidth: 'none' }}>
-            {/* Main image - stretched to full width */}
-            <div 
-              ref={imageContainerRef}
-              className="w-full mb-4 touch-none"
-              onTouchStart={handleTouchStart}
-              onTouchMove={handleTouchMove}
-              onTouchEnd={handleTouchEnd}
-            >
-              <img
-                src={currentImage.url}
-                alt={`Image ${selectedIndex + 1}`}
-                className="w-full h-auto rounded-xl select-none"
-                draggable={false}
-              />
-            </div>
-
-            {/* Caption - expandable description block */}
-            {currentImage.caption && (
-                <div 
-                  className="flex-shrink-0 relative bg-surface-container-high-light dark:bg-surface-container-high-dark rounded-xl mb-4 cursor-pointer"
-                  onClick={() => needsExpansion && setIsDescriptionExpanded(!isDescriptionExpanded)}
-                >
-                  <div
-                    ref={descriptionRef}
-                    className={`py-3 transition-all duration-300 description-text ${
-                      isDescriptionExpanded 
-                        ? 'overflow-visible px-4 pr-10' 
-                        : 'overflow-hidden max-h-[60px] px-4 pr-10'
-                    }`}
-                    style={{ 
-                      maxHeight: isDescriptionExpanded ? 'none' : '60px' // 2 lines (24px line-height * 2) + padding (12px top + 12px bottom = 24px)
-                    }}
-                  >
-                    <p className={`user-text text-body-medium text-on-surface-light dark:text-on-surface-dark whitespace-pre-line mb-0 ${
-                      isDescriptionExpanded ? '' : 'line-clamp-2'
-                    }`}>
-                      {currentImage.caption}
-                    </p>
-                  </div>
-                  {/* Expand arrow button */}
-                  {needsExpansion && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsDescriptionExpanded(!isDescriptionExpanded);
-                      }}
-                      className="absolute top-1/2 right-2 -translate-y-1/2 p-1 rounded-full hover:bg-surface-container-light dark:hover:bg-surface-container-dark transition-colors"
-                      style={{ WebkitTapHighlightColor: 'transparent' }}
-                      aria-label={isDescriptionExpanded ? "Collapse description" : "Expand description"}
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className={`h-5 w-5 text-on-surface-light dark:text-on-surface-dark transition-transform duration-300 ${
-                          isDescriptionExpanded ? 'rotate-180' : ''
-                        }`}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M6 9l6 6 6-6" />
-                      </svg>
-                    </button>
-                  )}
-                  <style>{`
-                    .description-text {
-                      word-wrap: break-word;
-                      overflow-wrap: break-word;
-                      word-break: break-word;
-                    }
-                    .description-text .line-clamp-2 {
-                      display: -webkit-box;
-                      -webkit-line-clamp: 2;
-                      -webkit-box-orient: vertical;
-                      overflow: hidden;
-                      text-overflow: ellipsis;
-                    }
-                    .scroll-container {
-                      scrollbar-width: none; /* Firefox */
-                      -ms-overflow-style: none; /* IE and Edge */
-                    }
-                    .scroll-container::-webkit-scrollbar {
-                      display: none; /* Chrome, Safari, Opera */
-                    }
-                  `}</style>
-                </div>
-            )}
-          </div>
-
-          {/* Thumbnails - always visible at bottom, fixed height, centered, fixed bottom padding equal to description px-4 */}
-          {allImagesWithIndices.length > 1 && (
-            <div className="flex-shrink-0 flex gap-3 overflow-x-auto justify-center items-center px-0 pb-4" style={{ scrollbarWidth: 'thin', minHeight: '88px' }}>
-              {allImagesWithIndices.map(({ image, originalIndex }) => {
-                const isSelected = originalIndex === selectedIndex;
-                return (
-                  <div
-                    key={originalIndex}
-                    className={`relative flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden bg-surface-container-light dark:bg-surface-container-dark cursor-pointer group hover:scale-105 transition-transform duration-200 border-2 ${
-                      isSelected 
-                        ? 'border-primary-light dark:border-primary-dark' 
-                        : 'border-transparent hover:border-primary-light dark:hover:border-primary-dark'
-                    }`}
-                    onClick={() => setSelectedIndex(originalIndex)}
-                  >
-                    <img
-                      src={image.url}
-                      alt={`Thumbnail ${originalIndex + 1}`}
-                      className="w-full h-full object-cover"
-                      draggable={false}
-                    />
-                    {isSelected && (
-                      <div className="absolute inset-0 bg-primary-light/20 dark:bg-primary-dark/20" />
-                    )}
-                    {!isSelected && (
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
+const parse = (text: string): unknown => { try { return JSON.parse(text); } catch { return null; } };
+/** Older tasks keep a photo as a plain address or as JSON text, sometimes inside `url`. */
+const readPhoto = (photo: TaskImage | string): { url: string; caption: string } => {
+    const { url = '', caption = '' } = (typeof photo === 'string' ? { url: photo } : photo ?? {}) as Partial<TaskImage>;
+    const inner = /^\s*[[{"]/.test(url) ? parse(url) : null;
+    if (typeof inner === 'string') return { url: inner, caption };
+    if (inner && typeof inner === 'object' && 'url' in inner) return { url: String(inner.url ?? ''), caption: String((inner as Partial<TaskImage>).caption || caption) };
+    return { url, caption };
 };
 
-export default ImagePreview;
+const MAX_ZOOM = 4, TAP_ZOOM = 2.5;
+const stop = (event: React.SyntheticEvent) => event.stopPropagation();
+const distance = ([a, b]: TouchList | Touch[]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+function Viewer({ photos, initialIndex, onClose }: { photos: { url: string; caption: string }[]; initialIndex: number; onClose: () => void }) {
+    const last = photos.length - 1;
+    const [index, setIndex] = useState(() => Math.max(0, Math.min(last, initialIndex)));
+    const [isZoomed, setIsZoomed] = useState(false);
+    const [isLeaving, setIsLeaving] = useState(false);
+    const [isLong, setIsLong] = useState(false);
+    const [isOpen, setIsOpen] = useState(false);
+    const root = useRef<HTMLDivElement>(null);
+    const track = useRef<HTMLDivElement>(null);
+    const caption = useRef<HTMLParagraphElement>(null);
+    const thumbs = useRef<HTMLDivElement>(null);
+    const zoom = useRef(1);
+    /** The photo a button is scrolling to: the ones on the way do not count. */
+    const target = useRef<number | null>(null);
+    const lastTap = useRef({ at: -1000, x: 0, y: 0 });
+    const latest = useRef({ index, onClose });
+    latest.current = { index, onClose };
+
+    /** The viewer has a history entry of its own, so that "back" closes it. */
+    useEffect(() => {
+        if (!window.history.state?.imagePreviewOpen) window.history.pushState({ ...window.history.state, imagePreviewOpen: true }, '');
+        const onPop = () => latest.current.onClose();
+        window.addEventListener('popstate', onPop);
+        const before = document.activeElement;
+        root.current?.focus({ preventScroll: true });
+        return () => {
+            window.removeEventListener('popstate', onPop);
+            if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
+        };
+    }, []);
+    const close = useCallback(() => {
+        const finish = () => { if (window.history.state?.imagePreviewOpen) window.history.back(); else latest.current.onClose(); };
+        if (!motionAllowed()) { finish(); return; }
+        setIsLeaving(true);
+        setTimeout(finish, 160);
+    }, []);
+
+    /** The point under the fingers stays under them. */
+    const zoomTo = useCallback((wanted: number, x: number, y: number, isSmooth = false) => {
+        const slide = track.current?.children[latest.current.index] as HTMLElement | undefined;
+        const sheet = slide?.firstElementChild as HTMLElement | null | undefined;
+        if (!slide || !sheet) return;
+        const next = Math.max(1, Math.min(MAX_ZOOM, wanted));
+        const box = slide.getBoundingClientRect();
+        const from = zoom.current;
+        const px = (slide.scrollLeft + x - box.left) / from * next, py = (slide.scrollTop + y - box.top) / from * next;
+        zoom.current = next;
+        slide.style.overflow = next > 1 ? 'auto' : '';
+        sheet.style.width = sheet.style.height = `${next * 100}%`;
+        slide.scrollLeft = px - (x - box.left);
+        slide.scrollTop = py - (y - box.top);
+        if (isSmooth && motionAllowed()) sheet.animate?.([{ transformOrigin: `${px}px ${py}px`, transform: `scale(${from / next})` }, { transformOrigin: `${px}px ${py}px`, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+        setIsZoomed(next > 1);
+    }, []);
+    const go = useCallback((to: number) => {
+        if (to < 0 || to > last || to === latest.current.index) return;
+        zoomTo(1, 0, 0);
+        target.current = to;
+        setIndex(to);
+        track.current?.scrollTo?.({ left: to * track.current.clientWidth, behavior: motionAllowed() ? 'smooth' : 'auto' });
+    }, [last, zoomTo]);
+    const onScroll = () => {
+        const { scrollLeft, clientWidth } = track.current!;
+        if (!clientWidth) return;
+        const at = Math.max(0, Math.min(last, Math.round(scrollLeft / clientWidth)));
+        if (target.current !== null) { if (Math.abs(scrollLeft - target.current * clientWidth) < 2) target.current = null; return; }
+        if (at !== index) setIndex(at);
+    };
+
+    useLayoutEffect(() => {
+        const place = () => { if (track.current) track.current.scrollLeft = latest.current.index * track.current.clientWidth; };
+        place();
+        window.addEventListener('resize', place);
+        return () => window.removeEventListener('resize', place);
+    }, []);
+    useEffect(() => { thumbs.current?.children[index]?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }, [index]);
+    useLayoutEffect(() => {
+        setIsOpen(false);
+        const text = caption.current;
+        setIsLong(!!text && text.scrollHeight > text.clientHeight + 1);
+    }, [index]);
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            const action = { Escape: close, ArrowLeft: () => go(latest.current.index - 1), ArrowRight: () => go(latest.current.index + 1) }[event.key];
+            if (!action) return;
+            event.preventDefault();
+            event.stopPropagation();
+            action();
+        };
+        document.addEventListener('keydown', onKey, true);
+        return () => document.removeEventListener('keydown', onKey, true);
+    }, [close, go]);
+
+    // Two fingers zoom, one finger up or down puts the photo away. Moving between the photos and over
+    // an enlarged one is plain scrolling. Native listeners: React's touchmove cannot stop the browser.
+    useEffect(() => {
+        const element = track.current!;
+        let pinch: { distance: number; zoom: number } | null = null;
+        let pull: { x: number; y: number; at: number; isOn: boolean; by: number } | null = null;
+        const settle = () => {
+            element.style.transition = 'transform .2s';
+            element.style.transform = '';
+            root.current?.style.removeProperty('--ph-shade');
+        };
+        const onStart = (event: TouchEvent) => {
+            target.current = null;
+            if (pull?.isOn) settle();
+            pull = null;
+            if (event.touches.length === 2) pinch = { distance: distance(event.touches) || 1, zoom: zoom.current };
+            else if (event.touches.length === 1 && zoom.current === 1) pull = { x: event.touches[0].clientX, y: event.touches[0].clientY, at: event.timeStamp, isOn: false, by: 0 };
+        };
+        const onMove = (event: TouchEvent) => {
+            if (pinch && event.touches.length === 2) {
+                if (event.cancelable) event.preventDefault();
+                const [a, b] = event.touches;
+                zoomTo(pinch.zoom * distance(event.touches) / pinch.distance, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+                return;
+            }
+            if (!pull) return;
+            const { clientX, clientY } = event.touches[0];
+            const by = clientY - pull.y;
+            if (!pull.isOn) {
+                const aside = Math.abs(clientX - pull.x);
+                if (Math.max(aside, Math.abs(by)) < 8) return;
+                if (aside >= Math.abs(by)) { pull = null; return; }
+                pull.isOn = true;
+            }
+            if (event.cancelable) event.preventDefault();
+            pull.by = by;
+            element.style.transition = 'none';
+            element.style.transform = `translateY(${by}px)`;
+            root.current?.style.setProperty('--ph-shade', String(Math.max(.3, 1 - Math.abs(by) / 500)));
+        };
+        const onEnd = (event: TouchEvent) => {
+            if (event.touches.length < 2) pinch = null;
+            if (!pull?.isOn) return;
+            const { by, at } = pull;
+            pull = null;
+            const isFlick = Math.abs(by) > 30 && Math.abs(by) / Math.max(1, event.timeStamp - at) > .5;
+            if (event.type === 'touchend' && (Math.abs(by) > 110 || isFlick)) close();
+            else settle();
+        };
+        const onWheel = (event: WheelEvent) => {
+            // A pinch on a touchpad comes as a wheel with Ctrl.
+            if (!event.ctrlKey) return;
+            event.preventDefault();
+            zoomTo(zoom.current * Math.exp(-event.deltaY / 200), event.clientX, event.clientY);
+        };
+        element.addEventListener('touchstart', onStart, { passive: true });
+        element.addEventListener('touchmove', onMove, { passive: false });
+        element.addEventListener('touchend', onEnd);
+        element.addEventListener('touchcancel', onEnd);
+        element.addEventListener('wheel', onWheel, { passive: false });
+        return () => {
+            element.removeEventListener('touchstart', onStart);
+            element.removeEventListener('touchmove', onMove);
+            element.removeEventListener('touchend', onEnd);
+            element.removeEventListener('touchcancel', onEnd);
+            element.removeEventListener('wheel', onWheel);
+        };
+    }, [close, zoomTo]);
+    const onTap = (event: React.MouseEvent) => {
+        const { at, x, y } = lastTap.current;
+        const isDouble = event.timeStamp - at < 320 && Math.hypot(event.clientX - x, event.clientY - y) < 40;
+        lastTap.current = { at: isDouble ? -1000 : event.timeStamp, x: event.clientX, y: event.clientY };
+        if (isDouble) zoomTo(zoom.current > 1 ? 1 : TAP_ZOOM, event.clientX, event.clientY, true);
+    };
+
+    /** A mouse has no fingers to drag an enlarged photo with. */
+    const onDrag = (event: React.PointerEvent) => {
+        if (event.pointerType !== 'mouse' || !(event.buttons & 1) || zoom.current === 1) return;
+        const slide = track.current!.children[index];
+        slide.scrollLeft -= event.movementX;
+        slide.scrollTop -= event.movementY;
+    };
+
+    const text = photos[index].caption;
+    // React events pass through a portal to the card that opened the viewer, hence the stops.
+    return createPortal(<div ref={root} className={`ph font-sans ${isLeaving ? 'is-leaving' : ''} ${isZoomed ? 'is-zoomed' : ''}`} role="dialog" aria-modal="true" aria-label="photos" tabIndex={-1}
+        onClick={stop} onMouseDown={stop} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop} onDragStart={stop} onKeyDown={stop}>
+        {!isLeaving && <BarColor color="rgb(18 16 22)" />}
+        <div className="ph-bar">
+            <button type="button" className="fd-icon" aria-label="close" onClick={close}><X size={24} aria-hidden="true" /></button>
+            {last > 0 && <span className="fd-num" aria-live="polite">{index + 1} of {photos.length}</span>}
+        </div>
+        <div className="ph-stage">
+            <div ref={track} className="ph-track" onScroll={onScroll} onClick={onTap} onPointerMove={onDrag}>
+                {photos.map((photo, i) => <div key={i} className="ph-slide" aria-hidden={i !== index}><div><img src={photo.url} alt={photo.caption || `photo ${i + 1}`} draggable={false} /></div></div>)}
+            </div>
+            {index > 0 && <button type="button" className="fd-icon ph-side" aria-label="previous photo" onClick={() => go(index - 1)}><ChevronLeft size={28} aria-hidden="true" /></button>}
+            {index < last && <button type="button" className="fd-icon ph-side is-next" aria-label="next photo" onClick={() => go(index + 1)}><ChevronRight size={28} aria-hidden="true" /></button>}
+        </div>
+        {(text || last > 0) && <div className={`ph-foot ${last > 0 && photos.some(photo => photo.caption) ? 'has-text' : ''}`}>
+            {text && <p ref={caption} key={index} className={`ph-caption user-text ${isOpen ? 'is-open' : ''}`}>{text}</p>}
+            {isLong && <button type="button" className="ph-more" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>{isOpen ? 'less' : 'more'}</button>}
+            {last > 0 && <div ref={thumbs} className="ph-thumbs">
+                {photos.map((photo, i) => <button key={i} type="button" aria-label={`photo ${i + 1}`} aria-pressed={i === index} onClick={() => go(i)}><img src={photo.url} alt="" draggable={false} /></button>)}
+            </div>}
+        </div>}
+    </div>, document.body);
+}
+
+/** Photos of a task over the whole screen. */
+export default function ImagePreview({ images, isOpen, onClose, initialIndex = 0 }: { images: TaskImage[]; isOpen: boolean; onClose: () => void; initialIndex?: number }) {
+    const photos = useMemo(() => images.map(readPhoto).filter(photo => photo.url), [images]);
+    return isOpen && photos.length > 0 ? <Viewer photos={photos} initialIndex={initialIndex} onClose={onClose} /> : null;
+}

@@ -1,9 +1,11 @@
-import { Check, ChevronLeft, ChevronRight, List as ListIcon } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, List as ListIcon, Plus } from 'lucide-react';
 import { getDailyHabitProgress } from '../utils/dailyHabitProgress';
 import { getTasksForDate } from '../utils/dayProgress';
 import MixedHomeList from '../components/MixedHomeList';
 import type { HomeItem } from '../utils/unifiedHome';
 import CreateItemMenu from '../components/CreateItemMenu';
+import FirstRun from '../components/start/FirstRun';
+import type { HabitIdea } from '../components/start/starters';
 import InitialDataState from '../components/InitialDataState';
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { useStore } from '../context/AppContext';
@@ -14,14 +16,13 @@ import TimeGroup, { TIME_GROUP_IDS, groupByTime } from '../components/feed/TimeG
 import { useLingering } from '../components/feed/motion';
 import { useDashboardLayout } from '../utils/useDesktopLayout';
 import { useSettings } from '../context/HomePreferencesContext';
-import Calendar from '../components/Calendar';
-import { getActiveButtonColor } from '../utils/themeColors';
-
+import DateSheet from '../components/feed/DateSheet';
+import { showSnack } from '../components/feed/snackbar';
+import { feedTone } from '../utils/listColors';
 
 import {
     getToday,
     getTomorrow,
-    getDayAfterTomorrow,
     getNextDay,
     getPreviousDay,
 } from '../utils/dateUtils';
@@ -39,7 +40,7 @@ interface TasksScreenProps {
     currentDate: string;
     setCurrentDate: (date: string) => void;
     onAddTask: () => void;
-    onAddHabit?: () => void;
+    onAddHabit?: (idea?: HabitIdea) => void;
     renderHabits?: (renderMixedItems: (items: HomeItem[]) => React.ReactNode) => React.ReactNode;
     navigateTo: (view: import('../types').View) => void;
     onEditList?: (listId: string) => void;
@@ -50,20 +51,11 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     const isWide = useDashboardLayout();
     const { lists, tasks, habits, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
-    const [{ group }] = useSettings();
+    const [{ group, doneLast }] = useSettings();
     const byTime = unified && group === 'time';
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-    const calendarContainerRef = useRef<HTMLDivElement>(null);
-    const [taskToMove, setTaskToMove] = useState<Task | null>(null);
-    const [isMoveDateDialogOpen, setIsMoveDateDialogOpen] = useState(false);
-    const [showMoveDateCalendar, setShowMoveDateCalendar] = useState(false);
-    const [selectedMoveDate, setSelectedMoveDate] = useState<string>('');
-
-    const [subtaskToMove, setSubtaskToMove] = useState<{ subtask: SubTask; taskId: string } | null>(null);
-    const [isMoveSubtaskDateDialogOpen, setIsMoveSubtaskDateDialogOpen] = useState(false);
-    const [showMoveSubtaskDateCalendar, setShowMoveSubtaskDateCalendar] = useState(false);
-    const [selectedMoveSubtaskDate, setSelectedMoveSubtaskDate] = useState<string>('');
-    const moveDateButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+    /** What the date sheet is open for. */
+    const [moving, setMoving] = useState<{ task: Task; subtask?: SubTask } | null>(null);
 
     const expandedLists = uiState.expandedLists;
     const hiddenCompletedLists = uiState.hiddenCompletedLists;
@@ -315,17 +307,16 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     }, [lists, tasks, currentDate, user]);
 
     const sortedLists = useMemo(() => {
-        // Sort lists: completed lists go to the end, others maintain their position order
+        // Completed lists go to the end unless that is turned off, others maintain their position order
         const sorted = [...listsWithTasks].sort((a, b) => {
             // If one is completed and the other is not, completed goes last
-            if (a.allCompleted !== b.allCompleted) {
+            if (doneLast && a.allCompleted !== b.allCompleted) {
                 return a.allCompleted ? 1 : -1;
             }
-            // Both have the same completion status, sort by position
             return a.list.position - b.list.position;
         });
         return sorted;
-    }, [listsWithTasks]);
+    }, [listsWithTasks, doneLast]);
 
     useLayoutEffect(() => {
         if (draggedListId) return;
@@ -526,23 +517,6 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         setIsCalendarOpen(false);
     };
 
-    // Close calendar when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (isCalendarOpen && calendarContainerRef.current && !calendarContainerRef.current.contains(event.target as Node)) {
-                setIsCalendarOpen(false);
-            }
-        };
-
-        if (isCalendarOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, [isCalendarOpen]);
-
     // Restore scroll position when component mounts
     useEffect(() => {
         const restorePosition = () => {
@@ -719,112 +693,32 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         return false;
     };
 
-    const handleMoveDateClick = (task: Task) => {
-        setTaskToMove(task);
-        setSelectedMoveDate(task.dueDate); // Initialize with current due date
-        setIsMoveDateDialogOpen(true);
-        setShowMoveDateCalendar(false);
-    };
-
-    const handleMoveDateSave = async () => {
-        if (!taskToMove || !selectedMoveDate) return;
-
-        const updatedTask = { ...taskToMove, dueDate: selectedMoveDate };
-        await updateTask(updatedTask);
-
-        setIsMoveDateDialogOpen(false);
-        setTaskToMove(null);
-        setShowMoveDateCalendar(false);
-        setSelectedMoveDate('');
-    };
-
     const handleMoveSubtaskDateClick = (subtask: SubTask, taskId: string) => {
-        const parentTask = tasks.find(t => t.id === taskId);
-        const currentSubtaskDate = subtask.dueDate || parentTask?.dueDate || currentDate;
-        setSubtaskToMove({ subtask, taskId });
-        setSelectedMoveSubtaskDate(currentSubtaskDate);
-        setIsMoveSubtaskDateDialogOpen(true);
-        setShowMoveSubtaskDateCalendar(false);
+        const task = tasks.find(item => item.id === taskId);
+        if (task) setMoving({ task, subtask });
     };
 
-    const handleMoveSubtaskDateSave = async () => {
-        if (!subtaskToMove || !selectedMoveSubtaskDate) return;
-
-        const updatedSubtask = { ...subtaskToMove.subtask, dueDate: selectedMoveSubtaskDate };
-        await updateSubtask(subtaskToMove.taskId, updatedSubtask);
-
-        setIsMoveSubtaskDateDialogOpen(false);
-        setSubtaskToMove(null);
-        setShowMoveSubtaskDateCalendar(false);
-        setSelectedMoveSubtaskDate('');
+    const moveTo = (date: string) => {
+        if (!moving) return;
+        const { task, subtask } = moving;
+        /** Changes only the date, whatever else has changed in the meantime. */
+        const setDate = (store: Pick<ReturnType<typeof useStore>, 'tasks' | 'updateTask' | 'updateSubtask'>, dueDate?: string) => {
+            const latest = store.tasks.find(item => item.id === task.id);
+            if (!latest) return;
+            if (!subtask) return store.updateTask({ ...latest, dueDate: dueDate! });
+            const latestSubtask = latest.subtasks?.find(item => item.id === subtask.id);
+            return latestSubtask && store.updateSubtask(task.id, { ...latestSubtask, dueDate });
+        };
+        const before = (subtask ?? task).dueDate;
+        if (date === before) return;
+        const day = date === getToday() ? 'today' : date === getTomorrow() ? 'tomorrow' : getFormattedDate(date);
+        Promise.resolve(setDate({ tasks, updateTask, updateSubtask }, date)).then(
+            () => showSnack(`moved to ${day}`, store => setDate(store, before)),
+            error => {
+                logger.error('Failed to move', error, 'TasksScreen');
+                showSnack(`could not move the ${subtask ? 'subtask' : 'task'}`);
+            });
     };
-
-    const handleQuickDateSelect = (date: string) => {
-        setSelectedMoveDate(date);
-        setShowMoveDateCalendar(false); // Switch back to quick options view
-    };
-
-    // Update button colors after selectedMoveDate changes
-    useEffect(() => {
-        if (!isMoveDateDialogOpen) return;
-        
-        // Use requestAnimationFrame to ensure DOM is ready
-        requestAnimationFrame(() => {
-            const isDark = document.documentElement.classList.contains('dark');
-            const selectedBgColor = 'var(--color-primary-container)';
-            const unselectedBgColor = 'var(--color-surface-container)';
-            
-            // Update all date buttons
-            const todayBtn = moveDateButtonRefs.current['today'];
-            const tomorrowBtn = moveDateButtonRefs.current['tomorrow'];
-            const dayAfterBtn = moveDateButtonRefs.current['dayAfter'];
-            
-            const todayDate = getToday();
-            const tomorrowDate = getTomorrow();
-            const dayAfterDate = getDayAfterTomorrow();
-            
-            if (todayBtn) {
-                const bgColor = selectedMoveDate === todayDate ? selectedBgColor : unselectedBgColor;
-                todayBtn.style.setProperty('background-color', bgColor, 'important');
-            }
-            if (tomorrowBtn) {
-                const bgColor = selectedMoveDate === tomorrowDate ? selectedBgColor : unselectedBgColor;
-                tomorrowBtn.style.setProperty('background-color', bgColor, 'important');
-            }
-            if (dayAfterBtn) {
-                const bgColor = selectedMoveDate === dayAfterDate ? selectedBgColor : unselectedBgColor;
-                dayAfterBtn.style.setProperty('background-color', bgColor, 'important');
-            }
-        });
-    }, [selectedMoveDate, isMoveDateDialogOpen]);
-
-    const handleShowCalendar = () => {
-        setShowMoveDateCalendar(true);
-    };
-
-    const handleCloseMoveDateDialog = () => {
-        setIsMoveDateDialogOpen(false);
-        setTaskToMove(null);
-        setShowMoveDateCalendar(false);
-        setSelectedMoveDate('');
-    };
-
-    const handleCloseMoveSubtaskDateDialog = () => {
-        setIsMoveSubtaskDateDialogOpen(false);
-        setSubtaskToMove(null);
-        setShowMoveSubtaskDateCalendar(false);
-        setSelectedMoveSubtaskDate('');
-    };
-
-    const handleQuickSubtaskDateSelect = (date: string) => {
-        setSelectedMoveSubtaskDate(date);
-        setShowMoveSubtaskDateCalendar(false); // Switch back to quick options view
-    };
-
-    const handleShowSubtaskCalendar = () => {
-        setShowMoveSubtaskDateCalendar(true);
-    };
-
 
     const getFormattedDate = (dateStr: string) =>
         new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).toLowerCase();
@@ -846,7 +740,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                     onToggleCompletion={handleToggle}
                                     onDeleteTask={deleteTask}
                                     onSkipTask={(taskId, date) => skipTask(taskId, date)}
-                                    onMoveDate={handleMoveDateClick}
+                                    onMoveDate={task => setMoving({ task })}
                                     onMoveSubtaskDate={handleMoveSubtaskDateClick}
                                     currentDate={currentDate}
                                     isExpanded={expandedLists[item.list.id] ?? true}
@@ -863,8 +757,12 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             expanded={expandedLists[id] ?? true} onToggleExpanded={() => toggleExpanded(id)}
             showCompleted={hiddenCompletedLists[id] === false} onToggleShowCompleted={() => toggleShowCompleted(id)}
             onToggle={handleToggle} onEditTask={onEditTask} onEditSubtask={onEditSubtask} onDeleteTask={deleteTask} onSkipTask={skipTask}
-            onMoveDate={handleMoveDateClick} onMoveSubtaskDate={handleMoveSubtaskDateClick} />
+            onMoveDate={task => setMoving({ task })} onMoveSubtaskDate={handleMoveSubtaskDateClick} />
     );
+    // Nothing was ever added, or everything is deleted: the way to the first task instead of an empty day.
+    const isFirstRun = tasks.length === 0 && (!unified || habits.length === 0);
+    const firstRun = <FirstRun date={currentDate} onAddTask={onAddTask} onAddHabit={onAddHabit} />;
+    const nothingPlanned = <div className="fd-empty"><span className="fd-shape shape-sunny"><Check size={36} aria-hidden="true"/></span><p>nothing planned for this day</p></div>;
     const renderMixedItems = (habitItems: HomeItem[]) => {
         const listItems = byTime ? timeGroups.map(item => ({ id: item.id, completed: item.allCompleted && !justFinished.has(item.id), node: renderTimeGroup(item) })) :
             localSortedLists.map(item => ({ id: "list:" + item.list.id, completed: item.allCompleted && !justFinished.has(item.list.id), node: renderTaskList(item) }));
@@ -875,8 +773,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         listIds.push(...TIME_GROUP_IDS);
         const allIds = localStorage.getItem('todolnik.habitsFirst') === 'false' ? [...listIds, ...habitIds] : [...habitIds, ...listIds];
         const empty = initialDataStatus !== 'ready' ? <InitialDataState status={initialDataStatus}/> :
-            lists.length === 0 ? <button onClick={() => navigateTo("lists")} className="fd-switch"><span className="w-full rounded-3xl px-5 py-4 text-left font-medium bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark">create a list</span></button> :
-            <div className="fd-empty"><span className="fd-shape shape-sunny"><Check size={36} aria-hidden="true"/></span><p>nothing planned for this day</p></div>;
+            isFirstRun ? firstRun :
+            nothingPlanned;
         return <MixedHomeList key={user?.id ?? ""} items={[...habitItems, ...listItems]} allIds={allIds} userId={user?.id ?? ""} empty={empty} day={currentDate} isSwiping={swipeOffset !== 0}/>;
     };
 
@@ -888,7 +786,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             (!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`,
             unified && habitProgress.total > 0 && `${habitProgress.completed} / ${habitProgress.total} habits`,
         ].filter(Boolean).join(' · ')} />;
-    const otherButton = <button key="other" type="button" aria-pressed={dateFilter === 'Other'} aria-expanded={isCalendarOpen} onClick={() => setIsCalendarOpen(!isCalendarOpen)}>
+    const otherButton = <button key="other" type="button" aria-pressed={dateFilter === 'Other'} aria-haspopup="dialog" onClick={() => setIsCalendarOpen(true)}>
         {dateFilter === 'Other' ? getFormattedDate(currentDate) : 'other'}
     </button>;
 
@@ -901,7 +799,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             {(unified || lists.length > 0) && (
             <div className="dashboard-controls px-4 pt-0.5 pb-2">
                 <div className="dashboard-controls-panel">
-                <div className="dashboard-date-filters relative flex items-center gap-2" ref={calendarContainerRef}>
+                <div className="dashboard-date-filters relative flex items-center gap-2">
                     <div className="dashboard-date-options flex-1 min-w-0">
                         <div className="fd-switch" role="group" aria-label="day">
                             {/* "other" stands first for past dates */}
@@ -911,11 +809,6 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                             ))}
                             {!isPastDate && otherButton}
                         </div>
-                        {isCalendarOpen && (
-                            <div className="dashboard-calendar-popover absolute top-full left-0 right-0 z-10 mt-2">
-                                <Calendar selectedDate={currentDate} onDateChange={handleDateSelect} />
-                            </div>
-                        )}
                     </div>
                     {unified && <span className="desktop-day-navigation hidden">
                         <button type="button" aria-label="previous day" title="previous day" onClick={() => handleDateSelect(getPreviousDay(currentDate))} className="fd-icon"><ChevronLeft size={22} aria-hidden="true" /></button>
@@ -926,7 +819,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     </button>
                 </div>
                 {isDashboard && dayProgress}
-                    {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/>}
+                    {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={() => onAddHabit()}/>}
                 </div>
                 {unified && <button type="button" aria-label="lists" onClick={() => navigateTo('lists')}
                     className="dashboard-lists-button desktop-lists-button hidden rounded-2xl bg-surface-light dark:bg-surface-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark">
@@ -937,502 +830,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             )}
 
 
-            {isMoveDateDialogOpen && taskToMove && (
-                <div
-                    className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40 flex items-center justify-center p-4"
-                    onClick={handleCloseMoveDateDialog}
-                >
-                    <div
-                        className="bg-surface-light dark:bg-surface-dark rounded-3xl p-6 w-full max-w-sm shadow-xl flex flex-col max-h-[90vh]"
-                        onClick={e => e.stopPropagation()}
-                    >
-                        {/* Header */}
-                        <div className="flex items-center justify-between mb-4">
-                            {showMoveDateCalendar ? (
-                                <button
-                                    onClick={() => setShowMoveDateCalendar(false)}
-                                    className="p-2 -m-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-colors"
-                                    aria-label="back to quick options"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                                    </svg>
-                                </button>
-                            ) : (
-                                <div className="w-9"></div>
-                            )}
-                            <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark text-center flex-1">
-                                {showMoveDateCalendar ? 'select date' : 'move task'}
-                            </h3>
-                            <button
-                                onClick={handleCloseMoveDateDialog}
-                                className="p-2 -m-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-on-surface-variant-light dark:text-on-surface-variant-dark transition-colors"
-                                aria-label="close"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        {/* Content area - either quick options or calendar */}
-                        <div className="flex-1 mb-4 min-h-[200px] relative overflow-hidden">
-                            {!showMoveDateCalendar ? (
-                                <div className="space-y-2 animate-fade-in">
-                                    {/* Quick date options */}
-                                    <div className="space-y-2">
-                                        <button
-                                            ref={(el) => { moveDateButtonRefs.current['today'] = el; }}
-                                            data-no-bg-change
-                                            onClick={() => handleQuickDateSelect(getToday())}
-                                            onTouchStart={(e) => {
-                                                // Don't use preventDefault in passive listeners
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = 'var(--color-primary-container)';
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            }}
-                                            onTouchEnd={(e) => {
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = 'var(--color-primary-container)';
-                                                requestAnimationFrame(() => {
-                                                    target.style.setProperty('background-color', bgColor, 'important');
-                                                });
-                                            }}
-                                            onTouchCancel={(e) => {
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = selectedMoveDate === getToday()
-                                                    ? ('var(--color-primary-container)')
-                                                    : ('var(--color-surface-container)');
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            }}
-                                            className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${
-                                                selectedMoveDate === getToday()
-                                                    ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark shadow-sm'
-                                                    : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark'
-                                            }`}
-                                            style={{ 
-                                                WebkitTapHighlightColor: 'transparent',
-                                                backgroundColor: selectedMoveDate === getToday() 
-                                                    ? ('var(--color-primary-container)')
-                                                    : ('var(--color-surface-container)'),
-                                                transition: 'none'
-                                            }}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center flex-shrink-0">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                    </svg>
-                                                </div>
-                                                <div className="flex-1">
-                                                    <div className="font-medium">today</div>
-                                                    <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                        {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toLowerCase()}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </button>
-                                        <button
-                                            ref={(el) => { moveDateButtonRefs.current['tomorrow'] = el; }}
-                                            data-no-bg-change
-                                            onClick={() => handleQuickDateSelect(getTomorrow())}
-                                            onTouchStart={(e) => {
-                                                // Don't use preventDefault in passive listeners
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = 'var(--color-primary-container)';
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            }}
-                                            onTouchEnd={(e) => {
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = 'var(--color-primary-container)';
-                                                requestAnimationFrame(() => {
-                                                    target.style.setProperty('background-color', bgColor, 'important');
-                                                });
-                                            }}
-                                            onTouchCancel={(e) => {
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = selectedMoveDate === getTomorrow()
-                                                    ? ('var(--color-primary-container)')
-                                                    : ('var(--color-surface-container)');
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            }}
-                                            className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${
-                                                selectedMoveDate === getTomorrow()
-                                                    ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark shadow-sm'
-                                                    : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark'
-                                            }`}
-                                            style={{ 
-                                                WebkitTapHighlightColor: 'transparent',
-                                                backgroundColor: selectedMoveDate === getTomorrow() 
-                                                    ? ('var(--color-primary-container)')
-                                                    : ('var(--color-surface-container)'),
-                                                transition: 'none'
-                                            }}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center flex-shrink-0">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                    </svg>
-                                                </div>
-                                                <div className="flex-1">
-                                                    <div className="font-medium">tomorrow</div>
-                                                    <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                        {new Date(Date.now() + 86400000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toLowerCase()}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </button>
-                                        <button
-                                            ref={(el) => { moveDateButtonRefs.current['dayAfter'] = el; }}
-                                            data-no-bg-change
-                                            onClick={() => handleQuickDateSelect(getDayAfterTomorrow())}
-                                            onTouchStart={(e) => {
-                                                // Don't use preventDefault in passive listeners
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = 'var(--color-primary-container)';
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            }}
-                                            onTouchEnd={(e) => {
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = 'var(--color-primary-container)';
-                                                requestAnimationFrame(() => {
-                                                    target.style.setProperty('background-color', bgColor, 'important');
-                                                });
-                                            }}
-                                            onTouchCancel={(e) => {
-                                                const target = e.currentTarget;
-                                                const isDark = document.documentElement.classList.contains('dark');
-                                                const bgColor = selectedMoveDate === getDayAfterTomorrow()
-                                                    ? ('var(--color-primary-container)')
-                                                    : ('var(--color-surface-container)');
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            }}
-                                            className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${
-                                                selectedMoveDate === getDayAfterTomorrow()
-                                                    ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark shadow-sm'
-                                                    : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark'
-                                            }`}
-                                            style={{ 
-                                                WebkitTapHighlightColor: 'transparent',
-                                                backgroundColor: selectedMoveDate === getDayAfterTomorrow() 
-                                                    ? ('var(--color-primary-container)')
-                                                    : ('var(--color-surface-container)'),
-                                                transition: 'none'
-                                            }}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center flex-shrink-0">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                    </svg>
-                                                </div>
-                                                <div className="flex-1">
-                                                    <div className="font-medium">day after tomorrow</div>
-                                                    <div className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                        {new Date(Date.now() + 172800000).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toLowerCase()}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    
-                                    {/* Divider */}
-                                    <div className="flex items-center gap-3 my-4">
-                                        <div className="flex-1 h-px bg-outline-light/20 dark:bg-outline-dark/20"></div>
-                                        <span className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">or</span>
-                                        <div className="flex-1 h-px bg-outline-light/20 dark:bg-outline-dark/20"></div>
-                                    </div>
-
-                                    {/* Calendar button - shows selected date if not a quick option */}
-                                    {(() => {
-                                        const isQuickOption = selectedMoveDate === getToday() || 
-                                                             selectedMoveDate === getTomorrow() || 
-                                                             selectedMoveDate === getDayAfterTomorrow();
-                                        const isCustomDate = selectedMoveDate && !isQuickOption;
-                                        
-                                        return (
-                                            <button
-                                                data-no-bg-change
-                                                onClick={handleShowCalendar}
-                                                onTouchStart={(e) => {
-                                                    // Don't use preventDefault in passive listeners
-                                                    const target = e.currentTarget;
-                                                    const isDark = document.documentElement.classList.contains('dark');
-                                                    const bgColor = isCustomDate
-                                                        ? ('var(--color-primary-container)')
-                                                        : ('var(--color-surface-container)');
-                                                    target.style.setProperty('background-color', bgColor, 'important');
-                                                }}
-                                                onTouchEnd={(e) => {
-                                                    const target = e.currentTarget;
-                                                    const isDark = document.documentElement.classList.contains('dark');
-                                                    const bgColor = isCustomDate
-                                                        ? ('var(--color-primary-container)')
-                                                        : ('var(--color-surface-container)');
-                                                    requestAnimationFrame(() => {
-                                                        target.style.setProperty('background-color', bgColor, 'important');
-                                                    });
-                                                }}
-                                                onTouchCancel={(e) => {
-                                                    const target = e.currentTarget;
-                                                    const isDark = document.documentElement.classList.contains('dark');
-                                                    const bgColor = isCustomDate
-                                                        ? ('var(--color-primary-container)')
-                                                        : ('var(--color-surface-container)');
-                                                    target.style.setProperty('background-color', bgColor, 'important');
-                                                }}
-                                                className={`w-full px-4 py-3 rounded-xl text-body-large flex items-center justify-between group ${
-                                                    isCustomDate
-                                                        ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark shadow-sm'
-                                                        : 'bg-surface-container-light dark:bg-surface-container-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-high-light dark:hover:bg-surface-container-high-dark'
-                                                }`}
-                                                style={{ 
-                                                    WebkitTapHighlightColor: 'transparent',
-                                                    backgroundColor: isCustomDate 
-                                                        ? ('var(--color-primary-container)')
-                                                        : ('var(--color-surface-container)'),
-                                                    transition: 'none'
-                                                }}
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded-full bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center flex-shrink-0">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                        </svg>
-                                                    </div>
-                                                    <div className="flex-1 text-left">
-                                                        {isCustomDate ? (
-                                                            <>
-                                                                <div className="font-medium">
-                                                                    {new Date(selectedMoveDate + 'T00:00:00').toLocaleDateString('en-US', { 
-                                                                        weekday: 'long', 
-                                                                        month: 'long', 
-                                                                        day: 'numeric',
-                                                                        year: 'numeric'
-                                                                    }).toLowerCase()}
-                                                                </div>
-                                                            </>
-                                                        ) : (
-                                                            <span className="font-medium">choose another date</span>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 transition-colors ${
-                                                    isCustomDate 
-                                                        ? 'text-on-primary-container-light dark:text-on-primary-container-dark'
-                                                        : 'text-on-surface-variant-light dark:text-on-surface-variant-dark group-hover:text-on-surface-light dark:group-hover:text-on-surface-dark'
-                                                }`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                                                </svg>
-                                            </button>
-                                        );
-                                    })()}
-                                </div>
-                            ) : (
-                                <div className="animate-fade-in">
-                                    <Calendar
-                                        selectedDate={selectedMoveDate}
-                                        onDateChange={(date) => {
-                                            setSelectedMoveDate(date);
-                                            // Automatically return to quick options view when date is selected
-                                            setShowMoveDateCalendar(false);
-                                        }}
-                                        embedded={true}
-                                    />
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Save button - only visible when not in calendar view */}
-                        {!showMoveDateCalendar && (
-                            <button
-                                onClick={handleMoveDateSave}
-                                disabled={!selectedMoveDate}
-                                className="w-full px-4 py-3 rounded-xl bg-primary-light dark:bg-primary-dark hover:bg-primary-light/90 dark:hover:bg-primary-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-body-large font-medium text-on-primary-light dark:text-on-primary-dark shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20"
-                                style={{ WebkitTapHighlightColor: 'transparent' }}
-                            >
-                                move to selected date
-                            </button>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {isMoveSubtaskDateDialogOpen && subtaskToMove && (
-                <div
-                    className="fixed inset-0 bg-black/30 z-40 flex items-center justify-center p-4"
-                    onClick={handleCloseMoveSubtaskDateDialog}
-                >
-                    <div
-                        className="bg-surface-light dark:bg-surface-dark rounded-2xl p-6 w-full max-w-sm shadow-xl flex flex-col"
-                        onClick={e => e.stopPropagation()}
-                    >
-                        {/* Header */}
-                        <div className="flex items-center justify-between mb-4">
-                            {showMoveSubtaskDateCalendar ? (
-                                <button
-                                    onClick={() => setShowMoveSubtaskDateCalendar(false)}
-                                    className="p-2 -m-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-on-surface-variant-light dark:text-on-surface-variant-dark"
-                                    aria-label="back to quick options"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                                    </svg>
-                                </button>
-                            ) : (
-                                <div></div>
-                            )}
-                            <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark">
-                                {showMoveSubtaskDateCalendar ? 'select date' : 'move subtask to date'}
-                            </h3>
-                            <div className="w-9"></div>
-                        </div>
-
-                        {/* Subtask title - only show when not in calendar view */}
-                        {!showMoveSubtaskDateCalendar && (
-                            <p className="user-text text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark mb-4">
-                                {subtaskToMove.subtask.title}
-                            </p>
-                        )}
-
-                        {/* Content area - either quick options or calendar */}
-                        <div className="flex-1 mb-4 min-h-[200px] relative overflow-hidden">
-                            <div className={`transition-all duration-300 ease-in-out ${showMoveSubtaskDateCalendar ? 'opacity-0 absolute inset-0 pointer-events-none' : 'opacity-100 relative'}`}>
-                                <div className="space-y-2">
-                                    <button
-                                        data-move-subtask-date-button
-                                        data-date={getTomorrow()}
-                                        onClick={() => handleQuickSubtaskDateSelect(getTomorrow())}
-                                        onMouseDown={(e) => {
-                                            e.preventDefault();
-                                            const target = e.currentTarget;
-                                            // Immediately set active color since this button will be selected
-                                            const bgColor = getActiveButtonColor();
-                                            target.style.setProperty('background-color', bgColor, 'important');
-                                        }}
-                                        onMouseUp={(e) => {
-                                            const target = e.currentTarget;
-                                            const bgColor = getActiveButtonColor();
-                                            requestAnimationFrame(() => {
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            });
-                                        }}
-                                        onTouchStart={(e) => {
-                                            // Don't use preventDefault in passive listeners
-                                            const target = e.currentTarget;
-                                            // Immediately set active color since this button will be selected
-                                            const bgColor = getActiveButtonColor();
-                                            target.style.setProperty('background-color', bgColor, 'important');
-                                        }}
-                                        onTouchEnd={(e) => {
-                                            const target = e.currentTarget;
-                                            const bgColor = getActiveButtonColor();
-                                            requestAnimationFrame(() => {
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            });
-                                        }}
-                                        className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${selectedMoveSubtaskDate === getTomorrow()
-                                            ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
-                                            : 'bg-surface-variant-light dark:bg-surface-variant-dark hover:bg-surface-variant-light/80 dark:hover:bg-surface-variant-dark/80 text-on-surface-light dark:text-on-surface-dark'
-                                            }`}
-                                        style={{
-                                            WebkitTapHighlightColor: 'transparent',
-                                            backgroundColor: selectedMoveSubtaskDate === getTomorrow()
-                                                ? getActiveButtonColor()
-                                                : undefined
-                                        }}
-                                    >
-                                        tomorrow
-                                    </button>
-                                    <button
-                                        data-move-subtask-date-button
-                                        data-date={getDayAfterTomorrow()}
-                                        onClick={() => handleQuickSubtaskDateSelect(getDayAfterTomorrow())}
-                                        onMouseDown={(e) => {
-                                            e.preventDefault();
-                                            const target = e.currentTarget;
-                                            // Immediately set active color since this button will be selected
-                                            const bgColor = getActiveButtonColor();
-                                            target.style.setProperty('background-color', bgColor, 'important');
-                                        }}
-                                        onMouseUp={(e) => {
-                                            const target = e.currentTarget;
-                                            const bgColor = getActiveButtonColor();
-                                            requestAnimationFrame(() => {
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            });
-                                        }}
-                                        onTouchStart={(e) => {
-                                            // Don't use preventDefault in passive listeners
-                                            const target = e.currentTarget;
-                                            // Immediately set active color since this button will be selected
-                                            const bgColor = getActiveButtonColor();
-                                            target.style.setProperty('background-color', bgColor, 'important');
-                                        }}
-                                        onTouchEnd={(e) => {
-                                            const target = e.currentTarget;
-                                            const bgColor = getActiveButtonColor();
-                                            requestAnimationFrame(() => {
-                                                target.style.setProperty('background-color', bgColor, 'important');
-                                            });
-                                        }}
-                                        className={`w-full text-left px-4 py-3 rounded-xl text-body-large ${selectedMoveSubtaskDate === getDayAfterTomorrow()
-                                            ? 'bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark'
-                                            : 'bg-surface-variant-light dark:bg-surface-variant-dark hover:bg-surface-variant-light/80 dark:hover:bg-surface-variant-dark/80 text-on-surface-light dark:text-on-surface-dark'
-                                            }`}
-                                        style={{
-                                            WebkitTapHighlightColor: 'transparent',
-                                            backgroundColor: selectedMoveSubtaskDate === getDayAfterTomorrow()
-                                                ? getActiveButtonColor()
-                                                : undefined
-                                        }}
-                                    >
-                                        day after tomorrow
-                                    </button>
-                                    <button
-                                        onClick={handleShowSubtaskCalendar}
-                                        className="w-full text-left px-4 py-3 rounded-xl bg-surface-variant-light dark:bg-surface-variant-dark hover:bg-surface-variant-light/80 dark:hover:bg-surface-variant-dark/80 transition-colors text-body-large text-on-surface-light dark:text-on-surface-dark flex items-center justify-between"
-                                    >
-                                        <span>select date</span>
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                                        </svg>
-                                    </button>
-                                </div>
-                            </div>
-                            <div className={`transition-all duration-300 ease-in-out ${showMoveSubtaskDateCalendar ? 'opacity-100 relative' : 'opacity-0 absolute inset-0 pointer-events-none'}`}>
-                                <div className="w-full">
-                                    <Calendar
-                                        selectedDate={selectedMoveSubtaskDate}
-                                        onDateChange={(date) => {
-                                            setSelectedMoveSubtaskDate(date);
-                                        }}
-                                        embedded={true}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Save button - always visible at bottom */}
-                        <button
-                            onClick={handleMoveSubtaskDateSave}
-                            disabled={!selectedMoveSubtaskDate}
-                            className="w-full px-4 py-3 rounded-xl bg-primary-light dark:bg-primary-dark hover:bg-primary-light/90 dark:hover:bg-primary-dark/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-body-large font-medium text-on-primary-light dark:text-on-primary-dark"
-                        >
-                            save
-                        </button>
-                    </div>
-                </div>
-            )}
+            {isCalendarOpen && <DateSheet title="choose a day" value={currentDate} onPick={handleDateSelect} onClose={() => setIsCalendarOpen(false)} />}
+            {moving && <DateSheet title={moving.subtask ? 'move subtask' : 'move task'} note={(moving.subtask ?? moving.task).title} hasShortcuts
+                tone={feedTone(lists.find(list => list.id === moving.task.listId)?.color ?? '')}
+                value={moving.subtask?.dueDate ?? moving.task.dueDate} onPick={moveTo} onClose={() => setMoving(null)} />}
 
             <div 
                 ref={scrollContainerRef}
@@ -1463,50 +864,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                 >
                     {unified && renderHabits ? renderHabits(renderMixedItems) : localSortedLists.length === 0 && initialDataStatus !== 'ready' ? (
                         <InitialDataState status={initialDataStatus} />
-                    ) : lists.length === 0 && unified ? (
-                        <button onClick={() => navigateTo?.("lists")} className="rounded-xl px-4 py-3 text-primary-light dark:text-primary-dark bg-surface-container-light dark:bg-surface-container-dark w-full text-left">create a list</button>
-                    ) : lists.length === 0 ? (
-                        // Empty state: No lists at all
-                        <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                            <div className="relative mb-6">
-                                <div className="w-20 h-20 rounded-full bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                    </svg>
-                                </div>
-                            </div>
-                            <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">
-                                Get started with lists
-                            </h3>
-                            <p className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark mb-6 max-w-sm">
-                                Create your first list to organize your tasks. Lists help you group related tasks together.
-                            </p>
-                            <div className="space-y-3 w-full max-w-sm">
-                                <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-2xl p-4 text-left">
-                                    <div className="flex items-start space-x-3">
-                                        <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                            </svg>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-1">
-                                                Create a list
-                                            </p>
-                                            <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                Go to the Lists tab to create your first list. You can organize tasks by project, category, or any way you like.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => navigateTo('lists')}
-                                    className="w-full px-6 py-3 rounded-2xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20"
-                                >
-                                    Go to Lists
-                                </button>
-                            </div>
-                        </div>
+                    ) : isFirstRun ? (
+                        firstRun
                     ) : localSortedLists.length > 0 ? (
                         localSortedLists.map((item) => (
                             <div
@@ -1647,76 +1006,11 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 {renderTaskList(item)}
                             </div>
                         ))
-                    ) : unified ? (
-                        <p className="px-2 py-3 text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">no tasks for this day</p>
-                    ) : (
-                        // Empty state: Has lists but no tasks for this day
-                        <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                            <div className="relative mb-6">
-                                <div className="w-20 h-20 rounded-full bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                </div>
-                            </div>
-                            <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">
-                                all done!
-                            </h3>
-                            <p className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark mb-6 max-w-sm">
-                                {currentDate === getToday() 
-                                    ? "you have no tasks for today."
-                                    : currentDate === getTomorrow()
-                                    ? "you have no tasks for tomorrow."
-                                    : "you have no tasks for this day."
-                                }
-                            </p>
-                            {tasks.length === 0 && (
-                                <div className="space-y-3 w-full max-w-sm">
-                                    <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-2xl p-4 text-left">
-                                        <div className="flex items-start space-x-3">
-                                            <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center">
-                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                                </svg>
-                                            </div>
-                                            <div className="flex-1">
-                                                <p className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-1">
-                                                    create your first task
-                                                </p>
-                                                <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                    tap the "create task" button below to add a new task. you can add details, set reminders, and organize by list.
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={onAddTask}
-                                        className="w-full px-6 py-3 rounded-2xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20 flex items-center justify-center space-x-2"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
-                                        </svg>
-                                        <span>create task</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    )}
+                    ) : nothingPlanned}
                 </div>
                 {unified && <div className="dashboard-bottom-space h-24" aria-hidden="true" />}
             </div>
-            {!unified && lists.length > 0 && (
-            <button
-                onClick={onAddTask}
-                className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"
-                aria-label="create new task"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
-                </svg>
-                <span>create task</span>
-            </button>
-            )}
+            {!unified && lists.length > 0 && !isFirstRun && <button type="button" className="fd-fab" aria-label="create new task" onClick={onAddTask}><Plus size={24} aria-hidden="true" />task</button>}
         </div>
     );
 };

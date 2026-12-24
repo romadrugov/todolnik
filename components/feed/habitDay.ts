@@ -27,6 +27,19 @@ export function habitDay(habit: Habit, date: string, today = getToday()) {
 }
 export type HabitDay = ReturnType<typeof habitDay>;
 
+/** The same habit with another progress on one day. */
+export const withProgress = (habit: Habit, date: string, value: number): Habit =>
+    ({ ...habit, currentProgress: { ...habit.currentProgress, [date]: value } });
+
+/** About twenty steps to a goal of any size: 1, 5, 10, 50, 100, 500 and so on. */
+export const goalStep = (habit: Habit): number => {
+    const target = habit.goalTarget ?? 1;
+    if (habit.goalType === 'time') return target > 10 ? 5 : 1;
+    let step = 1;
+    for (let i = 0; target / step > 20; i++) step *= i % 2 ? 2 : 5;
+    return step;
+};
+
 export const habitStreak = (habit: Habit, date: string, today = getToday()): number =>
     habit.type === 'avoid' ? getAvoidStreak(habit, date, today).count : getHabitStreak(habit, date < today ? date : today);
 

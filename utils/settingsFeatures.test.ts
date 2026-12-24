@@ -2,6 +2,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import type { Habit, List, Task } from '../types';
 import { motionAllowed } from '../components/feed/motion';
 import { applyAppearance, getTheme, setTheme } from './appearance';
+import { blendColors, parseColor } from './barColor';
 import { claimSettings, getAppSettings, parseSettings, saveLocalSetting } from './appSettings';
 import { getMultipleWeeks, orderWeekdays } from './dateUtils';
 import { getDayProgress, getProgressStats, getWeekProgress } from './dayProgress';
@@ -25,7 +26,7 @@ describe('account settings', () => {
         expect(parseSettings({ accent: 'plaid', weekStart: 'sun', unified: 'yes', carryForward: false, look: 'calm', density: 'huge', group: 'time', toString: true }))
             .toEqual({ weekStart: 'sun', carryForward: false, look: 'calm', group: 'time' });
         localStorage.setItem('todolnik.settings', 'broken');
-        expect(getAppSettings()).toEqual({ accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists', motion: true });
+        expect(getAppSettings()).toEqual({ accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists', doneLast: true, motion: true });
     });
     it('turns animations off for the whole page', () => {
         vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
@@ -71,6 +72,17 @@ describe('appearance', () => {
         saveLocalSetting('accent', 'violet');
         applyAppearance();
         expect(document.documentElement.hasAttribute('data-accent')).toBe(false);
+    });
+});
+
+describe('status bar color', () => {
+    it('shades the screen under a sheet and ignores layers without a color', () => {
+        expect(blendColors(['rgb(255, 251, 254)', 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.36)'])).toBe('#a3a1a3');
+        expect(blendColors(['rgb(255, 251, 254)', 'rgb(18, 16, 22)'])).toBe('#121016');
+        expect(blendColors([''])).toBeNull();
+    });
+    it('reads the color that a browser returns for color-mix()', () => {
+        expect(parseColor('color(srgb 1 0.5 0 / 0.5)')).toEqual({ rgb: [255, 127.5, 0], alpha: 0.5 });
     });
 });
 

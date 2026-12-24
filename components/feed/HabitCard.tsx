@@ -7,13 +7,12 @@ import { getToday } from '../../utils/dateUtils';
 import { getChallenge } from '../../utils/habitChallenge';
 import { feedTone } from '../../utils/listColors';
 import { logger } from '../../utils/logger';
-import ExtendChallengeModal from '../ExtendChallengeModal';
-import QuantityGoalModal from '../QuantityGoalModal';
-import RepeatChallengeModal from '../RepeatChallengeModal';
-import TimeGoalModal from '../TimeGoalModal';
+import ChallengeSheet, { MAX_CHALLENGE } from './ChallengeSheet';
 import HabitSheet from './HabitSheet';
 import { ChallengePath, HabitDrop, HabitMonth, HabitWeeks } from './HabitParts';
 import { ChallengeBadge, HabitWalk } from './HabitWalk';
+import QuantitySheet from './QuantitySheet';
+import TimerSheet from './TimerSheet';
 import { daysWord, formatAmount, habitDay, habitNote, habitStreak } from './habitDay';
 import { showParty, showSnack } from './snackbar';
 import { Chevron, Fold, Wave } from './ui';
@@ -37,7 +36,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
     const [isOpen, setIsOpen] = useState(false);
     /** A day whose goal is being edited, and whether to come back to the sheet. */
     const [editing, setEditing] = useState<{ date: string; back: boolean } | null>(null);
-    const [dialog, setDialog] = useState<'extend' | 'repeat' | null>(null);
+    const [challengeEdit, setChallengeEdit] = useState<{ kind: 'extend' | 'repeat'; back: boolean } | null>(null);
     const [month, setMonth] = useState((date < today ? date : today).slice(0, 7));
     useEffect(() => setMonth((date < today ? date : today).slice(0, 7)), [date, today]);
     const lastTap = useRef(0);
@@ -97,7 +96,11 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
             logger.error('Failed to update habit', error, 'HabitCard');
             showSnack('could not save the habit');
         });
-        setDialog(null);
+    };
+    /** One sheet at a time: this one comes instead of the sheet of the habit. */
+    const editChallenge = (kind: 'extend' | 'repeat') => {
+        setIsOpen(false);
+        setChallengeEdit({ kind, back: isOpen });
     };
 
     const name = canOpen
@@ -117,8 +120,8 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         <p>{challenge.total}-day challenge completed!</p>
         <p className="fd-note">{challenge.total} successful, {challenge.missed} missed</p>
         {onUpdate && <div className="flex gap-2 mt-2">
-            <button type="button" className="fd-pill" onClick={() => setDialog('extend')}><Plus size={18} aria-hidden="true" />extend</button>
-            <button type="button" className="fd-pill" onClick={() => setDialog('repeat')}><RotateCcw size={18} aria-hidden="true" />repeat</button>
+            {challenge.total < MAX_CHALLENGE && <button type="button" className="fd-pill" onClick={() => editChallenge('extend')}><Plus size={18} aria-hidden="true" />extend</button>}
+            <button type="button" className="fd-pill" onClick={() => editChallenge('repeat')}><RotateCcw size={18} aria-hidden="true" />repeat</button>
         </div>}
     </div>;
     const isAvoidToggle = habit.type === 'avoid' && !day.isGoal;
@@ -171,12 +174,13 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         </div>;
     }
 
-    const goalProps = editing && {
-        isOpen: true, habitTitle: habit.title, habitType: habit.type, goalTarget: habit.goalTarget ?? 1,
-        currentProgress: habit.currentProgress?.[editing.date] ?? 0,
-        onSave: (value: number) => setProgress(editing.date, value),
-        onClose: () => { setIsOpen(editing.back); setEditing(null); },
+    /** Time kept by a closed timer was not asked for, so it can be taken back. */
+    const saveTime = (on: string, minutes: number, isKept: boolean) => {
+        const before = habitDay(habit, on, today).value;
+        setProgress(on, minutes);
+        if (isKept && canOpen) showSnack(`${minutes} min saved`, store => store.updateGoalProgress(habit.id, on, before));
     };
+    const goalProps = editing && { habit, date: editing.date, tone, onClose: () => { setIsOpen(editing.back); setEditing(null); } };
     return <>
         <div className={tone} data-habit-view={view} data-habit-completed={day.isDone || undefined}>{card}</div>
         {isOpen && <HabitSheet habit={habit} date={date} tone={tone} display={{ ...display, view }} challenge={challenge} won={won}
@@ -189,11 +193,11 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
             }}
             onDay={canMark ? tapDay(true) : undefined}
             onEdit={onEdit && (() => onEdit(habit))} onDelete={onDelete && (() => onDelete(habit.id))} />}
-        {goalProps && (habit.goalType === 'time' ? <TimeGoalModal {...goalProps} /> : <QuantityGoalModal {...goalProps} goalUnit={habit.goalUnit || 'units'} />)}
-        {dialog === 'extend' && <ExtendChallengeModal isOpen onClose={() => setDialog(null)} habitTitle={habit.title} currentChallengeDays={challenge?.total ?? 30}
-            onConfirm={days => update({ challengeDays: Math.min(365, Math.max(1, days)) })} />}
-        {/* The history stays, only the start of the challenge moves. */}
-        {dialog === 'repeat' && <RepeatChallengeModal isOpen onClose={() => setDialog(null)} habitTitle={habit.title} currentChallengeDays={challenge?.total ?? 30}
-            onConfirm={days => update({ startDate: today, challengeDays: days >= 1 && days <= 365 ? days : 30 })} />}
+        {goalProps && (habit.goalType === 'time' ? <TimerSheet {...goalProps} onSave={(minutes, isKept) => saveTime(goalProps.date, minutes, isKept)} />
+            : <QuantitySheet {...goalProps} onSave={value => setProgress(goalProps.date, value)} />)}
+        {/* A repeat keeps the history, only the start of the challenge moves. */}
+        {challengeEdit && <ChallengeSheet kind={challengeEdit.kind} title={habit.title} days={challenge?.total ?? 30} tone={tone}
+            onClose={() => { setIsOpen(challengeEdit.back); setChallengeEdit(null); }}
+            onConfirm={days => update(challengeEdit.kind === 'extend' ? { challengeDays: days } : { startDate: today, challengeDays: days })} />}
     </>;
 }

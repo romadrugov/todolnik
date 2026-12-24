@@ -12,6 +12,7 @@ import { saveScrollPosition, getScrollPosition } from './utils/scrollPosition';
 import { logger } from './utils/logger';
 
 // Components
+import BarColor from './components/BarColor';
 import Header from './components/Header';
 import BottomNav from './components/BottomNav';
 
@@ -21,6 +22,7 @@ import ListsScreen from './screens/ListsScreen';
 import HabitsScreen from './screens/HabitsScreen';
 import AddTaskScreen from './screens/AddTaskScreen';
 import AddHabitScreen from './screens/AddHabitScreen';
+import type { HabitIdea } from './components/start/starters';
 import type { HabitForm } from './components/editor/habitForm';
 import type { TaskForm } from './components/editor/taskForm';
 import { holdsBack, holdsHashChange } from './utils/leaveGuard';
@@ -509,7 +511,7 @@ function App() {
         // If user is not authenticated and trying to access protected routes, redirect to login
         // BUT: Don't redirect if we're processing OAuth callback or still fetching
         // BUT: Preserve habits view if that's what was requested
-        // When no user, redirect to main login screen (not Profile's LoggedOutView — e.g. after "Проверить вход")
+        // When no user, redirect to main login screen (e.g. after "Проверить вход")
         if (!user && !isFetching && !isOAuthCallback && Date.now() >= oauthGracePeriodEndRef.current && initialView !== 'login' && initialView !== 'landing') {
             // If this is habits view, keep it - don't redirect to login (user might be authenticated soon)
             if (!isHabitsView) {
@@ -982,7 +984,7 @@ function App() {
         }, 0);
     };
 
-    const handleAddHabit = (dateForNewHabit: string) => openHabitEditor({ startDate: dateForNewHabit });
+    const handleAddHabit = (dateForNewHabit: string, idea?: HabitIdea) => openHabitEditor({ startDate: dateForNewHabit, ...idea });
 
     const handleDoneAddHabit = () => {
         // Close the editor even if the WebView no longer has a usable back entry.
@@ -1167,7 +1169,7 @@ function App() {
     const renderHabitSection = (renderMixedItems?: (items: HomeItem[]) => React.ReactNode) => (
         <HabitsScreen key={user?.id} embedded={unified} renderMixedItems={renderMixedItems}
                             navigateTo={navigateTo}
-                            onAddHabit={() => handleAddHabit(getToday())}
+                            onAddHabit={idea => handleAddHabit(getToday(), idea)}
                             habits={habits}
                             onToggleHabit={(habitId: string, date: string, index?: HabitCompletionAction) => {
                                 toggleHabitCompletion(habitId, date, index);
@@ -1199,7 +1201,7 @@ function App() {
             return (
                 <div className="flex flex-col h-full w-full bg-background-light dark:bg-background-dark">
                     <main className="flex-1 overflow-hidden flex items-center justify-center w-full">
-                        <WelcomeScreen navigateTo={navigateTo} />
+                        <WelcomeScreen />
                     </main>
                 </div>
             );
@@ -1270,7 +1272,7 @@ function App() {
                         // Save to localStorage whenever date changes
                         localStorage.setItem('tasksCurrentDate', date);
                     }} onAddTask={() => handleAddTask(currentDate)}
-                        onAddHabit={unified ? () => handleAddHabit(currentDate) : undefined}
+                        onAddHabit={unified ? idea => handleAddHabit(currentDate, idea) : undefined}
                         renderHabits={unified ? renderHabitSection : undefined}
                         navigateTo={navigateTo} onEditList={(listId) => setListIdToEditOnLists(listId)} />
                         {listIdToEditOnLists && (
@@ -1289,13 +1291,14 @@ function App() {
                     {!unified && screen === 'habits' && renderHabitSection()}
 
                 </main>
-                {!unified && screen !== 'login' && <BottomNav activeView={screen} navigateTo={navigateTo} unified={unified} />}
+                {!unified && screen !== 'login' && <BottomNav activeView={screen} navigateTo={navigateTo} />}
             </div>
         );
     };
 
     return (
         <div className="desktop-app app-height w-screen overflow-hidden font-sans antialiased relative">
+            <BarColor color="var(--bar-page)" />
             {renderContent()}
             <SnackbarHost />
         </div>

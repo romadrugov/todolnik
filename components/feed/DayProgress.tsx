@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
+import DotEater from './DotEater';
 import { showParty } from './snackbar';
-import { Wave } from './ui';
 
 /** How much of the day is done. `value` also counts parts of unfinished habits. */
 export default function DayProgress({ day, done, total, value, title, details }: { day: string; done: number; total: number; value: number; title: string; details: string }) {
@@ -16,7 +16,7 @@ export default function DayProgress({ day, done, total, value, title, details }:
         <div>
             <p><b className="font-medium">{complete ? 'all done!' : `of ${total} done`}</b>{!complete && `, ${total - done} to go`}</p>
             {/* An unfinished day never looks complete. */}
-            <Wave value={complete ? 1 : Math.min(value, 0.99)} label={`${title}: ${details}`} />
+            <DotEater key={day} done={done} total={total} value={complete ? 1 : Math.min(value, 0.99)} label={`${title}: ${details}`} />
         </div>
     </section>;
 }
