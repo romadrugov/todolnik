@@ -174,8 +174,6 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 @keyframes fd-bob { from { transform: translateY(1.5px); } to { transform: translateY(-1px); } }
 /* At the goal: turns to face us, hops for joy, waves the flag with one hand and greets with the other. */
 .fd-walk.is-done .fd-walker > g { animation: fd-hop .5s cubic-bezier(.3, 0, .4, 1) .5s 4; }
-.fd-walker .is-face { fill: none; stroke: var(--tone-card); stroke-width: 1.4; }
-.fd-walker .is-eyes { fill: var(--tone-card); }
 .fd-walk-hand { transform-origin: 16px 19px; animation: fd-greet .35s ease-in-out .6s infinite alternate; }
 @keyframes fd-greet { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
 .fd-walk-flag { transform-origin: 20px 19px; transform: rotate(6deg); animation: fd-raise .6s cubic-bezier(.3, 1.4, .6, 1) backwards, fd-wag .7s ease-in-out .6s infinite alternate; }
@@ -283,11 +281,10 @@ html[data-look="calm"]:not(.dark) .fd-switch > button:not([aria-pressed="true"])
 .fd-dots svg { display: block; height: 24px; overflow: visible; fill: currentColor; }
 .fd-dots circle { fill: var(--color-primary-container); }
 .fd-dots > .is-cherry > svg { width: 20px; height: 20px; }
-.fd-dots > .is-cherry circle { fill: #d92d3a; }
-.is-cherry path { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.is-cherry > svg > .is-stem { stroke: #5b8c3a; }
-.is-cherry > svg > .is-leaf { fill: #5b8c3a; }
-.is-cherry > svg > .is-shine { stroke: #ffc9cd; stroke-width: 1.3; }
+.fd-dots > .is-cherry > svg > circle { fill: currentColor; }
+.is-cherry path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.is-cherry > svg > .is-leaf { fill: currentColor; }
+.is-cherry > svg > .is-shine { stroke: var(--color-primary-container); stroke-width: 1.3; }
 .fd-eater > :is(g, .is-jaw) { transform-origin: 12px 12px; }
 .fd-eater > g { transform: rotate(-32deg); animation: fd-bite .32s ease-in-out infinite alternate; }
 .fd-eater > .is-jaw { transform: rotate(32deg); animation: fd-jaw .32s ease-in-out infinite alternate; }

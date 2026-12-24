@@ -39,8 +39,6 @@ export function HabitWalk({ habit, date }: { habit: Habit; date: string }) {
                         <path d="M20 19L27.5 16.5L30 9" />
                     </g>
                     <circle cx="18" cy="7.5" r="7" />
-                    <circle className="is-eyes" cx="15.4" cy="6.3" r="1.1" /><circle className="is-eyes" cx="20.6" cy="6.3" r="1.1" />
-                    <path className="is-face" d="M14.8 9.3Q18 12.8 21.2 9.3" />
                 </g> : <g>
                     <path className="is-arm is-back" d="M18 16L14 22L17 27" />
                     <path className="is-leg is-back" d="M17 27L18.5 35L15 43" />
