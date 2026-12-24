@@ -83,7 +83,7 @@
 .st-demo { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; animation: fd-rise var(--spring-slow-time) var(--spring-slow) backwards; }
 .st-demo > .fd-progress { background: var(--color-surface); color: var(--color-on-surface); }
 .st-demo .fd-dots circle { fill: var(--color-surface); }
-.st-demo .fd-ghost > .is-mouth { stroke: var(--color-surface); }
+.st-demo :is(.fd-ghost > .is-mouth, .is-cherry > svg > .is-shine) { stroke: var(--color-surface); }
 .st-demo-head { cursor: default; }
 .st-demo-habits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .st-demo .fd-tile { aspect-ratio: auto; height: 160px; }

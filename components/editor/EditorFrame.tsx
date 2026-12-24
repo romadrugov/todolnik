@@ -89,8 +89,8 @@ export type SaveState = 'ready' | 'missing' | 'unchanged' | 'blocked' | 'saving'
 export type EditorKind = 'task' | 'habit' | 'subtask' | 'list';
 
 /** Everything around the fields: the header, two columns (one under the other on a phone), the buttons and the questions. */
-export default function EditorFrame({ kind, isNew, tone, windowed, isStill = false, name, close, closeLayer, onSwitchKind, onDelete, deleteNote = 'will be gone for good.', save, notice, main, more }: {
-    kind: EditorKind; isNew: boolean; tone: string; windowed: boolean;
+export default function EditorFrame({ kind, isNew, windowed, isStill = false, name, close, closeLayer, onSwitchKind, onDelete, deleteNote = 'will be gone for good.', save, notice, main, more }: {
+    kind: EditorKind; isNew: boolean; windowed: boolean;
     /** Opened by the switch between task and habit: the window is already there. */
     isStill?: boolean;
     name: string;
@@ -116,7 +116,7 @@ export default function EditorFrame({ kind, isNew, tone, windowed, isStill = fal
         else return closeLayer();
         return true;
     };
-    return <EditorWindow windowed={windowed} label={title} panelClassName={`ed ${tone} ${isStill ? 'is-still' : ''}`} isStill={isStill} windowClassName={more ? undefined : `editor-window is-small is-${kind}`}
+    return <EditorWindow windowed={windowed} label={title} panelClassName={`ed fd-tone tone-primary ${isStill ? 'is-still' : ''}`} isStill={isStill} windowClassName={more ? undefined : `editor-window is-small is-${kind}`}
         onRequestClose={close.requestClose} closeNestedLayer={closeNestedLayer}>
         {!windowed && <BarColor color="var(--ed-page)" />}
         <div className="ed-head">

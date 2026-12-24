@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DayOfWeek, type Habit, type Task } from '../../types';
 import { dailyRepeat } from '../../utils/habitSchedule';
+import { accentListColor, feedTone } from '../../utils/listColors';
+import { ACCENTS } from '../../utils/appSettings';
 import { repeatText } from './format';
 import { habitFormOf, habitOfForm, habitSummary } from './habitForm';
 import { readImages, taskFormOf, taskOfForm } from './taskForm';
@@ -55,6 +57,10 @@ describe('habit form', () => {
         expect(habitOfForm(form, null)).toMatchObject({ approach: 'yes_no', dailyCount: 1, unit: undefined, startDate: '2026-12-23' });
         expect(habitOfForm({ ...form, dailyCount: 3 }, null)).toMatchObject({ dailyCount: 3, unit: 'cups' });
         expect(habitOfForm({ ...form, dailyCount: 3, type: 'avoid' }, null)).toMatchObject({ dailyCount: undefined, unit: undefined });
+    });
+    it('has a color for every accent, violet for an old habit without one', () => {
+        expect(ACCENTS.map(accent => feedTone(accentListColor(accent).color))).toEqual(ACCENTS.map(accent => `fd-tone tone-${accent}`));
+        expect(feedTone(habitFormOf({ id: 'h' }).color)).toBe('fd-tone tone-violet');
     });
     it('says the rules in one sentence', () => {
         expect(habitSummary(habitFormOf(habit))).toBe('45 min a day, every day, from tue, dec 1. 21-day challenge');

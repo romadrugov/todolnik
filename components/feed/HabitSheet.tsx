@@ -8,7 +8,7 @@ import { weeklyHabitDates } from '../../utils/habitSchedule';
 import EditDelete from './EditDelete';
 import { HabitWalk } from './HabitWalk';
 import Sheet from './Sheet';
-import { HabitDrop, HabitWeek, monthRate, PeriodNav, weekName } from './HabitParts';
+import { HabitDrop, HabitWeek, monthRate, PeriodNav, SlipButton, weekName } from './HabitParts';
 import { goalStep, habitDay, habitNote, habitStreak } from './habitDay';
 
 const VIEWS: { view: HabitDisplay['view']; name: string; icon: LucideIcon }[] = [
@@ -52,9 +52,10 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
                 <HabitDrop habit={habit} date={date} size="is-big" onTap={tap} />
                 {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`plus ${step}`} disabled={!day.canEdit || day.isDone} onClick={() => onStep(step)}><Plus size={26} aria-hidden="true" /></button>}
             </div>}
-            {day.canEdit && tap && (day.isGoal || isAvoidToggle) && <div className="flex justify-center"><button type="button" className={`fd-pill ${day.isSlip && isAvoidToggle ? 'is-slip' : ''}`} onClick={tap}>
-                {day.isGoal ? (habit.goalType === 'time' ? 'open timer' : 'enter a number') : day.isSlip ? 'unmark slip' : 'mark slip'}
-            </button></div>}
+            {day.canEdit && tap && (day.isGoal || isAvoidToggle) && <div className="flex justify-center">
+                {isAvoidToggle ? <SlipButton habit={habit} isSlip={day.isSlip} isBig onTap={tap} />
+                    : <button type="button" className="fd-pill" onClick={tap}>{habit.goalType === 'time' ? 'open timer' : 'enter a number'}</button>}
+            </div>}
             <div className="fd-stats">
                 <div><b className="fd-num">{habitStreak(habit, date, today)}</b>in a row</div>
                 <div><b className="fd-num">{getBestStreak(habit, today)}</b>best</div>

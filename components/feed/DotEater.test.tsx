@@ -11,6 +11,7 @@ it('has a dot for every item, eats one for each done and chases the ghost only a
     const render = (done: number) => act(async () => root.render(<DotEater done={done} total={14} value={done / 14} label="today" />));
     const count = (selector: string) => host.querySelectorAll(selector).length;
     await render(3);
+    expect([count('.is-cherry'), count('.is-cherry.is-eaten')]).toEqual([1, 0]);
     expect([count('.fd-dots > i'), count('.is-eaten')]).toEqual([14, 3]);
     await render(14);
     expect([count('.is-eaten'), count('.fd-ghost')]).toEqual([14, 0]);

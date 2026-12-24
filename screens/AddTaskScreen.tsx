@@ -11,7 +11,8 @@ import { taskFormOf, taskOfForm, type TaskForm } from '../components/editor/task
 import { Chevron, Fold, URGENCY_SHAPE } from '../components/feed/ui';
 import ImagePreview from '../components/ImagePreview';
 import { useStore } from '../context/AppContext';
-import { feedTone } from '../utils/listColors';
+import { getAppSettings } from '../utils/appSettings';
+import { accentListColor, feedTone } from '../utils/listColors';
 import { logger } from '../utils/logger';
 
 interface AddTaskScreenProps {
@@ -138,7 +139,8 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
 
     /** Creates the list named in the form. It has to reach the store before the task that refers to it. */
     const createList = async (id: string): Promise<string> => {
-        const created = await store.addList({ name: form.newLists.find(item => item.id === id)!.name } as Parameters<typeof store.addList>[0]);
+        const { color, textColor } = accentListColor(getAppSettings().accent);
+        const created = await store.addList({ name: form.newLists.find(item => item.id === id)!.name, color, textColor } as Parameters<typeof store.addList>[0]);
         if (!created) throw new Error('the list could not be created');
         // From now on a second try uses the list instead of making another one.
         setForm(current => ({ ...current, listId: created.id, newLists: current.newLists.filter(item => item.id !== id) }));
@@ -192,7 +194,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
         <div className={`ed-card ${isMissing ? 'is-missing' : ''}`}>
             <NameFields inputRef={nameRef} placeholder="what needs to be done?" title={form.title} details={form.details} hasFocus={isNew && !form.title} onChange={set} />
             <button type="button" className="ed-pick" aria-label={`list: ${listName ?? 'not chosen'}`} aria-expanded={open === 'list'} onClick={() => toggle('list')}>
-                <span className="fd-shape shape-cookie is-dot" aria-hidden="true" /><span className="user-text">{listName ?? 'choose a list'}</span><Chevron open={open === 'list'} size={20} />
+                <span className={list && feedTone(list.color)} aria-hidden="true"><span className="fd-shape shape-cookie is-dot" /></span><span className="user-text">{listName ?? 'choose a list'}</span><Chevron open={open === 'list'} size={20} />
             </button>
             <Fold open={open === 'list'}><div className="ed-chips">
                 {lists.map(item => <Chip key={item.id} isOn={item.id === listId} disabled={isViewOnly(item.id)} onClick={() => pickList(item.id)}>
@@ -259,7 +261,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
         </Group>
     </>;
     return <>
-        <EditorFrame kind="task" isNew={isNew} tone={feedTone(list?.color ?? '')} windowed={windowed} isStill={!!draft} name={task?.title ?? ''} close={close} closeLayer={closeLayer}
+        <EditorFrame kind="task" isNew={isNew} windowed={windowed} isStill={!!draft} name={task?.title ?? ''} close={close} closeLayer={closeLayer}
             onSwitchKind={onSwitchKind && !isUploading ? () => onSwitchKind({ ...form, subtasks: withNewSubtask(form.subtasks) }) : undefined}
             onDelete={canDelete ? remove : undefined} save={{ state, label, onClick: () => void save() }}
             notice={error || (isBlocked ? 'you can only view this list, so its tasks cannot be changed.' : '')} main={main} more={more} />

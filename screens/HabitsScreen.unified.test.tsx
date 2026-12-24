@@ -17,6 +17,7 @@ let host: HTMLDivElement, root: Root;
 const open = async (id: string, from: ParentNode = host) => act(async () => from.querySelector<HTMLButtonElement>('[data-habit-id="' + id + '"] .fd-cover')!.click());
 const sheet = () => document.querySelector<HTMLElement>('[role="dialog"]')!;
 const button = (text: string, parent: ParentNode = document) => [...parent.querySelectorAll('button')].find(b => b.textContent?.trim() === text)!;
+const slipButton = (parent: ParentNode) => parent.querySelector<HTMLButtonElement>('.fd-slip');
 const card = (id: string) => host.querySelector<HTMLElement>('[data-habit-id="' + id + '"]')!;
 describe('unified home', () => {
   beforeEach(() => {
@@ -228,7 +229,7 @@ describe('avoid streak widget',()=>{
             await act(async()=>app.render(<HabitsScreen embedded habits={[avoid]} currentDate={date} onToggleHabit={toggle}/>));
             await open('avoid',container);
             expect(dialog().querySelectorAll('[data-weekly-date]')).toHaveLength(7);
-            expect(button('mark slip',dialog())).toBeDefined();
+            expect(slipButton(dialog())?.title).toBe('mark slip');
             await act(async()=>dialog().querySelector<HTMLButtonElement>('[aria-label="previous week"]')!.click());
             const yesterday=dialog().querySelector<HTMLButtonElement>('[data-weekly-date="2026-01-04"] button')!;
             expect(yesterday.disabled).toBe(false);
@@ -268,21 +269,25 @@ describe('avoid streak widget',()=>{
         const avoid:Habit={...habits[0],id:'avoid',title:'avoid habit',type:'avoid',startDate:getYesterday(),challengeMode:true,challengeDays:30};
         const toggle=vi.fn();
         const render=(habit:Habit,view:'Challenge'|'Today'='Challenge')=>act(async()=>app.render(<HabitCard habit={habit} display={{view,weeks:1}} date={date} isExpanded={false} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
-        const slip=()=>container.querySelector<HTMLButtonElement>('.fd-pill[aria-pressed]')!;
+        const slip=()=>slipButton(container)!;
         try{
             await render(avoid);
             expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toMatch(/^\d+ days? in a row$/);
             expect(container.querySelector('.fd-drop')).toBeNull();
             expect(slip().getAttribute('aria-pressed')).toBe('false');
-            expect(slip().textContent).toBe('mark slip');
+            expect(slip().title).toBe('mark slip');
+            const calm=slip().innerHTML;
+            expect(slip().textContent).toBe('');
             await act(async()=>slip().click());
             expect(toggle).toHaveBeenCalledWith('avoid',date);
             await render({...avoid,completedOn:[date]});
             expect(slip().getAttribute('aria-pressed')).toBe('true');
-            expect(slip().textContent).toBe('slipped');
+            expect(slip().title).toBe('unmark slip');
+            // The figure on the button is another one.
+            expect(slip().innerHTML).not.toBe(calm);
             expect(container.querySelector('.fd-flame')).toBeNull();
             await render(avoid,'Today');
-            expect(slip().textContent).toBe('mark slip');
+            expect(slip().title).toBe('mark slip');
             expect(container.querySelector('.fd-flame')).not.toBeNull();
             expect(container.querySelector('.fd-drop')).toBeNull();
         }finally{act(()=>app.unmount());container.remove();}
@@ -306,11 +311,11 @@ describe('avoid streak widget',()=>{
             expect(count()).toBe('1');
             // A square without a neighbour takes the whole row.
             expect(home('avoid').dataset.homeSize).toBe('full');
-            await act(async()=>button('mark slip',sheet()).click());
+            await act(async()=>slipButton(sheet())!.click());
             expect(toggle).toHaveBeenCalledWith('avoid',date);
             await act(async()=>app.render(render({...avoid,completedOn:[date]})));
             expect(count()).toBe('0');
-            expect(button('unmark slip',sheet())).toBeDefined();
+            expect(slipButton(sheet())?.title).toBe('unmark slip');
             await act(async()=>button('today',sheet()).click());
             expect(count()).toBeUndefined();
             await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
