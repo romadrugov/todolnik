@@ -56,7 +56,6 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
     const metrics = metricsFor(form);
     const isAutomatic = isAutomaticMetric(form.metric);
     const badge = habitBadge(form);
-    const tone = feedTone(form.color);
 
     const save = async () => {
         if (!hasTitle) {
@@ -116,7 +115,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
     const closeLayer = () => { if (!open) return false; setOpen(null); return true; };
 
     const main = <>
-        <div className={`ed-card ${isMissing ? 'is-missing' : ''}`}>
+        <div className={`ed-card ${feedTone(form.color)} ${isMissing ? 'is-missing' : ''}`}>
             <div className="ed-card-top">
                 <div><NameFields inputRef={nameRef} placeholder="name the habit" title={form.title} details={form.details} hasFocus={isNew && !form.title} onChange={set} /></div>
                 <span className={`ed-badge fd-shape fd-num ${badge ? 'shape-cookie' : isDo ? 'shape-circle' : 'shape-sunny'}`} aria-hidden="true">
@@ -185,7 +184,7 @@ const AddHabitScreen: React.FC<AddHabitScreenProps> = ({ onDone, habitToEdit, wi
                 isOn={form.resetChallengeOnFailure} onChange={resetChallengeOnFailure => set({ resetChallengeOnFailure })} />}
         </Group>
     </>;
-    return <EditorFrame kind="habit" isNew={isNew} tone={tone} windowed={windowed} isStill={!!draft} name={habit?.title ?? ''} close={close} closeLayer={closeLayer}
+    return <EditorFrame kind="habit" isNew={isNew} windowed={windowed} isStill={!!draft} name={habit?.title ?? ''} close={close} closeLayer={closeLayer}
         onSwitchKind={onSwitchKind && (() => onSwitchKind(form))} onDelete={isNew ? undefined : remove}
         save={{ state, label, onClick: () => void save() }} notice={error} main={main} more={more} />;
 };

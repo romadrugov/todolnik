@@ -1,6 +1,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { accentListColor } from '../utils/listColors';
 import type { List } from '../types';
 import AddTaskScreen from './AddTaskScreen';
 
@@ -55,7 +56,7 @@ it('asks for a list when there is no default one, and creates the named list fir
     await type('list name', 'trip');
     await click('add');
     await click('save task');
-    expect(store.current.addList).toHaveBeenCalledWith({ name: 'trip' });
+    expect(store.current.addList).toHaveBeenCalledWith({ name: 'trip', ...accentListColor('violet') });
     expect(store.current.addTask).toHaveBeenCalledWith(expect.objectContaining({ listId: 'created' }), expect.anything());
 });
 it('stays open with the text when saving fails', async () => {

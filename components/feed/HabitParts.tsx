@@ -5,6 +5,23 @@ import { daysSinceWeekStart, getDayOfWeekAbbr, getMultipleWeeks, getToday, toLoc
 import { weeklyHabitDates } from '../../utils/habitSchedule';
 import { daysWord, formatAmount, habitDay, habitNote, habitStreak, shortAmount } from './habitDay';
 
+/** Marks the slip of an avoid habit: somebody losing the ground, and sitting on it once it has happened. */
+export const SlipButton = ({ habit, isSlip, isBig, disabled, onTap }: { habit: Habit; isSlip: boolean; isBig?: boolean; disabled?: boolean; onTap: () => void }) => {
+    const label = isSlip ? 'unmark slip' : 'mark slip';
+    return <button type="button" className={`fd-slip ${isBig ? 'is-big' : ''}`} disabled={disabled} aria-pressed={isSlip} aria-label={`${label}: ${habit.title}`} title={label} onClick={onTap}>
+        {/* A new element for each state, so the figure tumbles every time. */}
+        {isSlip ? <svg key="down" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="11" cy="10.5" r="3.8" />
+            <path d="M11.5 17L13 25.5L20 20.5L25 26H28.5M11.5 18L6 25.5" />
+            <path className="is-thin" d="M3.5 7.5L5 8.5M9 2.5L9.5 4M16 3.5L15 5" />
+        </svg> : <svg key="up" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="8.5" cy="7" r="3.8" />
+            <path d="M11 12.5L15.5 19.5L21.5 17.5L27.5 11.5M15.5 19.5L21 23L27 22.5M11 12.5L17.5 11.5L20.5 6M11 12.5L6.5 16.5L3.5 21.5" />
+            <path className="is-thin" d="M8 28.5H24" />
+        </svg>}
+    </button>;
+};
+
 /** The round button of a habit: water rises in it until the day is done. */
 export function HabitDrop({ habit, date, size = '', onTap }: { habit: Habit; date: string; size?: '' | 'is-big' | 'is-mini'; onTap?: () => void }) {
     const day = habitDay(habit, date);
