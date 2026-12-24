@@ -12,6 +12,7 @@ import { saveScrollPosition, getScrollPosition } from './utils/scrollPosition';
 import { logger } from './utils/logger';
 
 // Components
+import BarColor from './components/BarColor';
 import Header from './components/Header';
 import BottomNav from './components/BottomNav';
 
@@ -1297,6 +1298,7 @@ function App() {
 
     return (
         <div className="desktop-app app-height w-screen overflow-hidden font-sans antialiased relative">
+            <BarColor color="var(--bar-page)" />
             {renderContent()}
             <SnackbarHost />
         </div>

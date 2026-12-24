@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, LoaderCircle, Trash2, X } from 'lucide-react';
+import BarColor from '../BarColor';
 import EditorWindow from '../EditorWindow';
 import { guardBack } from '../../utils/leaveGuard';
 import { logger } from '../../utils/logger';
@@ -72,6 +73,7 @@ export function useEditorSave(kind: EditorKind, leave: () => void) {
 const Dialog = ({ title, text, no, yes, onNo, onYes, isYesMain }: {
     title: string; text: React.ReactNode; no: string; yes: string; onNo: () => void; onYes: () => void; isYesMain?: boolean;
 }) => <div className="ed-dialog" role="alertdialog" aria-modal="true" aria-label={title}>
+    <BarColor color="rgb(0 0 0 / .42)" />
     <div>
         <h2>{title}</h2>
         <p>{text}</p>
@@ -116,6 +118,7 @@ export default function EditorFrame({ kind, isNew, tone, windowed, isStill = fal
     };
     return <EditorWindow windowed={windowed} label={title} panelClassName={`ed ${tone} ${isStill ? 'is-still' : ''}`} isStill={isStill} windowClassName={more ? undefined : `editor-window is-small is-${kind}`}
         onRequestClose={close.requestClose} closeNestedLayer={closeNestedLayer}>
+        {!windowed && <BarColor color="var(--ed-page)" />}
         <div className="ed-head">
             <button type="button" className="fd-icon" aria-label="close" onClick={close.requestClose}><X size={24} aria-hidden="true" /></button>
             {isNew && onSwitchKind

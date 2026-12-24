@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import BarColor from './BarColor';
 
 interface EditorWindowProps {
     /** Desktop: a window over the current screen. Otherwise the editor fills the screen. */
@@ -47,6 +48,7 @@ export default function EditorWindow({ windowed, label, onRequestClose, closeNes
                 if (windowed && pressedBackdropRef.current && event.target === event.currentTarget) onRequestClose();
             }}
         >
+            {windowed && <BarColor color="rgb(0 0 0 / .4)" />}
             <div
                 role={windowed ? 'dialog' : undefined}
                 aria-modal={windowed || undefined}

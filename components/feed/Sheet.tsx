@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import BarColor from '../BarColor';
 import { motionAllowed } from './motion';
 
 /** Runs the action after the sheet has gone, so a card that disappears does not cut the animation. */
@@ -137,6 +138,7 @@ export default function Sheet({ label, className = '', onClose, children, footer
 
     // React events pass through a portal to the card that opened the sheet, hence the stops.
     return createPortal(<div ref={root} className="font-sans" onClick={stop} onMouseDown={stop} onTouchStart={stopTouch} onTouchMove={stopTouch} onTouchEnd={stopTouch} onDragStart={stop} onKeyDown={stop}>
+        {!leaving && <BarColor color="rgb(0 0 0 / .36)" bottom="var(--fd-sheet)" />}
         <div ref={scrim} className={`fd-scrim ${leaving ? 'is-leaving' : ''}`} onClick={() => close()} />
         <div ref={panel} className={`fd-sheet ${leaving ? 'is-leaving' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
             <div ref={grab} className="fd-grab" aria-hidden="true" />

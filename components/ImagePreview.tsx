@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { TaskImage } from '../types';
+import BarColor from './BarColor';
 import { motionAllowed } from './feed/motion';
 
 const parse = (text: string): unknown => { try { return JSON.parse(text); } catch { return null; } };
@@ -198,6 +199,7 @@ function Viewer({ photos, initialIndex, onClose }: { photos: { url: string; capt
     // React events pass through a portal to the card that opened the viewer, hence the stops.
     return createPortal(<div ref={root} className={`ph font-sans ${isLeaving ? 'is-leaving' : ''} ${isZoomed ? 'is-zoomed' : ''}`} role="dialog" aria-modal="true" aria-label="photos" tabIndex={-1}
         onClick={stop} onMouseDown={stop} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop} onDragStart={stop} onKeyDown={stop}>
+        {!isLeaving && <BarColor color="rgb(18 16 22)" />}
         <div className="ph-bar">
             <button type="button" className="fd-icon" aria-label="close" onClick={close}><X size={24} aria-hidden="true" /></button>
             {last > 0 && <span className="fd-num" aria-live="polite">{index + 1} of {photos.length}</span>}

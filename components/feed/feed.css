@@ -14,6 +14,7 @@ html[data-look="calm"] .fd-tone {
 }
 html { --fd-calm-card: var(--color-surface); --fd-raised: var(--color-surface-container-high); --fd-panel: var(--color-surface); --fd-sheet: var(--color-surface-container-low); }
 html.dark { --fd-calm-card: var(--color-surface-container); --fd-raised: var(--color-surface-container-highest); --fd-panel: var(--color-surface-container); --fd-sheet: var(--color-surface-container); }
+html[data-look="calm"]:not(.dark) { --bar-page: var(--color-surface-container); }
 html[data-look="calm"]:not(.dark) .desktop-shell, html[data-look="calm"]:not(.dark) .desktop-list-detail,
 html[data-look="calm"]:not(.dark) .desktop-shell > header, html[data-look="calm"]:not(.dark) .desktop-list-detail > header { background: var(--color-surface-container); }
 
