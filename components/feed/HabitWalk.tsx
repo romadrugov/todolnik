@@ -32,7 +32,7 @@ export function HabitWalk({ habit, date }: { habit: Habit; date: string }) {
                 {day.isDone ? <g>
                     <path d="M16.5 30L13 43M19.5 30L23 43" />
                     <path className="is-body" d="M18 19V29" />
-                    <path className="fd-walk-hand" d="M16 19L8.5 16.5L5.5 9" />
+                    <path d="M16 19L8.5 16.5L5.5 9" />
                     <g className="fd-walk-flag">
                         <path className="is-pole" d="M30 13V-13" />
                         <path className="is-cloth" d="M30.5 -13C34 -16 38 -10 43 -13V-3C38 0 34 -6 30.5 -3Z" />
