@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DayOfWeek, type Habit } from '../types';
-import { getBestStreak, getChallenge } from './habitChallenge';
+import { getBestStreak, getChallenge, getChallengeOn } from './habitChallenge';
 
 const today = '2026-12-24', yesterday = '2026-12-23', tomorrow = '2026-12-25';
 const avoid: Habit = { id: 'h', title: 'avoid', type: 'avoid', startDate: '2026-12-20', completedOn: [], color: '', textColor: '', position: 0,
@@ -12,6 +12,15 @@ describe('today in a challenge', () => {
         const slipped = { ...avoid, completedOn: [today] };
         expect(getChallenge(slipped, today)).toMatchObject({ completed: 4, today: { number: 5, state: 'slip' }, restartsTomorrow: true });
         expect(getChallenge(slipped, tomorrow)).toMatchObject({ completed: 1, today: { number: 1, state: 'counted' }, restartsTomorrow: false });
+    });
+    it('shows on another day how it stood then or what comes next', () => {
+        const slipped = { ...avoid, completedOn: [today] };
+        expect(getChallengeOn(slipped, today, today)).toMatchObject({ day: 5, isAhead: false });
+        expect(getChallengeOn(slipped, tomorrow, today)).toMatchObject({ completed: 0, day: 1, today: { number: 1 }, isAhead: true });
+        expect(getChallengeOn({ ...slipped, resetChallengeOnFailure: false }, tomorrow, today)).toMatchObject({ completed: 4, day: 5 });
+        expect(getChallengeOn(avoid, tomorrow, today)).toMatchObject({ completed: 5, day: 6, today: { number: 6 }, isAhead: true });
+        expect(getChallengeOn(slipped, yesterday, today)).toMatchObject({ completed: 4, day: 4, today: { number: 4, state: 'counted' }, isAhead: false });
+        expect(getChallengeOn({ ...avoid, challengeDays: 3 }, tomorrow, today)).toMatchObject({ isCompleted: true });
     });
     it('marks a slip on the first and on the last day', () => {
         expect(getChallenge({ ...avoid, completedOn: [yesterday, today] }, today)).toMatchObject({ completed: 0, day: 1, today: { number: 1, state: 'slip' } });

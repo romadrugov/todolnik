@@ -4,7 +4,7 @@ import type { Habit } from '../../types';
 import type { HabitCompletionAction } from '../../utils/habitProgress';
 import type { HabitDisplay } from '../../utils/unifiedHome';
 import { getToday } from '../../utils/dateUtils';
-import { getChallenge } from '../../utils/habitChallenge';
+import { getChallenge, getChallengeOn } from '../../utils/habitChallenge';
 import { feedTone } from '../../utils/listColors';
 import { logger } from '../../utils/logger';
 import ChallengeSheet, { MAX_CHALLENGE } from './ChallengeSheet';
@@ -43,12 +43,15 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
     const latestValue = useRef({ date: '', value: 0, at: 0 });
 
     const challenge = getChallenge(habit, today);
+    /** The challenge on the day of this page, which may be tomorrow. */
+    const shown = getChallengeOn(habit, date, today);
     const tone = feedTone(habit.color);
     const day = habitDay(habit, date, today);
     const streak = habitStreak(habit, date, today);
     const view = display.view === 'Challenge' && !challenge ? 'Today' : display.view;
-    // "Today" is one line anyway, so it does not fold.
-    const isExpanded = isOpenCard || view === 'Today';
+    // "Today" is one line anyway, and the way of a challenge is the whole point of its card: they do not fold.
+    const canFold = view !== 'Today' && view !== 'Challenge';
+    const isExpanded = isOpenCard || !canFold;
 
     const isWon = !!challenge?.isCompleted;
     const wasWon = useRef({ target: challenge?.total, isWon });
@@ -107,7 +110,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         ? <button type="button" className="fd-cover user-text" data-home-drag-surface="true" aria-haspopup="dialog" onClick={() => setIsOpen(true)}><span>{habit.title}</span></button>
         : <span className="block text-lg font-medium user-text">{habit.title}</span>;
     const drop = (size?: 'is-mini') => <HabitDrop habit={habit} date={date} size={size} onTap={canMark ? tap : undefined} />;
-    const underway = challenge && !challenge.isCompleted ? challenge : null;
+    const underway = shown && !shown.isCompleted ? shown : null;
     const flame = <StreakFlame streak={streak} challenge={underway} />;
     const firstDay = !underway && streak === 0 && today === habit.startDate ? 'first day' : '';
     const note = (...parts: string[]) => {
@@ -115,7 +118,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         return text ? <p className="fd-note user-text">{text}</p> : null;
     };
     const status = habitNote(habit, date, today);
-    const chevron = onToggleExpanded && view !== 'Today' && <button type="button" className="fd-icon" aria-expanded={isExpanded}
+    const chevron = onToggleExpanded && canFold && <button type="button" className="fd-icon" aria-expanded={isExpanded}
         aria-label={isExpanded ? 'collapse habit details' : 'expand habit details'} onClick={onToggleExpanded}><Chevron open={isExpanded} /></button>;
     const won = challenge?.isCompleted && <div className="fd-won">
         <p>{challenge.total}-day challenge completed!</p>
@@ -146,19 +149,21 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         </div>;
     } else {
         const isToday = view === 'Today';
+        /** Its day is marked on the way itself. */
+        const isWay = view === 'Challenge' && underway !== null;
         const isWalk = isToday && day.isAutomatic && day.isGoal;
         // The walk shows its own numbers and has the challenge in the corner.
         const isUnderway = day.isScheduled && !day.isDone && habit.currentProgress?.[date] != null;
-        const details = isWalk ? note(isUnderway ? '' : status) : isToday ? note(status) : view === 'Challenge' ? (!underway || day.isSlip) && note(status) : note(firstDay);
+        const details = isWalk ? note(isUnderway ? '' : status) : isToday ? note(status) : view === 'Challenge' ? (!isWay || day.isCounted) && note(status) : note(firstDay);
         // Something is always left to mark the day with, collapsed or not.
-        const action = isWalk ? underway && flame : isAvoidToggle && day.isScheduled ? slip : isExpanded && view === 'Weekly' ? null : isToday ? drop() : isExpanded ? pill : drop('is-mini');
-        const wave = isToday && !isWalk && habit.type === 'do' && (challenge && !day.isCounted ? !challenge.isCompleted && challenge.completed / challenge.total : day.isCounted && day.fraction);
+        const action = isWalk ? underway && flame : isWay ? flame : isAvoidToggle && day.isScheduled ? slip : isExpanded && view === 'Weekly' ? null : isToday ? drop() : isExpanded ? pill : drop('is-mini');
+        const wave = isToday && !isWalk && habit.type === 'do' && (shown && !day.isCounted ? !shown.isCompleted && shown.completed / shown.total : day.isCounted && day.fraction);
         card = <div className="fd-habit">
             <div className="fd-line">
                 <div className="is-grow">
                     <div className="fd-habit-name">
                         <h3>{name}</h3>
-                        {!isWalk && (!isToday || isAvoidToggle || underway) && flame}
+                        {!isWalk && !isWay && (!isToday || isAvoidToggle || underway) && flame}
                     </div>
                     {isExpanded && details}
                     {isToday && habit.details && <p className="fd-note user-text line-clamp-2">{habit.details}</p>}
@@ -167,12 +172,12 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
                 {chevron}
             </div>
             {isWalk && <HabitWalk habit={habit} date={date} />}
-            {typeof wave === 'number' && <Wave value={wave} label={day.isCounted ? `${habit.title}: ${formatAmount(day.value)} of ${formatAmount(day.target)}` : `${habit.title}: ${challenge?.completed} of ${challenge?.total} days`} />}
-            {isToday ? won : <Fold open={isExpanded}>{isExpanded && <div className="fd-body">
-                {view === 'Weekly' ? <HabitWeeks habit={habit} count={display.weeks} date={date} onDay={canMark ? tapDay(false) : undefined} />
-                    : view === 'Overall' ? <HabitMonth habit={habit} month={month} onMonth={setMonth} />
-                        : won || <ChallengePath completed={challenge!.completed} total={challenge!.total} today={challenge!.today} />}
-            </div>}</Fold>}
+            {typeof wave === 'number' && <Wave value={wave} label={day.isCounted ? `${habit.title}: ${formatAmount(day.value)} of ${formatAmount(day.target)}` : `${habit.title}: ${shown?.completed} of ${shown?.total} days`} />}
+            {!canFold ? won || (isWay && <div className="fd-body"><ChallengePath {...underway} habit={habit} date={date} onTap={canMark ? tap : undefined} /></div>)
+                : <Fold open={isExpanded}>{isExpanded && <div className="fd-body">
+                    {view === 'Weekly' ? <HabitWeeks habit={habit} count={display.weeks} date={date} onDay={canMark ? tapDay(false) : undefined} />
+                        : <HabitMonth habit={habit} month={month} onMonth={setMonth} />}
+                </div>}</Fold>}
         </div>;
     }
 
@@ -185,7 +190,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
     const goalProps = editing && { habit, date: editing.date, tone, onClose: () => { setIsOpen(editing.back); setEditing(null); } };
     return <>
         <div className={tone} data-habit-view={view} data-habit-completed={day.isDone || undefined}>{card}</div>
-        {isOpen && <HabitSheet habit={habit} date={date} tone={tone} display={{ ...display, view }} challenge={challenge} won={won}
+        {isOpen && <HabitSheet habit={habit} date={date} tone={tone} display={{ ...display, view }} challenge={shown} won={won}
             onClose={() => setIsOpen(false)} onDisplay={onDisplay}
             onTap={!canMark ? undefined : () => (day.isGoal ? setEditing({ date, back: true }) : toggle(date))}
             onStep={!canMark ? undefined : by => {

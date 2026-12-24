@@ -124,8 +124,6 @@ html[data-look="calm"] .fd-flame { background: color-mix(in srgb, var(--tone-acc
 .fd-tile .fd-count:has(> small:only-of-type) { margin-top: -6px; }
 .fd-note { font-size: .875rem; line-height: 1.25rem; color: var(--tone-muted); }
 .fd-body { padding-top: 12px; }
-/* Room at the sides for the mark of today, which is wider than the way under it. */
-.fd-habit > .fd-fold > div { margin-inline: -12px; padding-inline: 12px; }
 .fd-drop { position: relative; z-index: 1; isolation: isolate; flex: none; width: 72px; height: 72px; display: grid; place-items: center; overflow: hidden; text-align: center; background: var(--tone-track); color: var(--tone-on); font-size: 1.25rem; line-height: 1.5rem; transition: clip-path var(--spring-default-time) var(--spring-default), background-color .3s, transform var(--spring-fast-time) var(--spring-fast), color .2s; }
 .fd-drop:active:not(:disabled) { transform: scale(.9); }
 .fd-drop:disabled { cursor: default; }
@@ -257,15 +255,21 @@ html[data-look="calm"] .fd-habit .fd-pill:not(.is-on, .is-slip), html[data-look=
 .fd-path path { fill: none; stroke: var(--tone-track); stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; }
 .fd-path .is-walked { stroke: var(--tone-accent); transition: stroke-dasharray var(--spring-slow-time) var(--spring-slow); }
 .fd-path .is-days { stroke: var(--tone-on); stroke-width: 3.5; opacity: .35; }
-.fd-path .is-goal { fill: var(--tone-on); stroke: none; }
+.fd-path .is-goal path { fill: var(--tone-on); stroke: none; }
+.fd-path .is-goal .is-gap { fill: var(--tone-card); stroke: var(--tone-card); stroke-width: 7; }
+.fd-path .is-goal text { fill: var(--tone-card); font-size: 15px; font-weight: 700; }
+.fd-path .is-goal.is-long text { font-size: 12.5px; }
+.fd-way { position: relative; }
 /* Today on the way: a ring in the colour of the card cuts it out of the line. A slip is a cross, here and in the calendars. */
-.fd-path-today .is-ring { stroke: var(--tone-card); stroke-width: 3; }
-.fd-path-today .is-ring { fill: var(--tone-on); }
-.fd-path-today .is-core { fill: var(--tone-card); }
-.fd-path-today.is-open .is-ring { fill: var(--tone-card); stroke: var(--tone-on); }
-.fd-path-today.is-open .is-core { fill: var(--tone-on); }
-.fd-path-today.is-slip .is-ring { fill: var(--tone-muted); }
-.fd-path .fd-path-today path { stroke: var(--tone-card); stroke-width: 3.5; }
+.fd-way-day { position: absolute; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; }
+.fd-way-day > button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 24px; }
+.fd-way-day > button:focus-visible { outline: 3px solid var(--color-primary); }
+.fd-way-day span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 17px; background: var(--tone-on); color: var(--tone-card); box-shadow: 0 0 0 3px var(--tone-card); transition: border-radius var(--spring-fast-time) var(--spring-fast), transform var(--spring-fast-time) var(--spring-fast), background-color .2s; }
+.fd-way-day > button:active span { transform: scale(.88); }
+.fd-way-day i { width: 12px; height: 12px; border-radius: 6px; background: currentColor; }
+.fd-way-day.is-slip span { border-radius: 11px; background: var(--tone-muted); }
+.fd-way-day:is(.is-open, .is-ahead) span { border: 3px solid var(--tone-on); background: var(--tone-card); color: var(--tone-on); }
+.fd-way-day.is-ahead span { width: 22px; height: 22px; }
 
 /* Top of the home screen */
 .fd-list-button { background: var(--color-surface-container-high); color: var(--color-on-surface-variant); }
