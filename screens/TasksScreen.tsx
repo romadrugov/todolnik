@@ -4,6 +4,8 @@ import { getTasksForDate } from '../utils/dayProgress';
 import MixedHomeList from '../components/MixedHomeList';
 import type { HomeItem } from '../utils/unifiedHome';
 import CreateItemMenu from '../components/CreateItemMenu';
+import FirstRun from '../components/start/FirstRun';
+import type { HabitIdea } from '../components/start/starters';
 import InitialDataState from '../components/InitialDataState';
 import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { useStore } from '../context/AppContext';
@@ -39,7 +41,7 @@ interface TasksScreenProps {
     currentDate: string;
     setCurrentDate: (date: string) => void;
     onAddTask: () => void;
-    onAddHabit?: () => void;
+    onAddHabit?: (idea?: HabitIdea) => void;
     renderHabits?: (renderMixedItems: (items: HomeItem[]) => React.ReactNode) => React.ReactNode;
     navigateTo: (view: import('../types').View) => void;
     onEditList?: (listId: string) => void;
@@ -865,6 +867,10 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             onToggle={handleToggle} onEditTask={onEditTask} onEditSubtask={onEditSubtask} onDeleteTask={deleteTask} onSkipTask={skipTask}
             onMoveDate={handleMoveDateClick} onMoveSubtaskDate={handleMoveSubtaskDateClick} />
     );
+    // Nothing was ever added, or everything is deleted: the way to the first task instead of an empty day.
+    const isFirstRun = tasks.length === 0 && (!unified || habits.length === 0);
+    const firstRun = <FirstRun date={currentDate} onAddTask={onAddTask} onAddHabit={onAddHabit} />;
+    const nothingPlanned = <div className="fd-empty"><span className="fd-shape shape-sunny"><Check size={36} aria-hidden="true"/></span><p>nothing planned for this day</p></div>;
     const renderMixedItems = (habitItems: HomeItem[]) => {
         const listItems = byTime ? timeGroups.map(item => ({ id: item.id, completed: item.allCompleted && !justFinished.has(item.id), node: renderTimeGroup(item) })) :
             localSortedLists.map(item => ({ id: "list:" + item.list.id, completed: item.allCompleted && !justFinished.has(item.list.id), node: renderTaskList(item) }));
@@ -875,8 +881,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         listIds.push(...TIME_GROUP_IDS);
         const allIds = localStorage.getItem('todolnik.habitsFirst') === 'false' ? [...listIds, ...habitIds] : [...habitIds, ...listIds];
         const empty = initialDataStatus !== 'ready' ? <InitialDataState status={initialDataStatus}/> :
-            lists.length === 0 ? <button onClick={() => navigateTo("lists")} className="fd-switch"><span className="w-full rounded-3xl px-5 py-4 text-left font-medium bg-primary-container-light dark:bg-primary-container-dark text-on-primary-container-light dark:text-on-primary-container-dark">create a list</span></button> :
-            <div className="fd-empty"><span className="fd-shape shape-sunny"><Check size={36} aria-hidden="true"/></span><p>nothing planned for this day</p></div>;
+            isFirstRun ? firstRun :
+            nothingPlanned;
         return <MixedHomeList key={user?.id ?? ""} items={[...habitItems, ...listItems]} allIds={allIds} userId={user?.id ?? ""} empty={empty} day={currentDate} isSwiping={swipeOffset !== 0}/>;
     };
 
@@ -926,7 +932,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     </button>
                 </div>
                 {isDashboard && dayProgress}
-                    {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={onAddHabit}/>}
+                    {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={() => onAddHabit()}/>}
                 </div>
                 {unified && <button type="button" aria-label="lists" onClick={() => navigateTo('lists')}
                     className="dashboard-lists-button desktop-lists-button hidden rounded-2xl bg-surface-light dark:bg-surface-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark">
@@ -1463,50 +1469,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                 >
                     {unified && renderHabits ? renderHabits(renderMixedItems) : localSortedLists.length === 0 && initialDataStatus !== 'ready' ? (
                         <InitialDataState status={initialDataStatus} />
-                    ) : lists.length === 0 && unified ? (
-                        <button onClick={() => navigateTo?.("lists")} className="rounded-xl px-4 py-3 text-primary-light dark:text-primary-dark bg-surface-container-light dark:bg-surface-container-dark w-full text-left">create a list</button>
-                    ) : lists.length === 0 ? (
-                        // Empty state: No lists at all
-                        <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                            <div className="relative mb-6">
-                                <div className="w-20 h-20 rounded-full bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                    </svg>
-                                </div>
-                            </div>
-                            <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">
-                                Get started with lists
-                            </h3>
-                            <p className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark mb-6 max-w-sm">
-                                Create your first list to organize your tasks. Lists help you group related tasks together.
-                            </p>
-                            <div className="space-y-3 w-full max-w-sm">
-                                <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-2xl p-4 text-left">
-                                    <div className="flex items-start space-x-3">
-                                        <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                            </svg>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-1">
-                                                Create a list
-                                            </p>
-                                            <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                Go to the Lists tab to create your first list. You can organize tasks by project, category, or any way you like.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => navigateTo('lists')}
-                                    className="w-full px-6 py-3 rounded-2xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20"
-                                >
-                                    Go to Lists
-                                </button>
-                            </div>
-                        </div>
+                    ) : isFirstRun ? (
+                        firstRun
                     ) : localSortedLists.length > 0 ? (
                         localSortedLists.map((item) => (
                             <div
@@ -1647,65 +1611,11 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                                 {renderTaskList(item)}
                             </div>
                         ))
-                    ) : unified ? (
-                        <p className="px-2 py-3 text-body-medium text-on-surface-variant-light dark:text-on-surface-variant-dark">no tasks for this day</p>
-                    ) : (
-                        // Empty state: Has lists but no tasks for this day
-                        <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                            <div className="relative mb-6">
-                                <div className="w-20 h-20 rounded-full bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                </div>
-                            </div>
-                            <h3 className="text-title-large font-semibold text-on-surface-light dark:text-on-surface-dark mb-2">
-                                all done!
-                            </h3>
-                            <p className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark mb-6 max-w-sm">
-                                {currentDate === getToday() 
-                                    ? "you have no tasks for today."
-                                    : currentDate === getTomorrow()
-                                    ? "you have no tasks for tomorrow."
-                                    : "you have no tasks for this day."
-                                }
-                            </p>
-                            {tasks.length === 0 && (
-                                <div className="space-y-3 w-full max-w-sm">
-                                    <div className="bg-surface-container-low-light dark:bg-surface-container-low-dark rounded-2xl p-4 text-left">
-                                        <div className="flex items-start space-x-3">
-                                            <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary-light/20 dark:bg-primary-dark/20 flex items-center justify-center">
-                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary-light dark:text-primary-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                                </svg>
-                                            </div>
-                                            <div className="flex-1">
-                                                <p className="text-title-small font-medium text-on-surface-light dark:text-on-surface-dark mb-1">
-                                                    create your first task
-                                                </p>
-                                                <p className="text-body-small text-on-surface-variant-light dark:text-on-surface-variant-dark">
-                                                    tap the "create task" button below to add a new task. you can add details, set reminders, and organize by list.
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={onAddTask}
-                                        className="w-full px-6 py-3 rounded-2xl bg-primary-light dark:bg-primary-dark text-on-primary-light dark:text-on-primary-dark font-medium hover:opacity-90 transition-opacity shadow-lg shadow-primary-light/20 dark:shadow-primary-dark/20 flex items-center justify-center space-x-2"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m6-6H6" />
-                                        </svg>
-                                        <span>create task</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    )}
+                    ) : nothingPlanned}
                 </div>
                 {unified && <div className="dashboard-bottom-space h-24" aria-hidden="true" />}
             </div>
-            {!unified && lists.length > 0 && (
+            {!unified && lists.length > 0 && !isFirstRun && (
             <button
                 onClick={onAddTask}
                 className="fixed bottom-24 right-6 h-14 px-4 bg-primary-container-light dark:bg-primary-container-dark rounded-2xl shadow-lg flex items-center space-x-3 text-on-primary-container-light dark:text-on-primary-container-dark transform active:scale-95 transition-transform z-20 ripple text-label-large"

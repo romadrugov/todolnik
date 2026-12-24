@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-const Eater = () => <svg className="fd-eater" viewBox="0 0 24 24" aria-hidden="true">
+export const Eater = () => <svg className="fd-eater" viewBox="0 0 24 24" aria-hidden="true">
     <path className="is-jaw" d="M0 12A12 12 0 0 0 24 12Z" />
     <g>
         <path d="M0 12A12 12 0 0 1 24 12Z" />

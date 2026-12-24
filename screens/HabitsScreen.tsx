@@ -1,5 +1,7 @@
 import { useHomePreferences } from '../context/HomePreferencesContext';
 import { isHabitCompletedForDate } from '../utils/dailyHabitProgress';
+import HabitIdeas from '../components/start/HabitIdeas';
+import type { HabitIdea } from '../components/start/starters';
 import InitialDataState from '../components/InitialDataState';
 import { useStore } from '../context/AppContext';
 import type { HabitCompletionAction } from '../utils/habitProgress';
@@ -13,7 +15,7 @@ import { getMultipleWeeks, getToday } from '../utils/dateUtils';
 interface HabitsScreenProps {
     embedded?: boolean;
     renderMixedItems?: (items: HomeItem[]) => React.ReactNode;
-    onAddHabit?: () => void;
+    onAddHabit?: (idea?: HabitIdea) => void;
     navigateTo?: (view: View) => void;
     habits?: Habit[]; // Will come from context later
     onToggleHabit?: (habitId: string, date: string, index?: HabitCompletionAction) => void;
@@ -878,32 +880,12 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
                     <InitialDataState status={initialDataStatus} />
                 ) : !renderMixedItems && sortedHabits.length === 0 ? (
                     embedded ? null : (
-                    // Empty state
-                    <div className="flex flex-col items-center justify-center h-full px-6">
-                        <div className="text-center space-y-4">
-                            <div className="w-20 h-20 rounded-full bg-primary-container-light dark:bg-primary-container-dark flex items-center justify-center mx-auto mb-6">
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    className="h-10 w-10 text-primary-light dark:text-primary-dark"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={1.5}
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                    />
-                                </svg>
-                            </div>
-                            <h2 className="text-headline-medium font-semibold text-on-surface-light dark:text-on-surface-dark">
-                                no habits yet
-                            </h2>
-                            <p className="text-body-large text-on-surface-variant-light dark:text-on-surface-variant-dark max-w-sm">
-                                track your daily habits and build consistency. create your first habit to get started!
-                            </p>
-                        </div>
+                    <div className="st-first">
+                        <section className="fd-tone tone-primary st-hero">
+                            <h2 className="fd-title">start small</h2>
+                            <p>one habit a day is enough. pick one or make your own</p>
+                        </section>
+                        <HabitIdeas onPick={idea => onAddHabit?.(idea)} />
                     </div>
                     )
                 ) : (
