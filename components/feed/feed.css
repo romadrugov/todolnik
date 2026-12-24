@@ -174,8 +174,16 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 /* The goal is reached: both arms up. */
 .fd-walk.is-done .is-leg { transform: rotate(-10deg); }
 .fd-walk.is-done .is-leg.is-back { transform: rotate(14deg); }
-.fd-walk.is-done .is-arm { transform: rotate(-120deg); }
 .fd-walk.is-done .is-arm.is-back { transform: rotate(130deg); }
+/* At the goal: takes the flag, hops for joy and waves it. */
+.fd-walk.is-done .fd-walker > g { animation: fd-hop .5s cubic-bezier(.3, 0, .4, 1) .5s 4; }
+.fd-walk-flag { transform-origin: 18px 16px; transform: rotate(-8deg); animation: fd-raise .6s cubic-bezier(.3, 1.4, .6, 1) backwards, fd-wag .7s ease-in-out .6s infinite alternate; }
+.fd-walker .is-pole { stroke-width: 2.5; }
+.fd-walker .is-cloth { fill: currentColor; stroke-width: 1.5; transform-origin: 27px 0; animation: fd-flutter .45s ease-in-out infinite alternate; }
+@keyframes fd-hop { 40% { transform: translateY(-6px); } }
+@keyframes fd-raise { from { transform: rotate(80deg); } to { transform: rotate(-14deg); } }
+@keyframes fd-wag { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+@keyframes fd-flutter { from { transform: skewY(-7deg); } to { transform: skewY(7deg) scaleX(.93); } }
 .fd-tile { position: relative; width: 100%; aspect-ratio: 1; padding: 14px; display: flex; flex-direction: column; align-items: center; border-radius: 28px; background: var(--tone-card); text-align: center; transition: border-radius var(--spring-fast-time) var(--spring-fast); }
 .fd-tile:is(button):active, .fd-tile:has(.fd-cover:active) { border-radius: 18px; }
 .fd-tile .fd-cover, .fd-tile-name { text-align: center; font-size: 1rem; line-height: 1.25rem; font-weight: 500; }
@@ -249,6 +257,28 @@ html[data-look="calm"]:not(.dark) .fd-switch > button:not([aria-pressed="true"])
 .fd-progress-count { font-size: 2.5rem; line-height: 2.75rem; font-stretch: 118%; letter-spacing: -1px; }
 .fd-progress > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .fd-progress p { font-size: .875rem; line-height: 1.25rem; }
+/* Stops lie from half an eater after the left edge to half an eater before the right one. */
+.fd-dots { position: relative; height: 24px; container-type: inline-size; color: var(--color-primary); --step: calc((100cqw - 24px) / var(--dots)); }
+.fd-dots > :is(i, span) { position: absolute; top: 50%; left: calc(12px + var(--step) * var(--at)); }
+.fd-dots > i { --dot: clamp(2px, calc(var(--step) * .5), 6px); width: var(--dot); height: var(--dot); margin: calc(var(--dot) / -2); border-radius: 50%; background: currentColor; transition: opacity .1s .3s, transform .1s .3s; }
+.fd-dots > i:nth-last-child(2) { --dot: clamp(4px, calc(var(--step) * .8), 11px); }
+.fd-dots > .is-eaten { opacity: 0; transform: scale(0); }
+.fd-dots > span { margin: -12px; transition: left .6s cubic-bezier(.4, 0, .3, 1); }
+.fd-dots svg { display: block; height: 24px; overflow: visible; fill: currentColor; }
+.fd-dots circle { fill: var(--color-primary-container); }
+.fd-eater > :is(g, .is-jaw) { transform-origin: 12px 12px; }
+.fd-eater > g { transform: rotate(-32deg); animation: fd-bite .32s ease-in-out infinite alternate; }
+.fd-eater > .is-jaw { transform: rotate(32deg); animation: fd-jaw .32s ease-in-out infinite alternate; }
+@keyframes fd-bite { to { transform: rotate(-3deg); } }
+@keyframes fd-jaw { to { transform: rotate(3deg); } }
+/* The chase starts where the last dot was eaten: at the right end, to the left. */
+.fd-chase { width: calc(100% - 66px); transform: translateX(100%); animation: fd-chase 9s linear infinite; }
+.fd-chase > div { display: flex; justify-content: space-between; width: 66px; transform: scaleX(-1); animation: fd-turn 9s linear infinite; }
+.fd-ghost { opacity: .6; animation: fd-float .5s ease-in-out infinite alternate; }
+.fd-ghost > .is-mouth { fill: none; stroke: var(--color-primary-container); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes fd-chase { 0%, 100% { transform: translateX(100%); } 47%, 50% { transform: none; } 97% { transform: translateX(100%); } }
+@keyframes fd-turn { 0%, 47% { transform: scaleX(-1); } 50%, 97% { transform: none; } 100% { transform: scaleX(-1); } }
+@keyframes fd-float { from { transform: translateY(1px); } to { transform: translateY(-1.5px); } }
 .dashboard-create-trigger { box-shadow: 0 3px 10px rgb(0 0 0 / .22); transition: border-radius var(--spring-default-time) var(--spring-default), transform var(--spring-fast-time) var(--spring-fast); }
 .dashboard-create-trigger[aria-expanded="true"] { border-radius: 999px; }
 .dashboard-create-trigger > svg { transition: transform var(--spring-default-time) var(--spring-default); }
