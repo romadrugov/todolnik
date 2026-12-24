@@ -3,7 +3,8 @@ import { ChevronRight, List as ListIcon, Users } from 'lucide-react';
 import { isEqual } from 'lodash-es';
 import type { List } from '../../types';
 import { useStore } from '../../context/AppContext';
-import { feedTone, listColorOptions } from '../../utils/listColors';
+import { getAppSettings } from '../../utils/appSettings';
+import { accentListColor, feedTone, listColorOptions } from '../../utils/listColors';
 import { badgeShape } from '../feed/ui';
 import EditorFrame, { useEditorClose, useEditorSave, type SaveState } from './EditorFrame';
 import { ColorField, Group, NameFields } from './fields';
@@ -23,8 +24,9 @@ const ListEditor: React.FC<{
     const isNew = !list;
     const [initial] = useState(() => {
         if (list) return { title: list.name, color: list.color, textColor: list.textColor };
-        // A color that no other list has, while there is one.
-        const { color, textColor } = listColorOptions.find(option => !lists.some(item => feedTone(item.color) === feedTone(option.color))) ?? listColorOptions[0];
+        // A color that no other list has, while there is one. The one of the accent comes first.
+        const accent = accentListColor(getAppSettings().accent);
+        const { color, textColor } = [accent, ...listColorOptions].find(option => !lists.some(item => feedTone(item.color) === feedTone(option.color))) ?? accent;
         return { title: '', color, textColor };
     });
     const [form, setForm] = useState(initial);
@@ -67,12 +69,12 @@ const ListEditor: React.FC<{
     const label = !canEdit ? 'view only' : !name ? 'name the list first' : state === 'unchanged' ? 'no changes yet' : isNew ? 'create list' : 'save list';
     const people = list?.sharedWithAvatars?.length ?? 0;
 
-    return <EditorFrame kind="list" isNew={isNew} tone={feedTone(form.color)} windowed={windowed} name={list?.name ?? ''} close={close}
+    return <EditorFrame kind="list" isNew={isNew} windowed={windowed} name={list?.name ?? ''} close={close}
         closeLayer={() => { onClosePeople?.(); return !!onClosePeople; }}
         onDelete={list && isOwner ? () => remove(() => deleteList(list.id)) : undefined}
         deleteNote={taskCount ? `and its ${tasksText(taskCount)} will be gone for good.` : undefined}
         save={{ state, label, onClick: submit }} notice={error} main={<>
-            <div className={`ed-card ${isMissing ? 'is-missing' : ''}`}>
+            <div className={`ed-card ${feedTone(form.color)} ${isMissing ? 'is-missing' : ''}`}>
                 <div className="ed-card-top">
                     <div>
                         <NameFields inputRef={nameRef} placeholder="name the list" title={form.title} hasFocus={isNew} isReadOnly={!canEdit} onEnter={submit} onChange={set} />

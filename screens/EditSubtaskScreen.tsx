@@ -7,7 +7,6 @@ import { DateField, Group, NameFields, RepeatField, Row, Segments, SwitchRow } f
 import { dateText, isEveryDay, repeatText } from '../components/editor/format';
 import { useStore } from '../context/AppContext';
 import { getToday } from '../utils/dateUtils';
-import { feedTone } from '../utils/listColors';
 
 interface EditSubtaskScreenProps {
     onDone: () => void;
@@ -19,7 +18,7 @@ interface EditSubtaskScreenProps {
 }
 
 const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, taskId, windowed = false }) => {
-    const { tasks, lists, addSubtask, updateSubtask, deleteSubtask } = useStore();
+    const { tasks, addSubtask, updateSubtask, deleteSubtask } = useStore();
     const isNew = !subtask.id;
     const task = tasks.find(item => item.id === taskId);
     const taskDate = task?.dueDate || getToday();
@@ -70,7 +69,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
     const label = !title ? 'name the subtask first' : state === 'unchanged' ? 'no changes yet' : 'save subtask';
     const today = getToday();
 
-    return <EditorFrame kind="subtask" isNew={isNew} tone={feedTone(lists.find(item => item.id === task?.listId)?.color ?? '')} windowed={windowed} name={subtask.title} close={close}
+    return <EditorFrame kind="subtask" isNew={isNew} windowed={windowed} name={subtask.title} close={close}
         closeLayer={() => { setIsRepeatOpen(false); return isRepeatOpen; }}
         onDelete={isNew ? undefined : () => remove(() => deleteSubtask(taskId, subtask.id))}
         save={{ state, label, onClick: submit }} notice={error} main={<>

@@ -21,7 +21,7 @@ html[data-look="calm"]:not(.dark) .desktop-shell > header, html[data-look="calm"
 .fd-shape { display: grid; place-items: center; flex: none; transition: clip-path var(--spring-default-time) var(--spring-default), background-color .2s, transform var(--spring-fast-time) var(--spring-fast); }
 .fd-num { font-family: 'Roboto Flex', Roboto, sans-serif; font-stretch: 112%; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .fd-title { font-family: 'Roboto Flex', Roboto, sans-serif; font-stretch: 112%; font-weight: 650; letter-spacing: -.6px; font-size: 2rem; line-height: 2.375rem; }
-:is(.fd-icon, .fd-check, .fd-drop, .fd-pill, .fd-open, .fd-more, .fd-foot, .fd-sheet button, .fd-switch button, .fd-day, .fd-menu button, .fd-tile, .fd-list-card):focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+:is(.fd-icon, .fd-check, .fd-drop, .fd-pill, .fd-slip, .fd-open, .fd-more, .fd-foot, .fd-sheet button, .fd-switch button, .fd-day, .fd-menu button, .fd-tile, .fd-list-card):focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
 .fd-icon { width: 44px; height: 44px; display: grid; place-items: center; flex: none; border-radius: 22px; color: inherit; transition: border-radius var(--spring-fast-time) var(--spring-fast), background-color .15s; }
 .fd-icon:active { border-radius: 13px; background: color-mix(in srgb, currentColor 14%, transparent); }
@@ -172,18 +172,18 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 .is-walking .fd-walker :is(.is-leg.is-back, .is-arm:not(.is-back)) { animation: fd-stride .9s ease-in-out infinite alternate-reverse; }
 @keyframes fd-stride { from { transform: rotate(-28deg); } to { transform: rotate(30deg); } }
 @keyframes fd-bob { from { transform: translateY(1.5px); } to { transform: translateY(-1px); } }
-/* The goal is reached: both arms up. */
-.fd-walk.is-done .is-leg { transform: rotate(-10deg); }
-.fd-walk.is-done .is-leg.is-back { transform: rotate(14deg); }
-.fd-walk.is-done .is-arm.is-back { transform: rotate(130deg); }
-/* At the goal: takes the flag, hops for joy and waves it. */
+/* At the goal: turns to face us, hops for joy, waves the flag with one hand and greets with the other. */
 .fd-walk.is-done .fd-walker > g { animation: fd-hop .5s cubic-bezier(.3, 0, .4, 1) .5s 4; }
-.fd-walk-flag { transform-origin: 18px 16px; transform: rotate(-8deg); animation: fd-raise .6s cubic-bezier(.3, 1.4, .6, 1) backwards, fd-wag .7s ease-in-out .6s infinite alternate; }
+.fd-walker .is-face { fill: none; stroke: var(--tone-card); stroke-width: 1.4; }
+.fd-walker .is-eyes { fill: var(--tone-card); }
+.fd-walk-hand { transform-origin: 16px 19px; animation: fd-greet .35s ease-in-out .6s infinite alternate; }
+@keyframes fd-greet { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
+.fd-walk-flag { transform-origin: 20px 19px; transform: rotate(6deg); animation: fd-raise .6s cubic-bezier(.3, 1.4, .6, 1) backwards, fd-wag .7s ease-in-out .6s infinite alternate; }
 .fd-walker .is-pole { stroke-width: 2.5; }
-.fd-walker .is-cloth { fill: currentColor; stroke-width: 1.5; transform-origin: 27px 0; animation: fd-flutter .45s ease-in-out infinite alternate; }
+.fd-walker .is-cloth { fill: currentColor; stroke-width: 1.5; transform-origin: 30px 0; animation: fd-flutter .45s ease-in-out infinite alternate; }
 @keyframes fd-hop { 40% { transform: translateY(-6px); } }
-@keyframes fd-raise { from { transform: rotate(80deg); } to { transform: rotate(-14deg); } }
-@keyframes fd-wag { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+@keyframes fd-raise { from { transform: rotate(80deg); } to { transform: rotate(-3deg); } }
+@keyframes fd-wag { from { transform: rotate(-3deg); } to { transform: rotate(24deg); } }
 @keyframes fd-flutter { from { transform: skewY(-7deg); } to { transform: skewY(7deg) scaleX(.93); } }
 .fd-tile { position: relative; width: 100%; aspect-ratio: 1; padding: 14px; display: flex; flex-direction: column; align-items: center; border-radius: 28px; background: var(--tone-card); text-align: center; transition: border-radius var(--spring-fast-time) var(--spring-fast); }
 .fd-tile:is(button):active, .fd-tile:has(.fd-cover:active) { border-radius: 18px; }
@@ -235,8 +235,19 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 .fd-pill:active { border-radius: 14px; }
 .fd-pill:disabled { opacity: .5; }
 .fd-pill.is-on { background: var(--tone-accent); color: var(--tone-on-accent); }
+.fd-slip { position: relative; z-index: 1; flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 26px; background: var(--tone-track); color: var(--tone-on); transition: border-radius var(--spring-fast-time) var(--spring-fast), background-color .2s; }
+.fd-slip[aria-pressed="true"] { border-radius: 16px; background: var(--tone-muted); color: var(--tone-card); }
+.fd-slip:active { border-radius: 12px; }
+.fd-slip:disabled { opacity: .5; }
+.fd-slip.is-big { width: 64px; height: 64px; border-radius: 32px; }
+.fd-slip.is-big[aria-pressed="true"] { border-radius: 20px; }
+.fd-slip svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: fd-tumble var(--spring-default-time) var(--spring-default); }
+.fd-slip.is-big svg { width: 42px; height: 42px; }
+.fd-slip svg > circle { fill: currentColor; stroke: none; }
+.fd-slip svg > .is-thin { stroke-width: 2; }
+@keyframes fd-tumble { from { transform: rotate(-35deg); } }
 .fd-pill.is-slip { background: none; box-shadow: inset 0 0 0 1.5px var(--tone-track); color: var(--tone-muted); }
-html[data-look="calm"] .fd-habit .fd-pill:not(.is-on, .is-slip) { background: color-mix(in srgb, var(--tone-accent) 16%, var(--fd-calm-card)); }
+html[data-look="calm"] .fd-habit .fd-pill:not(.is-on, .is-slip), html[data-look="calm"] .fd-habit .fd-slip:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--tone-accent) 16%, var(--fd-calm-card)); }
 .fd-path { display: block; overflow: visible; width: 100%; height: auto; }
 .fd-path path { fill: none; stroke: var(--tone-track); stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; }
 .fd-path .is-walked { stroke: var(--tone-accent); transition: stroke-dasharray var(--spring-slow-time) var(--spring-slow); }
@@ -259,15 +270,24 @@ html[data-look="calm"]:not(.dark) .fd-switch > button:not([aria-pressed="true"])
 .fd-progress > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .fd-progress p { font-size: .875rem; line-height: 1.25rem; }
 /* The next dot is always a clear gap ahead of the eater, however many there are. An eaten one goes into his mouth. */
-.fd-dots { position: relative; height: 24px; container-type: inline-size; color: var(--color-primary); --lane: calc(100cqw - 24px); --gap: max(24px, var(--lane) / var(--dots)); --step: calc((var(--lane) - var(--gap)) / max(1, var(--dots) - 1)); }
+.fd-dots { position: relative; height: 24px; container-type: inline-size; color: var(--color-primary); --bonus: 8px; --lane: calc(100cqw - 24px - var(--bonus)); --gap: max(24px, var(--lane) / var(--dots)); --step: calc((var(--lane) - var(--gap)) / max(1, var(--dots) - 1)); }
 .fd-dots > :is(i, span) { position: absolute; top: 50%; left: calc(12px + (var(--lane) - var(--gap)) * var(--at)); transition: left .6s cubic-bezier(.4, 0, .3, 1); }
 .fd-dots > i { --dot: clamp(2px, calc(var(--step) * .5), 6px); width: var(--dot); height: var(--dot); margin: calc(var(--dot) / -2) 0 0 calc(var(--gap) - var(--dot) / 2); border-radius: 50%; background: currentColor; transition: left .6s cubic-bezier(.4, 0, .3, 1), margin .6s cubic-bezier(.4, 0, .3, 1), opacity .1s .3s, transform .1s .3s; }
-.fd-dots > i:nth-last-child(2) { --dot: clamp(4px, calc(var(--step) * .8), 11px); }
+/* The cherry is bigger than a dot, so it stands a little further. */
+.fd-dots > .is-cherry { --dot: 20px; margin-left: calc(var(--gap) + var(--bonus) - var(--dot) / 2); border-radius: 0; background: none; }
 .fd-dots > .is-eaten { margin-left: calc(var(--dot) / -2); opacity: 0; transform: scale(0); }
+/* The eater comes to the cherry, not the cherry to him. */
+.fd-dots > .is-cherry.is-eaten { margin-left: calc(var(--gap) + var(--bonus) - var(--dot) / 2); transition-delay: 0s, 0s, .42s, .42s; }
 .fd-dots > span { margin: -12px; }
-.fd-dots > .is-full { left: calc(12px + var(--lane)); }
+.fd-dots > .is-full { left: calc(12px + var(--lane) + var(--bonus)); }
 .fd-dots svg { display: block; height: 24px; overflow: visible; fill: currentColor; }
 .fd-dots circle { fill: var(--color-primary-container); }
+.fd-dots > .is-cherry > svg { width: 20px; height: 20px; }
+.fd-dots > .is-cherry circle { fill: #d92d3a; }
+.is-cherry path { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.is-cherry > svg > .is-stem { stroke: #5b8c3a; }
+.is-cherry > svg > .is-leaf { fill: #5b8c3a; }
+.is-cherry > svg > .is-shine { stroke: #ffc9cd; stroke-width: 1.3; }
 .fd-eater > :is(g, .is-jaw) { transform-origin: 12px 12px; }
 .fd-eater > g { transform: rotate(-32deg); animation: fd-bite .32s ease-in-out infinite alternate; }
 .fd-eater > .is-jaw { transform: rotate(32deg); animation: fd-jaw .32s ease-in-out infinite alternate; }

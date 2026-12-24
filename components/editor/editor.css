@@ -1,5 +1,5 @@
 /* Task, habit, subtask and list editors (Material 3 Expressive). Tones, shapes and springs: feed/generated.css.
-   The whole form takes the tone of its list or habit. */
+   The form follows the accent of the app; only the card of a new list or habit shows the color picked for it. */
 .ed.ed {
   --ed-page: color-mix(in srgb, var(--tone-card) 26%, var(--color-surface)); --ed-row: var(--color-surface);
   --ed-control: color-mix(in srgb, var(--tone-card) 52%, var(--color-surface));

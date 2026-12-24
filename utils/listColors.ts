@@ -94,6 +94,9 @@ const FEED_TONES: [string, string][] = [
 export const feedTone = (color: string): string =>
     `fd-tone tone-${FEED_TONES.find(([part]) => color.includes(part))?.[1] ?? 'violet'}`;
 
+/** The color a new list or habit starts with: the one that matches the accent of the app. */
+export const accentListColor = (accent: string) => listColorOptions.find(option => feedTone(option.color) === `fd-tone tone-${accent}`) ?? listColorOptions[0];
+
 const addClassTokens = (tokens: Set<string>, classString: string) => {
     for (const token of classString.split(/\s+/)) {
         if (token) tokens.add(token);

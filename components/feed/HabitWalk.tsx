@@ -29,18 +29,26 @@ export function HabitWalk({ habit, date }: { habit: Habit; date: string }) {
             {!day.isDone && <Flag className="fd-walk-goal" size={26} strokeWidth={2.5} aria-hidden="true" />}
             <i /><b />
             <svg className="fd-walker" viewBox="0 0 36 46" aria-hidden="true">
-                <g>
+                {day.isDone ? <g>
+                    <path d="M16.5 30L13 43M19.5 30L23 43" />
+                    <path className="is-body" d="M18 19V29" />
+                    <path className="fd-walk-hand" d="M16 19L8.5 16.5L5.5 9" />
+                    <g className="fd-walk-flag">
+                        <path className="is-pole" d="M30 13V-13" />
+                        <path className="is-cloth" d="M30.5 -13C34 -16 38 -10 43 -13V-3C38 0 34 -6 30.5 -3Z" />
+                        <path d="M20 19L27.5 16.5L30 9" />
+                    </g>
+                    <circle cx="18" cy="7.5" r="7" />
+                    <circle className="is-eyes" cx="15.4" cy="6.3" r="1.1" /><circle className="is-eyes" cx="20.6" cy="6.3" r="1.1" />
+                    <path className="is-face" d="M14.8 9.3Q18 12.8 21.2 9.3" />
+                </g> : <g>
                     <path className="is-arm is-back" d="M18 16L14 22L17 27" />
                     <path className="is-leg is-back" d="M17 27L18.5 35L15 43" />
                     <path className="is-leg" d="M17 27L18.5 35L15 43" />
                     <path className="is-body" d="M18.5 16L17 27" />
-                    {day.isDone ? <g className="fd-walk-flag">
-                        <path className="is-pole" d="M26.5 12V-12" />
-                        <path className="is-cloth" d="M27 -12C31 -15 35 -9 41 -12V-1C35 2 31 -4 27 -1Z" />
-                        <path d="M18 16L24 15L26.5 8" />
-                    </g> : <path className="is-arm" d="M18 16L14 22L17 27" />}
+                    <path className="is-arm" d="M18 16L14 22L17 27" />
                     <circle cx="20" cy="6.5" r="5" />
-                </g>
+                </g>}
             </svg>
         </div>
     </div>;

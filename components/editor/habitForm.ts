@@ -2,7 +2,8 @@ import type { Habit, HealthHabitMetric, HabitType, RepeatConfig } from '../../ty
 import { getToday } from '../../utils/dateUtils';
 import { dailyRepeat, repeatForDate, updateHabitSchedule } from '../../utils/habitSchedule';
 import { healthMetricsForHabit } from '../../utils/healthHabits';
-import { listColorOptions } from '../../utils/listColors';
+import { getAppSettings } from '../../utils/appSettings';
+import { accentListColor } from '../../utils/listColors';
 import { dateText, minutesText, repeatText } from './format';
 
 export type HabitCounting = 'check' | 'quantity' | 'time';
@@ -37,7 +38,9 @@ export const habitFormOf = (habit: Partial<Habit> | null | undefined): HabitForm
     const form: HabitForm = {
         title: '', details: '', type: 'do', counting: 'check', dailyCount: 1, unit: '', ...DEFAULT_QUANTITY, minutes: 30,
         metric: '', volumeMl: '250', repeat: dailyRepeat(), startDate: habit?.startDate || getToday(),
-        challengeMode: false, challengeDays: 30, resetChallengeOnFailure: false, ...listColorOptions[0],
+        challengeMode: false, challengeDays: 30, resetChallengeOnFailure: false, 
+        // An old habit without a color looks violet everywhere, so it opens violet too.
+        ...accentListColor(habit?.id ? 'violet' : getAppSettings().accent),
     };
     if (!habit) return form;
     const isGoal = habit.approach === 'goal';
