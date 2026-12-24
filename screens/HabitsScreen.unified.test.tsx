@@ -132,7 +132,7 @@ describe('unified home', () => {
     await act(async () => root.render(<HabitsScreen embedded habits={[steps]} currentDate={day} onUpdateGoalProgress={progress}/>));
     await act(async () => card('daily').querySelector<HTMLButtonElement>('.fd-drop')!.click());
     expect(progress).not.toHaveBeenCalled();
-    expect(document.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('2000');
+    expect(document.querySelector<HTMLInputElement>('input[inputmode="numeric"]')?.value).toBe('2000');
   });
   it('cannot mark future days, rest days and automatic habits', async () => {
     const day = getToday();
@@ -254,8 +254,8 @@ describe('avoid streak widget',()=>{
             await act(async()=>app.render(<HabitsScreen embedded habits={[avoid]} currentDate={date} onUpdateGoalProgress={progress}/>));
             await open('avoid',container);
             await act(async()=>document.querySelector<HTMLButtonElement>('[data-weekly-date="2026-01-06"] button')!.click());
-            expect(document.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('3');
-            await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Save')!.click());
+            expect(document.querySelector<HTMLInputElement>('input[inputmode="numeric"]')?.value).toBe('3');
+            await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='save')!.click());
             expect(progress).toHaveBeenCalledWith('avoid',history,3);
             expect(document.querySelector('[role="dialog"][aria-label="avoid goal"]')).not.toBeNull();
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
