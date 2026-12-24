@@ -78,9 +78,18 @@ it('opens the form of a habit already filled in', async () => {
     expect(habitFormOf(read)).toMatchObject({ counting: 'time', minutes: 20 });
     expect(habitFormOf({ startDate: '2026-12-24' })).toEqual({ ...habitFormOf(null), startDate: '2026-12-24' });
 });
-it('marks a task of the demo once per tap', async () => {
+it('counts tasks and habits of the demo together, one mark per tap', async () => {
     await act(async () => root.render(<SignInDemo />));
+    const done = () => host.querySelector('.fd-progress-count')?.textContent;
+    const tap = (label: string) => act(async () => host.querySelector<HTMLButtonElement>(`[aria-label^="${label}"]`)!.click());
     expect(host.textContent).toContain('of 4 done');
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="plan the weekend"]')!.click());
-    expect(host.querySelector('.fd-progress-count')?.textContent).toBe('2');
+    expect(done()).toBe('2');
+    await tap('book the dentist');
+    expect(done()).toBe('3');
+    await tap('update progress: drink water');
+    expect(done()).toBe('3');
+    await tap('update progress: drink water');
+    expect(host.textContent).toContain('all done!');
+    await tap('mark slip: no sweets');
+    expect(done()).toBe('3');
 });
