@@ -3,18 +3,22 @@ import { Check, ChevronLeft, ChevronRight, Moon } from 'lucide-react';
 import type { Habit } from '../../types';
 import { daysSinceWeekStart, getDayOfWeekAbbr, getMultipleWeeks, getToday, toLocalISOString } from '../../utils/dateUtils';
 import { weeklyHabitDates } from '../../utils/habitSchedule';
+import type { getChallenge } from '../../utils/habitChallenge';
 import { daysWord, formatAmount, habitDay, habitNote, habitStreak, shortAmount } from './habitDay';
+
+/** Somebody sitting on the ground after a slip, in a box of 32 by 32. */
+const FALLEN = <>
+    <circle cx="11" cy="10.5" r="3.8" />
+    <path d="M11.5 17L13 25.5L20 20.5L25 26H28.5M11.5 18L6 25.5" />
+    <path className="is-thin" d="M3.5 7.5L5 8.5M9 2.5L9.5 4M16 3.5L15 5" />
+</>;
 
 /** Marks the slip of an avoid habit: somebody losing the ground, and sitting on it once it has happened. */
 export const SlipButton = ({ habit, isSlip, isBig, disabled, onTap }: { habit: Habit; isSlip: boolean; isBig?: boolean; disabled?: boolean; onTap: () => void }) => {
     const label = isSlip ? 'unmark slip' : 'mark slip';
     return <button type="button" className={`fd-slip ${isBig ? 'is-big' : ''}`} disabled={disabled} aria-pressed={isSlip} aria-label={`${label}: ${habit.title}`} title={label} onClick={onTap}>
         {/* A new element for each state, so the figure tumbles every time. */}
-        {isSlip ? <svg key="down" viewBox="0 0 32 32" aria-hidden="true">
-            <circle cx="11" cy="10.5" r="3.8" />
-            <path d="M11.5 17L13 25.5L20 20.5L25 26H28.5M11.5 18L6 25.5" />
-            <path className="is-thin" d="M3.5 7.5L5 8.5M9 2.5L9.5 4M16 3.5L15 5" />
-        </svg> : <svg key="up" viewBox="0 0 32 32" aria-hidden="true">
+        {isSlip ? <svg key="down" viewBox="0 0 32 32" aria-hidden="true">{FALLEN}</svg> : <svg key="up" viewBox="0 0 32 32" aria-hidden="true">
             <circle cx="8.5" cy="7" r="3.8" />
             <path d="M11 12.5L15.5 19.5L21.5 17.5L27.5 11.5M15.5 19.5L21 23L27 22.5M11 12.5L17.5 11.5L20.5 6M11 12.5L6.5 16.5L3.5 21.5" />
             <path className="is-thin" d="M8 28.5H24" />
@@ -144,14 +148,38 @@ export function HabitMonth({ habit, month, onMonth }: { habit: Habit; month: str
 
 const PATH = 'M6 22L12 22L18 22L24 22L30 22L36 22L42 22L48 22L54 22L60 22L66 22L72 22L78 22L84 22L90 22L96 22L102 22L108 22L114 22L120 22L126 22L132 22L138 22L144 22L150 22L156 22L162 22L168 22L174 22L180 22L186 22L192 22L198 22L204 22L210 22L216 22L222 22L228 22L234 22L240 22L246 22L252 22L258 22L264 22L270 22L276 22L282 22L288 22L294 22L300 22L305.1 22.3L311 24.7L315.8 29.1L318.9 35.2L320 42L318.9 48.8L315.8 54.9L311 59.3L305.1 61.7L302 62L296 62L290 62L284 62L278 62L272 62L266 62L260 62L254 62L248 62L242 62L236 62L230 62L224 62L218 62L212 62L206 62L200 62L194 62L188 62L182 62L176 62L170 62L164 62L158 62L152 62L146 62L140 62L134 62L128 62L122 62L116 62L110 62L104 62L98 62L92 62L86 62L80 62L74 62L68 62L62 62L56 62L50 62L44 62L38 62L32 62L26 62L20.9 62.3L15 64.7L10.2 69.1L7.1 75.2L6 82L7.1 88.8L10.2 94.9L15 99.3L20.9 101.7L24 102L30 102L36 102L42 102L48 102L54 102L60 102L66 102L72 102L78 102L84 102L90 102L96 102L102 102L108 102L114 102L120 102L126 102L132 102L138 102L144 102L150 102L156 102L162 102L168 102L174 102L180 102L186 102L192 102L198 102L204 102L210 102L216 102L222 102L228 102L234 102L240 102L246 102L252 102L258 102L264 102L270 102L276 102L282 102L288 102';
 const GOAL = 'M16 0l4.6 6.2 7.6-1.3-.9 7.7 6.7 3.8-6.7 3.8.9 7.7-7.6-1.3L16 32.8l-4.6-6.2-7.6 1.3.9-7.7L-2 16.4l6.7-3.8-.9-7.7 7.6 1.3z';
-/** The way to the goal: a dot for a day, or for a week when there are too many. */
-export function ChallengePath({ completed, total }: { completed: number; total: number }) {
+const POINTS = PATH.slice(1).split('L').map(point => point.split(' ').map(Number));
+/** The place on the way after a share of its length, from 0 to 1. */
+function pointAt(share: number): [number, number] {
+    const steps = POINTS.slice(1).map(([x, y], i) => Math.hypot(x - POINTS[i][0], y - POINTS[i][1]));
+    let left = share * steps.reduce((sum, step) => sum + step, 0);
+    const i = steps.findIndex(step => { if (left <= step) return true; left -= step; return false; });
+    if (i < 0) return POINTS[POINTS.length - 1] as [number, number];
+    const [[fromX, fromY], [toX, toY]] = [POINTS[i], POINTS[i + 1]];
+    return [fromX + (toX - fromX) * left / steps[i], fromY + (toY - fromY) * left / steps[i]];
+}
+const TODAY_LABEL = { counted: 'today counted', open: 'today still open', slip: 'slip today' };
+
+/** The way to the goal: a dot for a day, or for a week when there are too many. Today stands out, and differently after a slip. */
+export function ChallengePath({ completed, total, today }: { completed: number; total: number; today?: NonNullable<ReturnType<typeof getChallenge>>['today'] }) {
     const length = Math.max(1, total - 1);
     const walked = Math.min(completed, total) - 1;
-    return <svg className="fd-path" viewBox="-2 0 330 120" role="img" aria-label={`${completed} of ${total} days`}>
+    const place = today && pointAt((today.number - 1) / length);
+    // The last day stops short of the star, not on top of it.
+    if (place && place[1] > 101) place[0] = Math.min(place[0], 272);
+    return <svg className="fd-path" viewBox="-2 0 330 120" role="img" aria-label={`${completed} of ${total} days${today ? `, ${TODAY_LABEL[today.state]}` : ''}`}>
         <path d={PATH} />
         {walked >= 0 && <path className="is-walked" d={PATH} pathLength={length} strokeDasharray={`${walked} ${length + 1}`} />}
         <path className="is-days" d={PATH} pathLength={length} strokeDasharray={`0 ${total > 60 ? 7 : 1}`} />
         <path className="is-goal" d={GOAL} transform="translate(290 86)" />
+        {place && <g className={`fd-path-today is-${today!.state}`} transform={`translate(${place.join(' ')})`}>
+            {today!.state === 'slip' ? <>
+                <rect x="-14" y="-14" width="28" height="28" rx="9" />
+                <g className="is-fallen" transform="translate(-10.5 -10.5) scale(.65)">{FALLEN}</g>
+            </> : <>
+                <circle className="is-ring" r="11" />
+                <circle className="is-core" r="4.5" />
+            </>}
+        </g>}
     </svg>;
 }

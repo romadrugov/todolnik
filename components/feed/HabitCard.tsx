@@ -144,7 +144,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         const isWalk = isToday && day.isAutomatic && day.isGoal;
         // The walk shows its own numbers and has the challenge in the corner.
         const isUnderway = day.isScheduled && !day.isDone && habit.currentProgress?.[date] != null;
-        const details = isWalk ? note(isUnderway ? '' : status) : isToday ? note(status, goal) : view === 'Challenge' ? note(goal || status) : note(goal, firstDay);
+        const details = isWalk ? note(isUnderway ? '' : status) : isToday ? note(status, goal) : view === 'Challenge' ? note(goal, !goal || challenge?.restartsTomorrow ? status : '') : note(goal, firstDay);
         // A slip is not a success to tick off, so it has a button of its own. It keeps calm: no red.
         const slip = <SlipButton habit={habit} isSlip={day.isSlip} disabled={!day.canEdit || !canMark} onTap={tap} />;
         // Something is always left to mark the day with, collapsed or not.
@@ -168,7 +168,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
             {isToday ? won : <Fold open={isExpanded}>{isExpanded && <div className="fd-body">
                 {view === 'Weekly' ? <HabitWeeks habit={habit} count={display.weeks} date={date} onDay={canMark ? tapDay(false) : undefined} />
                     : view === 'Overall' ? <HabitMonth habit={habit} month={month} onMonth={setMonth} />
-                        : won || <ChallengePath completed={challenge!.completed} total={challenge!.total} />}
+                        : won || <ChallengePath completed={challenge!.completed} total={challenge!.total} today={challenge!.today} />}
             </div>}</Fold>}
         </div>;
     }
