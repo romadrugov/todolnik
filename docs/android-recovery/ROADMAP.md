@@ -268,3 +268,8 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device, including the bars themselves.
 
 - Signed production 0.16.1 build 51.1: [CI #51599393281](https://github.com/romadrugov/todolnik/actions/runs/51599393281) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6015). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.16.1-build.51.1). Physical-device check by the owner remains pending.
+
+### Android 0.17.0 — web 0.17.0 parity
+- Merged `main` (`eadfdb0`): editors in the accent color, slip icon button, cherry at the end of the day progress, the walker faces the viewer and waves the flag.
+- 325 tests and the Vite build passed locally. versionName 0.17.0, versionCode 6016. Signed build requested by the owner.
+- Not verified: anything on a physical device.
