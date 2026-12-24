@@ -25,7 +25,7 @@ describe('account settings', () => {
         expect(parseSettings({ accent: 'plaid', weekStart: 'sun', unified: 'yes', carryForward: false, look: 'calm', density: 'huge', group: 'time', toString: true }))
             .toEqual({ weekStart: 'sun', carryForward: false, look: 'calm', group: 'time' });
         localStorage.setItem('todolnik.settings', 'broken');
-        expect(getAppSettings()).toEqual({ accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists', motion: true });
+        expect(getAppSettings()).toEqual({ accent: 'violet', weekStart: 'mon', unified: true, carryForward: true, look: 'color', density: 'cozy', group: 'lists', doneLast: true, motion: true });
     });
     it('turns animations off for the whole page', () => {
         vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
