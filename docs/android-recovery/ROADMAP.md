@@ -275,3 +275,8 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.17.0 build 53.1: [CI #51614774008](https://github.com/romadrugov/todolnik/actions/runs/51614774008) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6016). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.17.0-build.53.1). Physical-device check by the owner remains pending.
+
+### Android 0.17.1 — web 0.17.1 parity
+- Merged `main` (`6148aa4`): signing out ends the session on this device only; it used to end the user's sessions on every device.
+- The regression tests and the Vite build passed locally. versionName 0.17.1, versionCode 6017. Signed build requested by the owner.
+- Not verified: anything on a physical device.
