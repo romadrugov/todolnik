@@ -6,7 +6,7 @@ import { getMultipleWeeks, getToday, toLocalISOString } from '../../utils/dateUt
 import { getBestStreak, type getChallenge } from '../../utils/habitChallenge';
 import { weeklyHabitDates } from '../../utils/habitSchedule';
 import EditDelete from './EditDelete';
-import { HabitWalk } from './HabitWalk';
+import { ChallengeBadge, HabitWalk } from './HabitWalk';
 import Sheet from './Sheet';
 import { HabitDrop, HabitWeek, monthRate, PeriodNav, SlipButton, weekName } from './HabitParts';
 import { goalStep, habitDay, habitNote, habitStreak } from './habitDay';
@@ -44,7 +44,8 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
         return <>
             <div>
                 <h2 className="user-text">{habit.title}</h2>
-                <p className="fd-note user-text">{[habitNote(habit, date, today), challenge && !challenge.isCompleted && `${challenge.completed} of ${challenge.total} days`].filter(Boolean).join(' · ')}</p>
+                <p className="fd-note user-text">{habitNote(habit, date, today)}</p>
+                {challenge && !challenge.isCompleted && <ChallengeBadge completed={challenge.shown} total={challenge.total} place="is-under" />}
             </div>
             {habit.details && <p className="user-text whitespace-pre-line break-words">{habit.details}</p>}
             {day.isAutomatic && day.isGoal ? <HabitWalk habit={habit} date={date} /> : <div className="fd-stepper">

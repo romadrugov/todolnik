@@ -14,26 +14,34 @@ export function getChallenge(habit: Habit, today = getToday()) {
         if (getHabitDailyFraction(habit, date, today) === 1) {
             completed++;
             if (completed === total) reachedOn = i + 1;
-        } else if (habit.resetChallengeOnFailure && (date < today || habit.type === 'avoid')) completed = 0;
+        // A slip of today keeps the way walked so far: the challenge starts over only tomorrow.
+        } else if (habit.resetChallengeOnFailure && date < today) completed = 0;
     });
+    const isScheduledToday = dates[dates.length - 1] === today;
+    const isTodayCounted = isScheduledToday && getHabitDailyFraction(habit, today, today) === 1;
+    const isSlipToday = isScheduledToday && habit.type === 'avoid' && !isTodayCounted;
+    const todayNumber = isTodayCounted ? completed : completed + 1;
     return {
         total, completed, isCompleted: completed >= total,
         missed: habit.resetChallengeOnFailure ? 0 : Math.max(0, reachedOn - total),
-        /** The slip of today has just sent the challenge back to the start. */
-        justReset: !!habit.resetChallengeOnFailure && habit.type === 'avoid' && completed === 0
-            && dates[dates.length - 1] === today && getHabitDailyFraction(habit, today, today) === 0,
+        /** The day of the challenge to show: a slip does not take away the day that it happened on. */
+        shown: isSlipToday ? Math.min(todayNumber, total) : completed,
+        /** Where today is on the way, counted from 1; null on a rest day and after the end. */
+        today: isScheduledToday && todayNumber <= total
+            ? { number: todayNumber, state: isSlipToday ? 'slip' as const : isTodayCounted ? 'counted' as const : 'open' as const } : null,
+        /** The slip of today sends the challenge back to the start tomorrow. */
+        restartsTomorrow: !!habit.resetChallengeOnFailure && isSlipToday,
     };
 }
 
-/** The longest run of successful scheduled days, the current one included. */
+/** The longest run of successful scheduled days, the current one included. A slip is the last day of its run, as in getAvoidStreak. */
 export function getBestStreak(habit: Habit, today = getToday()): number {
     let best = getHabitStreak(habit, today);
     let run = 0;
     for (const date of scheduledDates(habit, today)) {
-        // An avoid habit gets today's point only tomorrow.
-        if (habit.type === 'avoid' && date === today) break;
-        run = getHabitDailyFraction(habit, date, today) === 1 ? run + 1 : 0;
-        best = Math.max(best, run);
+        const isKept = getHabitDailyFraction(habit, date, today) === 1;
+        if (isKept || habit.type === 'avoid') best = Math.max(best, run + 1);
+        run = isKept ? run + 1 : 0;
     }
     return best;
 }

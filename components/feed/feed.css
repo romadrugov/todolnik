@@ -120,6 +120,8 @@ html[data-look="calm"]:not(.dark) .desktop-shell > header, html[data-look="calm"
 html[data-look="calm"] .fd-flame { background: color-mix(in srgb, var(--tone-accent) 14%, var(--fd-calm-card)); }
 .fd-note { font-size: .875rem; line-height: 1.25rem; color: var(--tone-muted); }
 .fd-body { padding-top: 12px; }
+/* Room at the sides for the mark of today, which is wider than the way under it. */
+.fd-habit > .fd-fold > div { margin-inline: -12px; padding-inline: 12px; }
 .fd-drop { position: relative; z-index: 1; isolation: isolate; flex: none; width: 72px; height: 72px; display: grid; place-items: center; overflow: hidden; text-align: center; background: var(--tone-track); color: var(--tone-on); font-size: 1.25rem; line-height: 1.5rem; transition: clip-path var(--spring-default-time) var(--spring-default), background-color .3s, transform var(--spring-fast-time) var(--spring-fast), color .2s; }
 .fd-drop:active:not(:disabled) { transform: scale(.9); }
 .fd-drop:disabled { cursor: default; }
@@ -146,10 +148,14 @@ html[data-look="calm"] .fd-drop:not(.is-full, .is-slip) { background: color-mix(
 .fd-habit .fd-wave { --wave: var(--tone-accent); margin-top: 10px; }
 .fd-challenge { align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: -4px -4px 0 0; padding: 0 12px 0 5px; border-radius: 16px; background: var(--tone-track); color: var(--tone-on); font-size: .8125rem; font-weight: 500; white-space: nowrap; }
 html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone-accent) 14%, var(--fd-calm-card)); }
+.fd-challenge.is-under { margin: 8px 0 0; }
+.fd-challenge.is-short { height: 26px; margin: 0; padding-right: 10px; }
+.fd-challenge.is-short > svg { width: 18px; height: 18px; }
 .fd-challenge > svg { width: 24px; height: 24px; transform: rotate(-90deg); }
 .fd-challenge circle { fill: none; stroke: var(--tone-accent); stroke-width: 4; stroke-linecap: round; opacity: .25; }
 .fd-challenge circle + circle { opacity: 1; transition: stroke-dasharray var(--spring-slow-time) var(--spring-slow); }
 .fd-walk-count { padding-top: 8px; font-size: 1rem; line-height: 2.25rem; }
+.fd-walk-count.is-first { padding: 0 0 8px; }
 .fd-walk-count > b { margin-right: 2px; font-size: 2.25rem; letter-spacing: -.03em; }
 .fd-walk { position: relative; height: 66px; margin-top: 4px; color: var(--tone-accent); }
 .fd-walk-hills { position: absolute; left: 0; bottom: 6px; width: 100%; height: 42px; }
@@ -189,11 +195,20 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 .fd-streak > i { position: absolute; inset: 0; z-index: -1; background: var(--tone-accent); animation: fd-roll 40s linear infinite; }
 .fd-streak.is-slip { color: var(--tone-on); }
 .fd-streak.is-slip > i { background: var(--tone-track); }
+.fd-tile:has(.is-short) .fd-tile-mid { align-content: space-evenly; }
+.fd-tile:has(.is-short) :is(.fd-drop, .fd-streak) { width: 76px; height: 76px; }
+.fd-tile:has(.is-short) .fd-streak { font-size: 1.75rem; line-height: 1.75rem; }
+/* The slip button sits in the corner and cuts into the round one. */
+.fd-tile.has-slip .fd-drop { margin-right: 20px; }
+.fd-tile > .fd-slip { position: absolute; right: 8px; bottom: 8px; width: 48px; height: 48px; box-shadow: 0 0 0 4px var(--tone-card); }
 /* A square card without a neighbour takes the whole row. */
 [data-home-solo] .fd-tile { aspect-ratio: auto; flex-direction: row; gap: 12px; padding: 12px 16px; }
 [data-home-solo] .fd-tile :is(.fd-cover, .fd-tile-name), [data-home-solo] .fd-tile > h3 { flex: 1; min-width: 0; text-align: left; font-size: 1.125rem; line-height: 1.5rem; }
 [data-home-solo] .fd-tile-mid { flex: none; width: auto; }
 [data-home-solo] .fd-tile :is(.fd-drop, .fd-streak) { width: 88px; height: 88px; }
+[data-home-solo] .fd-tile:has(.is-short) .fd-tile-mid { grid-auto-flow: column; gap: 12px; }
+[data-home-solo] .fd-tile > .fd-slip { position: relative; inset: auto; box-shadow: none; }
+[data-home-solo] .fd-tile.has-slip .fd-drop { margin-right: 0; }
 [data-home-solo] .fd-streak { font-size: 2rem; line-height: 2rem; }
 
 .fd-week { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -204,20 +219,21 @@ html[data-look="calm"] .fd-challenge { background: color-mix(in srgb, var(--tone
 .fd-day > b > i { position: absolute; inset: auto 0 0; background: color-mix(in srgb, var(--tone-accent) 42%, var(--tone-card)); transition: height .3s; }
 .fd-day.is-done { color: var(--tone-on-accent); }
 .fd-day.is-done > b { background: var(--tone-accent); }
-/* A slip is a quiet ring: told from a kept day at a glance, without blame. */
-.fd-day.is-slip { color: var(--tone-muted); }
-.fd-day.is-slip > b { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone-muted) 60%, transparent); }
+/* A slip is a cross on the colour of the pressed slip button: seen at a glance, without red. */
+.fd-day.is-slip { color: var(--tone-card); }
+.fd-day.is-slip > b { background: var(--tone-muted); }
+.fd-day.is-slip.is-current > b { inset: 5px; outline: 2px solid var(--tone-muted); outline-offset: 1.5px; }
 .fd-day.is-left > b { left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .fd-day.is-right > b { right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .fd-day.is-current:not(.is-done, .is-slip) > b { box-shadow: inset 0 0 0 2px var(--tone-accent); }
-.fd-day.is-current:is(.is-done, .is-slip) > span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.fd-day.is-current.is-done > span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
 .fd-day:disabled { cursor: default; }
 .fd-day:disabled:not(.is-done, .is-slip) { opacity: .45; }
 .fd-day:active:not(:disabled) > b { inset: 6px; }
 .fd-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px 0; justify-items: center; }
 .fd-month > span { width: 32px; height: 32px; font-size: .8125rem; font-weight: 500; color: var(--tone-muted); font-variant-numeric: tabular-nums; }
 .fd-month > .is-done { background: var(--tone-accent); color: var(--tone-on-accent); }
-.fd-month > .is-slip { clip-path: none; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone-muted) 60%, transparent); color: var(--tone-muted); }
+.fd-month > .is-slip { background: var(--tone-muted); color: var(--tone-card); }
 .fd-month > .is-now:not(.is-done, .is-slip) { background: var(--tone-track); color: var(--tone-on); }
 .fd-month > .is-rest { opacity: .4; }
 .fd-month-nav { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 2px; font-size: .875rem; font-weight: 500; }
@@ -247,6 +263,14 @@ html[data-look="calm"] .fd-habit .fd-pill:not(.is-on, .is-slip), html[data-look=
 .fd-path .is-walked { stroke: var(--tone-accent); transition: stroke-dasharray var(--spring-slow-time) var(--spring-slow); }
 .fd-path .is-days { stroke: var(--tone-on); stroke-width: 3.5; opacity: .35; }
 .fd-path .is-goal { fill: var(--tone-on); stroke: none; }
+/* Today on the way: a ring in the colour of the card cuts it out of the line. A slip is a cross, here and in the calendars. */
+.fd-path-today .is-ring { stroke: var(--tone-card); stroke-width: 3; }
+.fd-path-today .is-ring { fill: var(--tone-on); }
+.fd-path-today .is-core { fill: var(--tone-card); }
+.fd-path-today.is-open .is-ring { fill: var(--tone-card); stroke: var(--tone-on); }
+.fd-path-today.is-open .is-core { fill: var(--tone-on); }
+.fd-path-today.is-slip .is-ring { fill: var(--tone-muted); }
+.fd-path .fd-path-today path { stroke: var(--tone-card); stroke-width: 3.5; }
 
 /* Top of the home screen */
 .fd-list-button { background: var(--color-surface-container-high); color: var(--color-on-surface-variant); }

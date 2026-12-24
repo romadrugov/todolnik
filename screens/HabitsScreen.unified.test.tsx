@@ -169,7 +169,8 @@ describe('unified home', () => {
     const run: Habit = {...habits[0], startDate:getYesterday(), completedOn:[getYesterday()], challengeMode:true, challengeDays:2};
     const screen = (habit: Habit) => <HabitsScreen embedded habits={[habit]} currentDate={day} onToggleHabit={vi.fn()} onUpdateHabit={update}/>;
     await act(async () => root.render(screen(run)));
-    expect(card('daily').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 2 days');
+    expect(card('daily').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 2 days, today still open');
+    expect(card('daily').querySelector('.fd-path-today.is-open')).not.toBeNull();
     await act(async () => root.render(screen({...run, completedOn:[getYesterday(),day]})));
     await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="expand habit details"]')!.click());
     expect(card('daily').textContent).toContain('2-day challenge completed!');
@@ -188,7 +189,12 @@ describe('unified home', () => {
     expect(card('daily').textContent).not.toContain('no worries');
     expect(card('daily').textContent).toContain('0 of 30 days');
     expect(card('avoid').textContent).toContain('no worries');
+    expect(card('avoid').textContent).toContain('2 of 30 days');
     expect(card('avoid-yesterday').textContent).not.toContain('no worries');
+    saveHabitDisplays('test', { avoid: { view: 'Challenge', weeks: 1 } });
+    await act(async () => root.render(<HabitsScreen key="challenge" embedded habits={sample} currentDate={getToday()}/>));
+    expect(card('avoid').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('2 of 30 days, slip today');
+    expect(card('avoid').textContent).toContain('no worries');
   });
   it('keeps legacy global view and the saved layout independent', async () => {
     setUnifiedHomeEnabled(false);
@@ -285,11 +291,17 @@ describe('avoid streak widget',()=>{
             expect(slip().title).toBe('unmark slip');
             // The figure on the button is another one.
             expect(slip().innerHTML).not.toBe(calm);
-            expect(container.querySelector('.fd-flame')).toBeNull();
+            // The run goes on until the end of the day of the slip.
+            expect(container.querySelector('.fd-flame')?.textContent).toContain('2');
             await render(avoid,'Today');
             expect(slip().title).toBe('mark slip');
             expect(container.querySelector('.fd-flame')).not.toBeNull();
             expect(container.querySelector('.fd-drop')).toBeNull();
+            for (const view of ['Tile','Weekly'] as const) {
+                await act(async()=>app.render(<HabitCard habit={{...avoid,completedOn:[date]}} display={{view,weeks:1}} date={date} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
+                expect(slip().title).toBe('unmark slip');
+                expect(container.textContent).toContain('2 of 30 days'.slice(view==='Tile'?2:0));
+            }
         }finally{act(()=>app.unmount());container.remove();}
     });
     it('shows the streak as a square, marks and unmarks a slip and changes back',async()=>{
@@ -308,13 +320,13 @@ describe('avoid streak widget',()=>{
             await open('avoid',container);
             await act(async()=>button('streak',sheet()).click());
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
-            expect(count()).toBe('1');
+            expect(count()).toBe('2');
             // A square without a neighbour takes the whole row.
             expect(home('avoid').dataset.homeSize).toBe('full');
             await act(async()=>slipButton(sheet())!.click());
             expect(toggle).toHaveBeenCalledWith('avoid',date);
             await act(async()=>app.render(render({...avoid,completedOn:[date]})));
-            expect(count()).toBe('0');
+            expect(count()).toBe('2');
             expect(slipButton(sheet())?.title).toBe('unmark slip');
             await act(async()=>button('today',sheet()).click());
             expect(count()).toBeUndefined();
