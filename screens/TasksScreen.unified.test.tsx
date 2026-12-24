@@ -48,20 +48,20 @@ it('shows habit progress with no task lists',async()=>{
     expect(progress().getAttribute('aria-label')).not.toContain('0 / 0 tasks');
 });
 
-it('counts a current avoid habit until a slip is registered, without closing the habit', async()=>{
+it('leaves an avoid habit out of the progress of the day, also after a slip, and keeps its card open', async()=>{
     const avoid: Habit = {...habit,id:'avoid',type:'avoid',dailyCount:undefined};
-    store.tasks=[];store.lists=[];store.habits=[avoid];
+    store.tasks=[{...task,completedOn:[today]}];
+    for (const completedOn of [[], [today]]) {
+        store.habits=[{...avoid,completedOn}];
+        await act(async()=>root.render(render()));
+        expect(host.textContent).toContain('all done!');
+        expect(progress().getAttribute('aria-label')).not.toContain('habits');
+        expect(host.querySelector('[data-home-id="habit:avoid"]')?.getAttribute('data-completed')).toBeNull();
+    }
+    store.tasks=[];store.lists=[];
     await act(async()=>root.render(render()));
-    expect(host.textContent).toContain('all done!');
-    expect(host.querySelector('[data-home-id="habit:avoid"]')?.getAttribute('data-completed')).toBeNull();
-    expect(host.querySelector('.fd-drop.is-mini')).toBeNull();
-    store.habits=[{...avoid,completedOn:[today]}];
-    await act(async()=>root.render(render()));
-    expect(progress().getAttribute('aria-label')).toContain('0 / 1 habits');
-    expect(progress().getAttribute('aria-valuenow')).toBe('0');
-    store.habits=[avoid];
-    await act(async()=>root.render(render()));
-    expect(host.textContent).toContain('all done!');
+    expect(host.querySelector('.fd-progress')).toBeNull();
+    expect(host.querySelector('[data-home-id="habit:avoid"]')).not.toBeNull();
 });
 it('counts a partial quantity goal and never displays 100% until actually completed',async()=>{
     store.tasks=[];store.lists=[];

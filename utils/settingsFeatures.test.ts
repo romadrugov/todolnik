@@ -90,7 +90,7 @@ describe('progress', () => {
     const tasks = [task('done', { completedOn: ['2026-12-23'] }), task('open')];
     const habits = [habit('read', { completedOn: ['2026-12-22', '2026-12-23'] }), habit('run'), habit('sugar', { type: 'avoid', completedOn: ['2026-12-10'] })];
     it('names only what is still open', () => {
-        expect(getDayProgress(tasks, [list], habits, '2026-12-23')).toMatchObject({ total: 5, completed: 3, openTasks: ['open'], openHabits: ['run'] });
+        expect(getDayProgress(tasks, [list], habits, '2026-12-23')).toMatchObject({ total: 4, completed: 2, openTasks: ['open'], openHabits: ['run'] });
     });
     it('leaves future days of the week empty', () => {
         const week = getWeekProgress(tasks, [list], habits);
