@@ -325,3 +325,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - The web part is `main` 0.18.0 with the splash of the app above, which is only on this branch. The regression tests and the Vite build passed locally. versionName 0.18.2, versionCode 6022. Signed build requested by the owner.
 - Five starts filmed on an Android 14 emulator (light and dark, cold and warm): ribbon, shapes, name, then sign-in, without a gap. The last small change, the place of the logo in the first frame of the page, came after that.
 - Not verified: anything on a physical device.
+
+- Signed production 0.18.2: [CI #51711069406](https://github.com/romadrugov/todolnik/actions/runs/51711069406) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6022). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.18.2-build.65.1). Physical-device check by the owner remains pending.
