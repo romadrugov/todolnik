@@ -8,10 +8,10 @@ start; sleep 15; adb shell am force-stop $APP; sleep 2
 for mode in no yes; do
   adb shell cmd uimode night $mode; sleep 4
   adb shell input keyevent HOME; sleep 2
-  adb shell screenrecord --time-limit 9 /sdcard/$mode.mp4 & sleep 2
+  adb shell screenrecord --time-limit 14 /sdcard/$mode.mp4 & sleep 2
   start > shots/start-$mode.txt; wait; sleep 1
   adb pull /sdcard/$mode.mp4 shots/$mode.mp4
-  ffmpeg -v error -y -i shots/$mode.mp4 -vf "fps=10,scale=216:-1,tile=15x6" -frames:v 1 shots/$mode.png
+  ffmpeg -v error -y -i shots/$mode.mp4 -vf "fps=10,scale=216:-1,tile=20x7" -frames:v 1 shots/$mode.png
   adb exec-out screencap -p > shots/end-$mode.png
   adb shell am force-stop $APP
 done
