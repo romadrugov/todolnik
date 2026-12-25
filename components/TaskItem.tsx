@@ -12,6 +12,8 @@ import { isSubtaskForDate } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { useStore } from '../context/AppContext';
 import { logger } from '../utils/logger';
+import { subtaskHints } from '../utils/titleHints';
+import { getToday } from '../utils/dateUtils';
 
 interface TaskItemProps {
   task: Task;
@@ -463,6 +465,11 @@ const TaskItem: React.FC<TaskItemProps> = ({
               onSave={handleQuickAddSubtaskSave}
               onDone={() => setIsAddingSubtask(false)}
               placeholder="new subtask, then enter"
+              hintsFor={title => subtaskHints(title, task.subtasks ?? [], currentDate || getToday())}
+              onBringBack={onToggleSubtask && (async id => {
+                onToggleSubtask(task.id, id, currentDate || getToday());
+                setQuickAddSubtaskKey(prev => prev + 1);
+              })}
               onMore={onEditSubtask && ((title) => onEditSubtask({ id: '', title, completedOn: [], position: 0, carryOver: true, repeat: null }, task.id))}
             />
           )}

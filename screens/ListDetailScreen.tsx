@@ -4,6 +4,8 @@ import { useStore } from '../context/AppContext';
 import type { Task, SubTask, ListRole } from '../types';
 import TaskItem from '../components/TaskItem';
 import QuickAddTaskItem from '../components/QuickAddTaskItem';
+import { bringTaskBack } from '../components/feed/bringTaskBack';
+import { taskHints } from '../utils/titleHints';
 import { badgeShape, People } from '../components/feed/ui';
 import { useLingering } from '../components/feed/motion';
 import { feedTone } from '../utils/listColors';
@@ -123,15 +125,19 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
   }, [filteredTasks]);
 
   const handleQuickAddSave = async (title: string) => {
-    const today = new Date().toISOString().split('T')[0];
     await addTask({
         title,
         listId,
-        dueDate: today,
+        dueDate: getToday(),
         repeat: null,
         carryOver: getAppSettings().carryForward,
-    }, { quickAdd: true });
+    });
     // Force React to create a new QuickAddTaskItem instance with clean state
+    setQuickAddKey(prev => prev + 1);
+  };
+
+  const handleBringBack = async (id: string) => {
+    await bringTaskBack(id, getToday(), tasks, updateTask);
     setQuickAddKey(prev => prev + 1);
   };
 
@@ -260,7 +266,8 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
             ))}
             {isAddingHere && (
               <div className="fd-slot">
-                <QuickAddTaskItem key={quickAddKey} onSave={handleQuickAddSave} onDone={() => setIsAdding(false)} />
+                <QuickAddTaskItem key={quickAddKey} onSave={handleQuickAddSave} onDone={() => setIsAdding(false)}
+                  hintsFor={title => taskHints(title, tasks, listId)} onBringBack={handleBringBack} />
               </div>
             )}
           </div>

@@ -2,8 +2,8 @@ import React, { act, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { List, Task, User } from '../../types';
-import { getToday, getTomorrow, getYesterday } from '../../utils/dateUtils';
-import { useTasks, type AddTaskOptions } from './useTasks';
+import { getToday, getYesterday } from '../../utils/dateUtils';
+import { useTasks } from './useTasks';
 
 vi.mock('../../db', () => ({ addToSyncQueue: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../../supabaseClient', () => ({ supabase: {} }));
@@ -22,7 +22,6 @@ let nextId = 0;
 const milk = (change: Partial<Task> = {}): Task => ({
   id: `task-${nextId++}`, title: 'Milk', listId: HOME, dueDate: today, completedOn: [], repeat: null, position: 0, carryOver: true, userId: USER, ...change,
 });
-const done = (change: Partial<Task> = {}) => milk({ dueDate: yesterday, completedOn: [yesterday], ...change });
 
 describe('the title of a new task', () => {
   let host: HTMLDivElement;
@@ -34,8 +33,8 @@ describe('the title of a new task', () => {
   });
   afterEach(() => act(() => root.unmount()));
 
-  /** Adds "Milk" for today next to the given tasks and returns the titles of what was created. */
-  const add = async (existing: Task[], change: Partial<Task> = {}, options: AddTaskOptions = { quickAdd: true }) => {
+  /** Adds "Milk" for today next to the given tasks and returns the titles of what was created and the old ones. */
+  const add = async (existing: Task[]) => {
     let tasks = existing;
     let addTask!: ReturnType<typeof useTasks>['addTask'];
     function Harness() {
@@ -50,39 +49,21 @@ describe('the title of a new task', () => {
       return null;
     }
     act(() => root.render(<Harness />));
-    await act(() => addTask({ title: 'Milk', listId: HOME, dueDate: today, repeat: null, carryOver: true, ...change }, options));
-    return tasks.filter(task => !existing.some(old => old.id === task.id)).map(task => task.title);
+    await act(() => addTask({ title: 'Milk', listId: HOME, dueDate: today, repeat: null, carryOver: true }));
+    const isOld = (task: Task) => existing.some(old => old.id === task.id);
+    return { created: tasks.filter(task => !isOld(task)).map(task => task.title), kept: tasks.filter(isOld) };
   };
 
-  it('stays as typed when the list has no unfinished task of that name', async () => {
-    expect(await add([])).toEqual(['Milk']);
-  });
   it.each([
-    ['done on an earlier day', () => done()],
-    ['done today', () => milk({ completedOn: [today] })],
-    ['done late', () => milk({ dueDate: '2026-01-01', completedOn: [yesterday] })],
-    ['skipped', () => milk({ skippedOn: [today] })],
-    ['open in another list', () => milk({ listId: WORK })],
-  ])('stays as typed when the other one is %s', async (_, other) => {
-    expect(await add([other()])).toEqual(['Milk']);
-  });
-  it('stays as typed when the other one has expired without carrying over', async () => {
-    expect(await add([milk({ dueDate: yesterday, carryOver: false })], { carryOver: false })).toEqual(['Milk']);
-  });
-  it('gets a number next to an unfinished task, on any day', async () => {
-    expect(await add([milk()])).toEqual(['Milk (01)']);
-    act(() => root.unmount()); root = createRoot(host);
-    expect(await add([milk({ title: 'milk', dueDate: getTomorrow() })])).toEqual(['Milk (01)']);
-  });
-  it('gets a number when a finished one comes before the unfinished one', async () => {
-    expect(await add([done(), milk()])).toEqual(['Milk (01)']);
-  });
-  it('counts only unfinished tasks', async () => {
-    expect(await add([milk(), milk({ title: 'Milk (01)' }), done({ title: 'Milk (07)' })])).toEqual(['Milk (02)']);
-  });
-  it('follows the same rule in the full form', async () => {
-    expect(await add([milk({ completedOn: [today] })], {}, { quickAdd: false })).toEqual(['Milk']);
-    act(() => root.unmount()); root = createRoot(host);
-    expect(await add([milk()], {}, { quickAdd: false })).toEqual(['Milk (01)']);
+    ['nothing', () => []],
+    ['one done on an earlier day', () => [milk({ dueDate: yesterday, completedOn: [yesterday] })]],
+    ['one done today', () => [milk({ completedOn: [today] })]],
+    ['an unfinished one', () => [milk(), milk({ title: 'milk' })]],
+    ['an unfinished one for another day', () => [milk({ dueDate: '2099-01-01' })]],
+  ])('stays as typed next to %s, which stays as it was', async (_, others) => {
+    const existing = others();
+    const { created, kept } = await add(existing);
+    expect(created).toEqual(['Milk']);
+    expect(kept).toEqual(existing);
   });
 });

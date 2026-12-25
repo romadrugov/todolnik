@@ -34,7 +34,8 @@ import {
 import {
     toLocalISOString,
     doesDateMatchRepeatPattern,
-    isSubtaskForDate
+    isSubtaskForDate,
+    dueOfTicked
 } from '../utils/dateUtils';
 import { updateAllTaskReminders, scheduleTaskReminder } from '../utils/notifications';
 import { logger } from '../utils/logger';
@@ -671,7 +672,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                     return st;
                 });
                 const newCompletedBy = { ...(t.completedBy || {}), [date]: currentUserId };
-                return { ...t, completedOn: [...t.completedOn, date], completedBy: newCompletedBy, subtasks: updatedSubtasks, updatedAt: now };
+                return { ...t, dueDate: dueOfTicked(t, date), completedOn: [...t.completedOn, date], completedBy: newCompletedBy, subtasks: updatedSubtasks, updatedAt: now };
             }
             return t;
         });
@@ -692,6 +693,10 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                         if (error) throw error;
 
                         const prev = previousById.get(t.id);
+                        if (t.dueDate !== prev?.dueDate) {
+                            const { error: dueError } = await patchTasksOnServer([{ id: t.id, due_date: t.dueDate }]);
+                            if (dueError) throw dueError;
+                        }
                         const subtasksChanged =
                             JSON.stringify(t.subtasks) !== JSON.stringify(prev?.subtasks);
                         if (subtasksChanged) {
