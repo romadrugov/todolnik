@@ -295,3 +295,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Merged `main` (`d1c438e`): one streak with the day of the challenge; avoid habits are out of the progress of the day; today on the way of a challenge is its button and the card does not fold; no flame in the streak view.
 - The regression tests and the Vite build passed locally. versionName 0.17.7, versionCode 6019. Signed build requested by the owner.
 - Not verified: anything on a physical device.
+
+- Signed production 0.17.7: [CI #51690811919](https://github.com/romadrugov/todolnik/actions/runs/51690811919) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6019). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.17.7-build.59.1). Physical-device check by the owner remains pending.
