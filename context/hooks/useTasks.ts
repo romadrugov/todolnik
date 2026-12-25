@@ -21,6 +21,7 @@ import {
 import { retryWithBackoff } from '../../utils/retry';
 import { scheduleTaskReminder, cancelTaskReminder, cancelAllTaskReminders, updateAllTaskReminders } from '../../utils/notifications';
 import { doesDateMatchRepeatPattern, isSubtaskForDate } from '../../utils/dateUtils';
+import { titleForNewTask } from '../../utils/taskTitles';
 import { logger } from '../../utils/logger';
 import { addPendingDeletion } from '../services/pendingDeletionsRegistry';
 import type { Task, List, SubTask, User } from '../../types';
@@ -99,25 +100,6 @@ const handleApiError = async (error: unknown, contextMessage: string) => {
     logger.warn('Network error detected - operation will be queued for sync', undefined, 'useTasks');
   }
 };
-
-/**
- * Return next unique title for the list: "Title" -> "Title (01)", then "Title (02)", etc.
- * Used when user adds a task with the same name as existing one — we create a new task with suffixed name.
- */
-function getNextUniqueTitle(baseTitle: string, tasksInList: Task[]): string {
-  const base = baseTitle.trim();
-  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const exactMatch = tasksInList.some((t) => t.title.trim() === base);
-  const pattern = new RegExp(`^${escaped} \\((\\d+)\\)$`);
-  const numbers: number[] = [];
-  if (exactMatch) numbers.push(0);
-  tasksInList.forEach((t) => {
-    const m = t.title.trim().match(pattern);
-    if (m) numbers.push(parseInt(m[1], 10));
-  });
-  const next = numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
-  return `${base} (${String(next).padStart(2, '0')})`;
-}
 
 /**
  * Custom React hook for managing task CRUD operations.
@@ -225,7 +207,7 @@ export const useTasks = ({
         const tasksInList = tasks.filter(t => t.listId === taskData.listId);
         const maxPosition = tasksInList.length > 0 ? Math.max(...tasksInList.map(t => t.position)) : -1;
         
-        // Проверка на дубликаты по названию: если такая задача уже есть в списке,
+        // Проверка на дубликаты по названию: если такая невыполненная задача уже есть в списке,
         // создаём новую с суффиксом " (01)", " (02)" и т.д., а не обновляем существующую.
         const existingTask = tasksInList.find(t =>
             t.title.trim().toLowerCase() === taskData.title.trim().toLowerCase()
@@ -255,12 +237,8 @@ export const useTasks = ({
             const carryOverMatch = (existingTask.carryOver ?? true) === (taskData.carryOver ?? true);
 
             if (detailsMatch && subtasksMatch && repeatMatch && reminderMatch && carryOverMatch) {
-                // Quick add: always create new with suffix " (01)". Full form: restore inactive task to new date.
-                if (options?.quickAdd) {
-                    const uniqueTitle = getNextUniqueTitle(taskData.title.trim(), tasksInList);
-                    logger.debug('addTask: Quick add duplicate title, creating new task with unique name', uniqueTitle, 'useTasks');
-                    taskData = { ...taskData, title: uniqueTitle };
-                } else if (existingTask.dueDate !== taskData.dueDate) {
+                // Quick add: always create a new task, numbered only while an unfinished one has this name. Full form: restore inactive task to new date.
+                if (!options?.quickAdd && existingTask.dueDate !== taskData.dueDate) {
                     // Full form: same name + same settings + existing is for another date → restore (move to new date)
                     logger.debug('addTask: Restoring inactive same-name task to new date', { id: existingTask.id, newDueDate: taskData.dueDate }, 'useTasks');
                     setIsMutating(false);
@@ -271,11 +249,8 @@ export const useTasks = ({
                         updatedAt: new Date().toISOString(),
                     });
                     return;
-                } else {
-                    const uniqueTitle = getNextUniqueTitle(taskData.title.trim(), tasksInList);
-                    logger.debug('addTask: Duplicate title same date, creating new task with unique name', uniqueTitle, 'useTasks');
-                    taskData = { ...taskData, title: uniqueTitle };
                 }
+                taskData = { ...taskData, title: titleForNewTask(taskData.title, tasksInList) };
             } else {
                 logger.debug('addTask: Task with same title but different properties, creating new task', undefined, 'useTasks');
             }
