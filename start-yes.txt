@@ -1,0 +1,7 @@
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.todolnik.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.todolnik.app/.MainActivity
+TotalTime: 2945
+WaitTime: 2950
+Complete
