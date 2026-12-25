@@ -335,3 +335,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.19.0: [CI #51806674165](https://github.com/romadrugov/todolnik/actions/runs/51806674165) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6023). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.19.0-build.67.1). Physical-device check by the owner remains pending.
+
+### Android 0.19.3 — web 0.19.3 parity, tasks and habits keep their days
+
+- Merged `main` (`1772247`): fixes of web 0.19.1 to 0.19.3. Subtasks stay with a moved task, repeating tasks done late come back on their next day, "mark all" touches one day and can be undone, lost and refused changes are handled, a repeated challenge keeps its history. The splash of the app stays as in 0.18.2.
+- The regression tests and the Vite build passed locally. versionName 0.19.3, versionCode 6024. Signed build requested by the owner.
+- Not verified: anything on a physical device.
