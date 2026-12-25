@@ -44,26 +44,26 @@ interface UseSubtasksReturn {
  * Helper function to update task completion status based on subtasks
  * Checks all relevant dates and updates task.completedOn accordingly
  * 
+ * Earlier days keep what was recorded for them: a subtask that was not there yet, or was hidden, must not undo them.
+ *
  * @param task - Task with subtasks to check
+ * @param changedDate - The day whose subtask was ticked, when it can be an earlier one
  * @returns Task with updated completedOn array
  */
-const updateTaskCompletionFromSubtasks = (task: Task): Task => {
+const updateTaskCompletionFromSubtasks = (task: Task, changedDate?: string): Task => {
   // Collect all relevant dates: from task.completedOn and all subtask.completedOn
   const allDates = new Set<string>(task.completedOn || []);
   (task.subtasks || []).forEach((subtask) => {
     (subtask.completedOn || []).forEach((date) => allDates.add(date));
   });
 
-  // Also check common dates (today, yesterday, tomorrow) if not already included
+  // Also check common dates (today, tomorrow) if not already included
   const today = toLocalISOString(new Date());
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayStr = toLocalISOString(yesterday);
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const tomorrowStr = toLocalISOString(tomorrow);
   allDates.add(today);
-  allDates.add(yesterdayStr);
+  if (changedDate) allDates.add(changedDate);
   allDates.add(tomorrowStr);
 
   // Determine which dates should have the task marked as completed
@@ -73,7 +73,7 @@ const updateTaskCompletionFromSubtasks = (task: Task): Task => {
     const subtasksForDate = (task.subtasks || []).filter((st) => isSubtaskForDate(st, task.dueDate, date, task.repeat));
 
     // If there are no subtasks for this date, preserve the original task completion status
-    if (subtasksForDate.length === 0) {
+    if (subtasksForDate.length === 0 || (date < today && date !== changedDate)) {
       if (task.completedOn.includes(date)) {
         newCompletedOn.push(date);
       }
@@ -119,7 +119,7 @@ export const useSubtasks = ({ tasks, setTasks, updateTask, getCurrentUserId }: U
 
       const taskWithUpdatedSubtasks = { ...task, subtasks: updatedSubtasks };
       // Update task completion status based on all subtasks for all relevant dates
-      let finalTask = updateTaskCompletionFromSubtasks(taskWithUpdatedSubtasks);
+      let finalTask = updateTaskCompletionFromSubtasks(taskWithUpdatedSubtasks, date);
 
       const isTaskTicked = !task.completedOn.includes(date) && finalTask.completedOn.includes(date);
 

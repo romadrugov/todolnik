@@ -43,8 +43,18 @@ export function weeklyHabitDates(habit: ScheduledHabit, week: string[], anchor: 
 export function updateHabitSchedule(existing: HabitScheduleEntry[] | undefined, repeat: RepeatConfig, from:string): HabitScheduleEntry[] | undefined {
     const next = normalizeRepeat(repeat);
     if (JSON.stringify(repeatForDate({schedule:existing},from)) === JSON.stringify(next)) return existing;
-    return [...(existing ?? []).filter(e=>e.from < from), {from,repeat:next}];
+    const isChallengeStart = existing?.some(e => e.from === from && e.isChallengeStart);
+    return [...(existing ?? []).filter(e=>e.from < from), {from,repeat:next,...(isChallengeStart && {isChallengeStart})}];
 }
+/** The same schedule, with a challenge that starts again on the given day. */
+export function restartChallenge(habit: Pick<Habit,'schedule'>, from: string): HabitScheduleEntry[] {
+    const rest = (habit.schedule ?? []).filter(e => e.from !== from);
+    return [...rest, {from,repeat:repeatForDate(habit,from),isChallengeStart:true}].sort((a,b)=>a.from.localeCompare(b.from));
+}
+/** The day from which the challenge counts, as of a day. */
+export const challengeStart = (habit: Pick<Habit,'schedule'|'startDate'>, date: string): string =>
+    (Array.isArray(habit.schedule) ? habit.schedule : []).filter(e => e?.isChallengeStart && e.from <= date)
+        .reduce((start, e) => e.from > start ? e.from : start, habit.startDate);
 export function scheduledDates(habit: ScheduledHabit, end:string, from=habit.startDate): string[] {
     const dates:string[] = [];
     const d = new Date((from < habit.startDate ? habit.startDate : from)+'T00:00:00Z');

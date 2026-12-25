@@ -18,9 +18,9 @@ import {
   mergeTaskCompletionOnServer,
   patchTasksOnServer,
 } from '../services/taskSyncService';
-import { retryWithBackoff } from '../../utils/retry';
+import { isRetryableError, retryWithBackoff } from '../../utils/retry';
 import { scheduleTaskReminder, cancelTaskReminder, cancelAllTaskReminders, updateAllTaskReminders } from '../../utils/notifications';
-import { doesDateMatchRepeatPattern, isSubtaskForDate } from '../../utils/dateUtils';
+import { doesDateMatchRepeatPattern, getToday, isSubtaskForDate } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { addPendingDeletion } from '../services/pendingDeletionsRegistry';
 import type { Task, List, User } from '../../types';
@@ -96,6 +96,19 @@ const handleApiError = async (error: unknown, contextMessage: string) => {
   ) {
     logger.warn('Network error detected - operation will be queued for sync', undefined, 'useTasks');
   }
+};
+
+/**
+ * After a failed write: with the connection lost the change waits in the queue and stays on the screen.
+ * One that the server refused is taken back and never sent again, so that a second try does not make a double.
+ */
+const queueOrUndo = async (error: unknown, operation: Parameters<typeof addToSyncQueue>[0], undo: () => void) => {
+  if (isRetryableError(error)) {
+    await addToSyncQueue(operation);
+    return;
+  }
+  undo();
+  throw error;
 };
 
 /**
@@ -214,8 +227,11 @@ export const useTasks = ({
             updatedAt: new Date().toISOString(),
         };
         
-        const previousTasks = tasks;
-        setTasks([...tasks, newTask]);
+        const undoAdd = () => {
+            setTasks(current => current.filter(t => t.id !== newTask.id));
+            setIsMutating(false);
+        };
+        setTasks(current => [...current, newTask]);
         
         if (isOnline) {
             const supabaseData = mapAppTaskToSupabaseTask(newTask);
@@ -237,29 +253,14 @@ export const useTasks = ({
                     const { error: retryError } = await supabase.from('tasks').insert([dataWithoutReminder] as any);
                     if (retryError) {
                         await handleApiError(retryError, 'Ошибка создания задачи');
-                        await addToSyncQueue({
-                            type: 'insert',
-                            table: 'tasks',
-                            data: dataWithoutReminder
-                        });
-                        setTasks(previousTasks);
-                        setIsMutating(false);
-                        throw retryError;
+                        await queueOrUndo(retryError, { type: 'insert', table: 'tasks', data: dataWithoutReminder }, undoAdd);
                     } else {
                         logger.debug('addTask: Successfully saved without reminder field', undefined, 'useTasks');
                         updateLastSyncSuccessAt();
                     }
                 } else {
                     await handleApiError(error, 'Ошибка создания задачи');
-                    // Сохранить в очередь при ошибке
-                    await addToSyncQueue({
-                        type: 'insert',
-                        table: 'tasks',
-                        data: supabaseData
-                    });
-                    setTasks(previousTasks);
-                    setIsMutating(false);
-                    throw error;
+                    await queueOrUndo(error, { type: 'insert', table: 'tasks', data: supabaseData }, undoAdd);
                 }
             } else {
                 // Успешно создано - обновляем lastSyncSuccessAt
@@ -312,6 +313,10 @@ export const useTasks = ({
         const previousTasks = tasks;
         const previousTask = tasks.find(t => t.id === task.id);
         const previousDueDate = previousTask?.dueDate;
+        const undoUpdate = () => {
+            setTasks(previousTasks);
+            setIsMutating(false);
+        };
         
         logger.info('=== BEFORE UPDATE - Previous task state ===', {
             previousDueDate: previousDueDate,
@@ -381,46 +386,19 @@ export const useTasks = ({
                     logger.warn('updateTask: Reminder column might not exist in Supabase, retrying without reminder', undefined, 'useTasks');
                     logger.warn('updateTask: To fix this, add the "reminder" column to the "tasks" table in Supabase', undefined, 'useTasks');
                     const { reminder, ...dataWithoutReminder } = supabaseData;
-                    try {
-                        // @ts-ignore - Supabase типизация ограничена для update операций
-                        const { error: retryError } = await supabase.from('tasks').update(dataWithoutReminder as any).eq('id', task.id);
-                        if (retryError) {
-                            await handleApiError(retryError, 'Ошибка обновления задачи');
-                            await addToSyncQueue({
-                                type: 'update',
-                                table: 'tasks',
-                                data: dataWithoutReminder
-                            });
-                            setTasks(previousTasks);
-                            setIsMutating(false);
-                            throw retryError;
-                        } else {
-                            logger.debug('updateTask: Successfully updated without reminder field', undefined, 'useTasks');
-                            updateLastSyncSuccessAt();
-                            onTasksSyncedToServer?.([{ ...task, updatedAt: new Date().toISOString() }]);
-                        }
-                    } catch (retryError) {
+                    // @ts-ignore - Supabase типизация ограничена для update операций
+                    const { error: retryError } = await supabase.from('tasks').update(dataWithoutReminder as any).eq('id', task.id);
+                    if (retryError) {
                         await handleApiError(retryError, 'Ошибка обновления задачи');
-                        await addToSyncQueue({
-                            type: 'update',
-                            table: 'tasks',
-                            data: dataWithoutReminder
-                        });
-                        setTasks(previousTasks);
-                        setIsMutating(false);
-                        throw retryError;
+                        await queueOrUndo(retryError, { type: 'update', table: 'tasks', data: dataWithoutReminder }, undoUpdate);
+                    } else {
+                        logger.debug('updateTask: Successfully updated without reminder field', undefined, 'useTasks');
+                        updateLastSyncSuccessAt();
+                        onTasksSyncedToServer?.([{ ...task, updatedAt: new Date().toISOString() }]);
                     }
                 } else {
                     await handleApiError(error, 'Ошибка обновления задачи');
-                    // Сохранить в очередь при ошибке
-                    await addToSyncQueue({
-                        type: 'update',
-                        table: 'tasks',
-                        data: supabaseData
-                    });
-                    setTasks(previousTasks);
-                    setIsMutating(false);
-                    throw error;
+                    await queueOrUndo(error, { type: 'update', table: 'tasks', data: supabaseData }, undoUpdate);
                 }
             }
         } else {
@@ -536,7 +514,9 @@ export const useTasks = ({
       let previousTasksSnapshot: Task[] = [];
       setTasks((prev) => {
         previousTasksSnapshot = prev;
-        const otherTasks = prev.filter((t) => t.listId !== listId);
+        // Tasks of other days are not among the passed ones and stay.
+        const passed = new Set(tasksWithTimestamp.map((t) => t.id));
+        const otherTasks = prev.filter((t) => !passed.has(t.id));
         const newTasks = [...otherTasks, ...tasksWithTimestamp];
         if (tasksRef.current) tasksRef.current = newTasks;
         return newTasks;
@@ -622,15 +602,10 @@ export const useTasks = ({
                 const { error } = await supabase.from('tasks').delete().eq('id', taskId);
                 if (error) {
                     await handleApiError(error, 'Ошибка удаления задачи');
-                    // Сохранить в очередь при ошибке
-                    await addToSyncQueue({
-                        type: 'delete',
-                        table: 'tasks',
-                        data: { id: taskId }
+                    await queueOrUndo(error, { type: 'delete', table: 'tasks', data: { id: taskId } }, () => {
+                        setTasks(previousTasks);
+                        setIsMutating(false);
                     });
-                    setTasks(previousTasks);
-                    setIsMutating(false);
-                    throw error;
                 } else {
                     // Успешно удалено - обновляем lastSyncSuccessAt
                     updateLastSyncSuccessAt();
@@ -759,13 +734,17 @@ export const useTasks = ({
       );
 
       const dateKey = date.slice(0, 10);
+      // Ticked on a later day that shows only some of its subtasks: the open ones keep the task on its own day.
+      const staysOnItsDay = dateKey > getToday() && task.dueDate < dateKey && updatedSubtasks.some(
+        (st) => !st.repeat && !st.completedOn.length && !isSubtaskForDate(st, task.dueDate, date, task.repeat)
+      );
 
       const updatedTask: Task = {
         ...task,
         completedOn: newCompletedOn,
         completedBy: newCompletedBy,
         subtasks: updatedSubtasks,
-        ...(!task.repeat && !isCompleted ? { dueDate: dateKey } : {}),
+        ...(!task.repeat && !isCompleted && !staysOnItsDay ? { dueDate: dateKey } : {}),
       };
 
       // Reorder tasks within the list as in original implementation
@@ -814,7 +793,15 @@ export const useTasks = ({
         );
         if (rpcError) {
           await handleApiError(rpcError, 'Ошибка обновления выполнения задачи');
-          throw rpcError;
+          await queueOrUndo(rpcError, {
+            type: 'update',
+            table: 'tasks',
+            data: buildTaskCompletionPatch({ ...updatedTask, position: task.position }, now) as unknown as Record<string, unknown>,
+          }, () => {
+            const before = new Map(tasksInList.map((t) => [t.id, t]));
+            setTasks((current) => current.map((t) => before.get(t.id) ?? t));
+          });
+          return;
         }
         updateLastSyncSuccessAt();
 

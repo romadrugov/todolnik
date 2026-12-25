@@ -16,7 +16,7 @@ import SnackbarHost from './snackbar';
 const today = getToday();
 const base = { id: 'h', title: 'read', type: 'do', startDate: '2026-01-01', completedOn: [], color: '', textColor: '', challengeMode: false, position: 0, approach: 'goal', goalType: 'quantity', goalTarget: 30, goalUnit: 'pages' } as Habit;
 let host: HTMLDivElement, root: Root;
-const progress = vi.fn(), update = vi.fn();
+const progress = vi.fn(), update = vi.fn(), toggle = vi.fn();
 const sheet = () => document.querySelector<HTMLElement>('[role=dialog]');
 const button = (name: string) => [...document.querySelectorAll('button')].find(item => (item.getAttribute('aria-label') ?? item.textContent)?.trim() === name)!;
 const click = (name: string) => act(async () => button(name).click());
@@ -25,14 +25,14 @@ const type = (value: string) => act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
 });
-const show = (habit: Partial<Habit>) => act(async () => root.render(<>
-    <HabitCard habit={{ ...base, ...habit }} display={DEFAULT_HABIT_DISPLAY} date={today} onProgress={progress} onUpdate={update} onEdit={() => {}} /><SnackbarHost />
+const show = (habit: Partial<Habit>, display = DEFAULT_HABIT_DISPLAY) => act(async () => root.render(<>
+    <HabitCard habit={{ ...base, ...habit }} display={display} date={today} onToggle={toggle} onProgress={progress} onUpdate={update} onEdit={() => {}} /><SnackbarHost />
 </>));
 const openGoal = () => act(async () => host.querySelector<HTMLButtonElement>('.fd-drop')!.click());
 beforeEach(() => {
     (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers({ now: new Date(`${today}T12:00:00`) });
-    progress.mockReset(); update.mockReset().mockResolvedValue(undefined);
+    progress.mockReset(); toggle.mockReset(); update.mockReset().mockResolvedValue(undefined);
     store.current = { updateGoalProgress: vi.fn() };
     host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
@@ -102,7 +102,31 @@ it('extends a finished challenge and starts it again', async () => {
     expect(update.mock.calls[0][0]).toMatchObject({ challengeDays: 28, startDate: days[6] });
     await click('repeat');
     await click('start 7 days');
-    expect(update.mock.calls[1][0]).toMatchObject({ challengeDays: 7, startDate: today, completedOn: days });
+    expect(update.mock.calls[1][0]).toMatchObject({
+        challengeDays: 7, startDate: days[6], completedOn: days, schedule: [{ from: today, isChallengeStart: true }],
+    });
+});
+const glasses = (count: number): Partial<Habit> => ({ approach: 'yes_no', goalTarget: undefined, dailyCount: 3, completedOn: Array(count).fill(today) });
+it('opens the sheet instead of clearing a full day, and ignores a tap right after the last one', async () => {
+    await show(glasses(2));
+    await openGoal();
+    expect(toggle).toHaveBeenCalledWith('h', today, 'increment');
+    await show(glasses(3));
+    await openGoal();
+    expect(sheet()).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    await openGoal();
+    expect(sheet()).not.toBeNull();
+    await click('minus 1');
+    expect(toggle.mock.calls.slice(1)).toEqual([['h', today, 0]]);
+});
+it('clears a full day in the week and can bring it back', async () => {
+    store.current.toggleHabitCompletion = vi.fn().mockResolvedValue(undefined);
+    await show(glasses(3), { ...DEFAULT_HABIT_DISPLAY, view: 'Weekly' });
+    await act(async () => host.querySelector<HTMLButtonElement>(`[data-weekly-date="${today}"] button`)!.click());
+    expect(toggle).toHaveBeenCalledWith('h', today, -1);
+    await click('undo');
+    expect(store.current.toggleHabitCompletion.mock.calls).toEqual(Array(3).fill(['h', today, 'increment']));
 });
 it('picks a day with one tap and goes through years', async () => {
     const pick = vi.fn();

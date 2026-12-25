@@ -1,6 +1,6 @@
 import type { RepeatConfig, SubTask, Task, TaskImage, Urgency } from '../../types';
 import { getAppSettings } from '../../utils/appSettings';
-import { getToday } from '../../utils/dateUtils';
+import { getToday, movedTo } from '../../utils/dateUtils';
 import { isEveryDay } from './format';
 
 export interface TaskForm {
@@ -46,7 +46,8 @@ export function taskFormOf(task: Partial<Task> | null | undefined, currentDate?:
         newLists: [],
         dueDate: (!isNew && task.repeat && currentDate) || task?.dueDate || getToday(),
         repeat: (!isNew && task.repeat) || null,
-        carryOver: isNew ? getAppSettings().carryForward : task.carryOver ?? true,
+        // A task that comes every day is saved as not carried over: with the repeat turned off the setting applies again.
+        carryOver: isNew || isEveryDay(task.repeat ?? null) ? getAppSettings().carryForward : task.carryOver ?? true,
         subtasks: !isNew && Array.isArray(task.subtasks) ? task.subtasks : [],
         reminder: (!isNew && task.reminder?.trim()) || null,
         urgency: (!isNew && task.urgency) || null,
@@ -58,7 +59,9 @@ export function taskFormOf(task: Partial<Task> | null | undefined, currentDate?:
 /** What is saved. `initial` is the form as it was opened. */
 export function taskOfForm(form: TaskForm, listId: string, initial: TaskForm, task: Partial<Task> | null | undefined): Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'> {
     // The form of a repeating task shows the open day, so an untouched date must not move its start.
-    const isStartKept = !!task?.id && !!task.repeat && !!task.dueDate && form.dueDate === initial.dueDate;
+    // Without the repeat it becomes a task for that day.
+    const isStartKept = !!task?.id && !!task.repeat && !!form.repeat && !!task.dueDate && form.dueDate === initial.dueDate;
+    const isMoved = !!task?.id && !task.repeat && !form.repeat && form.dueDate !== task.dueDate;
     return {
         title: form.title.trim(),
         details: form.details,
@@ -67,7 +70,7 @@ export function taskOfForm(form: TaskForm, listId: string, initial: TaskForm, ta
         repeat: form.repeat,
         // A task that comes every day has nothing to move.
         carryOver: form.carryOver && !isEveryDay(form.repeat),
-        subtasks: form.subtasks,
+        subtasks: isMoved ? movedTo({ ...task, subtasks: form.subtasks } as Task, form.dueDate).subtasks : form.subtasks,
         reminder: form.reminder,
         urgency: form.urgency,
         completionMode: form.completionMode,

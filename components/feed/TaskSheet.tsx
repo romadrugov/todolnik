@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, CornerDownRight, Image as ImageIcon, Repeat, 
 import type { List, Task, Urgency } from '../../types';
 import { useStore } from '../../context/AppContext';
 import { feedTone } from '../../utils/listColors';
-import { getNextDay, getTomorrow } from '../../utils/dateUtils';
+import { getNextDay, getTomorrow, movedTo } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import EditDelete from './EditDelete';
 import Sheet from './Sheet';
@@ -62,7 +62,7 @@ export default function TaskSheet({ task, list, checked, people, currentDate, on
             </div>
         </>}
         {(onUpdate || onMoveDate || onSkip || onAddSubtask) && <div className="fd-group is-actions" role="group" aria-label="actions">
-            {onUpdate && currentDate && !task.repeat && <button type="button" onClick={() => close(() => update({ dueDate: nextDay },
+            {onUpdate && currentDate && !task.repeat && <button type="button" onClick={() => close(() => update(movedTo(task, nextDay),
                 () => showSnack(nextDay === tomorrow ? 'moved to tomorrow' : 'moved to the next day', undo({ dueDate: task.dueDate }))))}>
                 <ArrowRight size={22} aria-hidden="true" />{nextDay === tomorrow ? 'tomorrow' : 'next day'}
             </button>}

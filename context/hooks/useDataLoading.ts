@@ -24,7 +24,7 @@ import type {
 import type { Task, List, Habit } from '../../types';
 import type { UiState } from '../types/uiStateTypes';
 import { defaultUiState } from '../types/uiStateTypes';
-import { toLocalISOString, doesDateMatchRepeatPattern, isPlainDueSatisfiedByCompletions, isRepeatCycleSkipped, isRepeatOccurrenceClearedForDay } from '../../utils/dateUtils';
+import { toLocalISOString, isPlainDueSatisfiedByCompletions } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { isHabitCompletionOperation } from '../../utils/habitProgress';
 import { applyPendingOperations, mergeQueueSnapshots } from '../services/pendingOperations';
@@ -545,7 +545,6 @@ export const carryOverTasks = async (
 
       const wasSkippedOnDueDate = task.skippedOn?.includes(task.dueDate);
       if (!task.repeat && wasSkippedOnDueDate) continue;
-      if (isRepeatCycleSkipped(task, today)) continue;
 
       const dueCleared = isPlainDueSatisfiedByCompletions(task.dueDate, task.completedOn);
 
@@ -590,98 +589,8 @@ export const carryOverTasks = async (
         upsertTask({ ...task, dueDate: today, subtasks: updatedSubtasks });
       }
 
-      if (task.repeat) {
-        // Normalize dueDate to a plain date string for comparisons
-        const taskDueDate = (task.dueDate || '').slice(0, 10);
-
-        // CRITICAL FIX: Do not auto-carry repeating tasks whose start date (dueDate)
-        // is today or in the future.
-        //
-        // New repeating tasks are often created with dueDate set to a future
-        // occurrence (e.g. next Wednesday). Previously, we looked backwards
-        // for the "last scheduled date" purely by pattern and treated it as
-        // missed, even if taskDueDate was in the future. That caused brand new
-        // weekly tasks to be auto-moved to "today" and then carried over to
-        // non-pattern days (Mon/Tue) before their first real occurrence.
-        //
-        // By requiring taskDueDate < today, we ensure carry-over for repeating
-        // tasks only starts after their configured start date.
-        if (!taskDueDate || taskDueDate >= today) {
-          continue;
-        }
-
-        // CRITICAL FIX: Check if task was manually moved to a date that doesn't match the pattern.
-        // If dueDate doesn't match the pattern, task was manually moved and should NOT be auto-carried over.
-        // This prevents tasks from appearing every day after being moved.
-        const dueDateMatchesPattern = doesDateMatchRepeatPattern(taskDueDate, task.repeat);
-        
-        // If task was manually moved to a date that doesn't match the pattern, don't auto-carry over.
-        // The task should stay on the moved date until user manually moves it again or completes it.
-        if (!dueDateMatchesPattern) {
-          // Task was manually moved - don't auto-carry over
-          continue;
-        }
-        
-        // Find the last scheduled date before today that matches the repeat pattern
-        // Check up to 14 days back to catch weekly repeating tasks
-        let lastScheduledDate: string | null = null;
-        for (let i = 1; i <= 14; i++) {
-          const checkDate = new Date();
-          checkDate.setDate(checkDate.getDate() - i);
-          const checkDateStr = toLocalISOString(checkDate);
-          
-          if (doesDateMatchRepeatPattern(checkDateStr, task.repeat)) {
-            lastScheduledDate = checkDateStr;
-            break; // Found the most recent scheduled date
-          }
-        }
-        
-        // CRITICAL: Check if task was skipped on the last scheduled date
-        // If skipped, don't carry over (task was intentionally skipped for that date)
-        const wasSkippedOnLastScheduled = lastScheduledDate && task.skippedOn && task.skippedOn.includes(lastScheduledDate);
-        if (wasSkippedOnLastScheduled) continue;
-        
-        // If we found a scheduled date in the past and task wasn't completed on that date, transfer to today
-        if (lastScheduledDate && lastScheduledDate >= taskDueDate &&
-            !isRepeatOccurrenceClearedForDay(task, lastScheduledDate, task.repeat)) {
-          // Update subtasks for repeating tasks too
-          const updatedSubtasks = (task.subtasks || []).map((st) => {
-            if (st.carryOver === false) return st;
-            const stDueDate = st.dueDate || taskDueDate;
-            
-            // For repeating subtasks, find their last scheduled date
-            if (st.repeat) {
-              let stLastScheduledDate: string | null = null;
-              for (let i = 1; i <= 14; i++) {
-                const checkDate = new Date();
-                checkDate.setDate(checkDate.getDate() - i);
-                const checkDateStr = toLocalISOString(checkDate);
-                
-                if (doesDateMatchRepeatPattern(checkDateStr, st.repeat)) {
-                  stLastScheduledDate = checkDateStr;
-                  break;
-                }
-              }
-              
-              if (stLastScheduledDate && !st.completedOn.includes(stLastScheduledDate)) {
-                // For repeating subtasks, update dueDate to today
-                return { ...st, dueDate: today };
-              }
-            } else {
-              // For non-repeating subtasks, check if transfer is needed
-              if (
-                stDueDate < today &&
-                !isPlainDueSatisfiedByCompletions(stDueDate, st.completedOn)
-              ) {
-                return { ...st, dueDate: today };
-              }
-            }
-            return st;
-          });
-
-          upsertTask({ ...task, dueDate: today, subtasks: updatedSubtasks });
-        }
-      }
+      // A missed occurrence of a repeating task is not written anywhere: isTaskForDate finds it by the pattern.
+      // A due day moved here would look like one chosen by the user, and the next occurrence would be skipped.
     }
 
     if (tasksToUpdate.length > 0) {
