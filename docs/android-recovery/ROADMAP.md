@@ -341,3 +341,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Merged `main` (`1772247`): fixes of web 0.19.1 to 0.19.3. Subtasks stay with a moved task, repeating tasks done late come back on their next day, "mark all" touches one day and can be undone, lost and refused changes are handled, a repeated challenge keeps its history. The splash of the app stays as in 0.18.2.
 - The regression tests and the Vite build passed locally. versionName 0.19.3, versionCode 6024. Signed build requested by the owner.
 - Not verified: anything on a physical device.
+
+- Signed production 0.19.3: [CI #51864730530](https://github.com/romadrugov/todolnik/actions/runs/51864730530) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6024). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.19.3-build.69.1). Physical-device check by the owner remains pending.
