@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSyncErrorMessage, isRetryableError } from './retry';
+import { getSyncErrorMessage, isAlreadySaved, isRetryableError } from './retry';
 
 describe('isRetryableError', () => {
   it('treats 5xx as retryable', () => {
@@ -35,5 +35,13 @@ describe('getSyncErrorMessage', () => {
 
   it('stringifies unknown values', () => {
     expect(getSyncErrorMessage(42)).toBe('42');
+  });
+});
+
+describe('isAlreadySaved', () => {
+  it('is true only for the same row sent twice', () => {
+    expect(isAlreadySaved({ code: '23505', message: 'duplicate key value violates unique constraint "tasks_pkey"' })).toBe(true);
+    expect(isAlreadySaved({ code: '23505', message: 'duplicate key value violates unique constraint "lists_name_key"' })).toBe(false);
+    expect(isAlreadySaved(null)).toBe(false);
   });
 });

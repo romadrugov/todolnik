@@ -21,6 +21,11 @@ describe('task form', () => {
         const single = { ...task, repeat: null };
         expect(taskFormOf(single, '2026-12-23').dueDate).toBe('2026-12-01');
     });
+    it('leaves a task on the open day, and carries it over, when its repeat is turned off', () => {
+        const daily = { ...task, repeat: dailyRepeat(), carryOver: false };
+        const form = taskFormOf(daily, '2026-12-23');
+        expect(taskOfForm({ ...form, repeat: null }, 'l', form, daily)).toMatchObject({ dueDate: '2026-12-23', repeat: null, carryOver: true });
+    });
     it('uses the local day for a new task and saves the moved date of a single one', () => {
         const form = taskFormOf(null);
         expect(form.dueDate).toBe('2026-12-23');

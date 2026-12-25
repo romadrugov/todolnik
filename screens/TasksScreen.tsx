@@ -14,6 +14,7 @@ import TaskList from '../components/TaskList';
 import DayProgress from '../components/feed/DayProgress';
 import TimeGroup, { TIME_GROUP_IDS, groupByTime } from '../components/feed/TimeGroup';
 import { useLingering } from '../components/feed/motion';
+import { useToday } from '../utils/useToday';
 import { useDashboardLayout } from '../utils/useDesktopLayout';
 import { useSettings } from '../context/HomePreferencesContext';
 import DateSheet from '../components/feed/DateSheet';
@@ -50,6 +51,7 @@ interface TasksScreenProps {
 const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, currentDate, setCurrentDate, onAddTask, onAddHabit, renderHabits, navigateTo, onEditList }) => {
     const unified = !!onAddHabit;
     const isWide = useDashboardLayout();
+    const today = useToday();
     const { lists, tasks, habits, initialDataStatus, toggleTaskCompletion, deleteTask, skipTask, updateListOrder, updateTask, updateSubtask, user, uiState, toggleListExpanded, setAllListsExpanded, toggleHiddenCompleted } = useStore();
     
     const [{ group, doneLast }] = useSettings();
@@ -236,16 +238,13 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
 
     // DERIVED STATE: Determine the active filter based on the currentDate prop, making it the single source of truth.
     const dateFilter = useMemo<DateFilter>(() => {
-        if (currentDate === getToday()) return 'Today';
+        if (currentDate === today) return 'Today';
         if (currentDate === getTomorrow()) return 'Tomorrow';
         return 'Other';
-    }, [currentDate]);
+    }, [currentDate, today]);
 
     // Check if current date is in the past (before today)
-    const isPastDate = useMemo(() => {
-        const today = getToday();
-        return currentDate < today;
-    }, [currentDate]);
+    const isPastDate = currentDate < today;
 
     const { listsWithTasks, completedTasksCount, totalTasksCount } = useMemo(() => {
         const tasksForPeriod = getTasksForDate(tasks, currentDate);
@@ -305,7 +304,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             completedTasksCount: completed,
             totalTasksCount: total
         };
-    }, [lists, tasks, currentDate, user]);
+    }, [lists, tasks, currentDate, user, today]);
 
     const sortedLists = useMemo(() => {
         // Completed lists go to the end unless that is turned off, others maintain their position order
@@ -509,8 +508,13 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         hasPinchTriggered.current = false;
     };
 
-    const handleToggle = (taskId: string) => {
-        toggleTaskCompletion(taskId, currentDate);
+    const handleToggle = async (taskId: string) => {
+        try {
+            await toggleTaskCompletion(taskId, currentDate);
+        } catch (error) {
+            logger.error('Failed to toggle a task', error, 'TasksScreen');
+            showSnack('could not save the change');
+        }
     };
 
     const handleDateSelect = (date: string) => {
@@ -711,7 +715,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             return latestSubtask && store.updateSubtask(task.id, { ...latestSubtask, dueDate });
         };
         const before = (subtask ?? task).dueDate;
-        if (date === before) return;
+        // The due day of a repeating task is the start of its series; the task itself is on the open day.
+        if (date === before || (!subtask && task.repeat && date === currentDate)) return;
         const day = date === getToday() ? 'today' : date === getTomorrow() ? 'tomorrow' : getFormattedDate(date);
         Promise.resolve(setDate({ tasks, updateTask, updateSubtask }, date)).then(
             () => showSnack(`moved to ${day}`, store => setDate(store, before)),
@@ -834,7 +839,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             {isCalendarOpen && <DateSheet title="choose a day" value={currentDate} onPick={handleDateSelect} onClose={() => setIsCalendarOpen(false)} />}
             {moving && <DateSheet title={moving.subtask ? 'move subtask' : 'move task'} note={(moving.subtask ?? moving.task).title} hasShortcuts
                 tone={feedTone(lists.find(list => list.id === moving.task.listId)?.color ?? '')}
-                value={moving.subtask?.dueDate ?? moving.task.dueDate} onPick={moveTo} onClose={() => setMoving(null)} />}
+                value={moving.subtask?.dueDate ?? (moving.task.repeat ? currentDate : moving.task.dueDate)} onPick={moveTo} onClose={() => setMoving(null)} />}
 
             <div 
                 ref={scrollContainerRef}

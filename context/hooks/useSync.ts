@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback, useRef, type RefObject } from 'react'
 import { supabase } from '../../supabaseClient';
 import { isSyncOperationPending, getSyncQueue, removeFromSyncQueue, updateSyncQueueOperation, moveToFailedSyncQueue, getFailedSyncQueueCount, requeueAllFailedSyncOperations } from '../../db';
 import { logger } from '../../utils/logger';
-import { getSyncErrorMessage, isRetryableError } from '../../utils/retry';
+import { getSyncErrorMessage, isAlreadySaved, isRetryableError } from '../../utils/retry';
 import { groupSyncQueueByEntity } from '../../utils/syncQueueGrouping';
 import { upsertTaskPatchesOnServer } from '../services/taskSyncService';
 import { isHabitCompletionOperation } from '../../utils/habitProgress';
@@ -178,7 +178,7 @@ export const useSync = ({ isOnline, userRef, onHabitCompletionSynced }: UseSyncP
           const { error: insertError } = await (supabase as any)
             .from(operation.table)
             .insert([operation.data as any]);
-          syncError = insertError;
+          syncError = isAlreadySaved(insertError) ? null : insertError;
           break;
         }
 

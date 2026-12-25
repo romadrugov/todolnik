@@ -138,11 +138,55 @@ export const doesDateMatchRepeatPattern = (date: string, repeat: RepeatConfig | 
     return false;
 };
 
+/** The last day of the pattern up to `date`, not earlier than `notBefore`. */
+const lastPatternDay = (date: string, repeat: RepeatConfig, notBefore: string): string | null => {
+    let day = date;
+    for (let i = 0; i < 400 && day >= notBefore; i++, day = getPreviousDay(day)) {
+        if (doesDateMatchRepeatPattern(day, repeat)) return day;
+    }
+    return null;
+};
+
+/** A one-off subtask of a repeating task with a day of its own: it can bring the task to a day where it would not be. */
+const isOnOwnDay = (subtask: SubTask, date: string): boolean => {
+    if (subtask.completedOn.includes(date) || subtask.dueDate === date) return true;
+    return !!subtask.dueDate && subtask.dueDate < date && (date === getToday() || date === getYesterday()) &&
+        subtask.carryOver !== false && !isPlainDueSatisfiedByCompletions(subtask.dueDate, subtask.completedOn);
+};
+
+/**
+ * A subtask of a repeating task that does not repeat itself is a line of a checklist: every occurrence of the task
+ * brings it back, and a tick settles it only until the next occurrence. Whether the task is there on `date` is up to the task.
+ */
+const isChecklistItemForDate = (subtask: SubTask, parentDueDate: string, date: string, parentRepeat: RepeatConfig): boolean => {
+    if (isOnOwnDay(subtask, date)) return true;
+    if (subtask.dueDate && subtask.dueDate > date) return false;
+    const isCarryDay = !doesDateMatchRepeatPattern(date, parentRepeat) && date !== parentDueDate;
+    if (isCarryDay && subtask.carryOver === false) return false;
+    const patternDay = lastPatternDay(date, parentRepeat, '') ?? date;
+    // A task moved to another day starts its occurrence there.
+    const start = parentDueDate <= date && parentDueDate > patternDay ? parentDueDate : patternDay;
+    return !subtask.completedOn.some(day => day >= start && day < date);
+};
+
+/** A repeating subtask missed together with its repeating task waits on the days to which the task is carried. */
+const isMissedWithTask = (subtask: SubTask, parentDueDate: string, date: string, parentRepeat: RepeatConfig): boolean => {
+    if (date !== getToday() || subtask.carryOver === false || doesDateMatchRepeatPattern(date, parentRepeat)) return false;
+    const missed = lastPatternDay(date, subtask.repeat!, subtask.dueDate || parentDueDate);
+    const occurrence = lastPatternDay(date, parentRepeat, parentDueDate);
+    return !!missed && !!occurrence && missed >= occurrence && missed < date && !subtask.completedOn.some(day => day >= missed);
+};
+
 // Helper function to check if a subtask should be shown on a given date
 export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, date: string, parentTaskRepeat?: RepeatConfig | null): boolean => {
     // Use subtask's own dueDate if it exists, otherwise use parent's
     // But be careful: if subtask was completed yesterday, it shouldn't use parent's dueDate if parent was moved
     const subtaskDueDate = subtask.dueDate || parentTaskDueDate;
+
+    if (parentTaskRepeat) {
+        if (!subtask.repeat) return isChecklistItemForDate(subtask, parentTaskDueDate, date, parentTaskRepeat);
+        if (isMissedWithTask(subtask, parentTaskDueDate, date, parentTaskRepeat)) return true;
+    }
     
     // For non-repeating subtasks
     if (!subtask.repeat) {
@@ -167,17 +211,7 @@ export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, da
         // ВАЖНО: Если подзадача не имеет собственного dueDate и использует dueDate родительской задачи,
         // и родительская задача на текущую дату, то подзадача тоже должна отображаться на эту дату
         if (!subtask.dueDate) {
-            // Если родительская задача повторяется, проверяем, соответствует ли дата паттерну повторения
-            if (parentTaskRepeat) {
-                // Для повторяющейся родительской задачи подзадача должна показываться на всех датах,
-                // которые соответствуют паттерну повторения родительской задачи
-                if (doesDateMatchRepeatPattern(date, parentTaskRepeat)) {
-                    // Проверяем, не была ли подзадача выполнена на эту дату
-                    if (!subtask.completedOn.includes(date)) {
-                        return true;
-                    }
-                }
-            } else if (parentTaskDueDate === date) {
+            if (parentTaskDueDate === date) {
                 // Для неповторяющейся родительской задачи проверяем точное совпадение даты
                 // Проверяем, не была ли подзадача выполнена на эту дату
                 if (!subtask.completedOn.includes(date)) {
@@ -187,7 +221,7 @@ export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, da
         }
         
         // An overdue subtask waits for the day its task has been moved to. Otherwise no day at all would show it.
-        if (date > today && !parentTaskRepeat && parentTaskDueDate === date && subtask.carryOver !== false &&
+        if (date > today && parentTaskDueDate === date && subtask.carryOver !== false &&
             subtaskDueDate < today && !isPlainDueSatisfiedByCompletions(subtaskDueDate, subtask.completedOn)) {
             return true;
         }
@@ -464,6 +498,12 @@ export function isRepeatCycleSkipped(task: Task, date: string): boolean {
     return !next || date < next;
 }
 
+/**
+ * A task moved to the day before its pattern day and done there has nothing left to do on the pattern day.
+ */
+const isDoneAheadOfPattern = (task: Task, dueDate: string, patternDay: string): boolean =>
+    !doesDateMatchRepeatPattern(dueDate, task.repeat) && getNextDay(dueDate) === patternDay && task.completedOn.includes(dueDate);
+
 // --- TASK FILTERING LOGIC ---
 export const isTaskForDate = (task: Task, date: string): boolean => {
     const today = toLocalISOString(new Date());
@@ -481,7 +521,8 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     // If so, show the task even if its own dueDate doesn't match
     if (task.subtasks && task.subtasks.length > 0) {
         const hasSubtaskForDate = task.subtasks.some(
-            subtask => isSubtaskForDate(subtask, task.dueDate, date, task.repeat)
+            // The checklist of a repeating task follows the task, it does not bring it to other days.
+            subtask => task.repeat && !subtask.repeat ? isOnOwnDay(subtask, date) : isSubtaskForDate(subtask, task.dueDate, date)
         );
         if (hasSubtaskForDate) {
             return true;
@@ -592,7 +633,8 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
       if (
         !wasSkippedOnPreviousDay &&
         !wasCompletedOnPreviousDay &&
-        previousDayWasScheduled
+        previousDayWasScheduled &&
+        !isDoneAheadOfPattern(task, dueDateStr, previousDay)
       ) {
         return true;
       }
@@ -620,7 +662,17 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         return true;
     }
 
-    // Missed repeating occurrence (only when due_date is off-pattern): multi-day carry until done/skipped.
+    // A missed occurrence waits every day until it is done or skipped, or until the next one comes.
+    if (
+        task.carryOver !== false &&
+        (date === today || date === yesterdayStr) &&
+        doesDateMatchRepeatPattern(dueDateStr, task.repeat) &&
+        isRepeatingMissedOccurrenceCarriedToDate(task, date, dueDateStr, null)
+    ) {
+        return true;
+    }
+
+    // The same when due_date is off-pattern: multi-day carry until done/skipped.
     // Skip the first pattern day after due_date — that day is suppressed after a move (unit tests).
     if (
         task.carryOver !== false &&
@@ -851,6 +903,17 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
                                     break;
                                 }
                             }
+                        }
+                        
+                        // Done late, but before the next occurrence: that one stands. Only a task moved to the day
+                        // right before its pattern day has taken the place of it.
+                        if (
+                            firstScheduledAfterDueDate &&
+                            date === firstScheduledAfterDueDate &&
+                            lastCompletedDate < date &&
+                            getNextDay(dueDateStr) !== date
+                        ) {
+                            return true;
                         }
                         
                         // Only show on the next scheduled occurrence after the first (skipped) one
@@ -1127,6 +1190,11 @@ export function isTaskShownOnRelativeTomorrowView(
         return true;
     }
     if (!isTaskForDate(task, viewDate)) {
+        return true;
+    }
+
+    // A subtask set for that day is shown there, also while its task is on today's list.
+    if (task.subtasks?.some(subtask => !subtask.repeat && subtask.dueDate === viewDate)) {
         return true;
     }
 
