@@ -75,11 +75,8 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate branded launcher and splash
-        run: |
-          python3 -m venv "$RUNNER_TEMP/branding-venv"
-          "$RUNNER_TEMP/branding-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0
-          "$RUNNER_TEMP/branding-venv/bin/python" scripts/brand-android.py
+      - name: Add the launcher icon and the splash
+        run: node scripts/brand-android.mjs
 
       - name: Verify native OAuth plugins were registered
         run: |
@@ -105,10 +102,13 @@ jobs:
       - name: Register the system bars plugin
         run: node scripts/patch-android-system-bars.mjs
 
+      - name: Install the splash
+        run: node scripts/patch-android-splash.mjs
+
       - name: Stamp Android release version
         run: |
-          sed -i -E 's/versionCode [0-9]+/versionCode 6019/' android/app/build.gradle
-          sed -i -E 's/versionName "[^"]+"/versionName "0.17.7"/' android/app/build.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode 6020/' android/app/build.gradle
+          sed -i -E 's/versionName "[^"]+"/versionName "0.18.0"/' android/app/build.gradle
 
       - name: Assemble release APK (non-debuggable)
         run: |
@@ -141,30 +141,30 @@ jobs:
           "$tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/todolnik-aligned.apk"
           "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
-            --out todolnik-0.17.7.apk "$RUNNER_TEMP/todolnik-aligned.apk"
-          "$tools/apksigner" verify --verbose --print-certs todolnik-0.17.7.apk > "$RUNNER_TEMP/cert.txt"
+            --out todolnik-0.18.0.apk "$RUNNER_TEMP/todolnik-aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs todolnik-0.18.0.apk > "$RUNNER_TEMP/cert.txt"
           actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/cert.txt")"
           if [[ "${actual,,}" != "${ANDROID_CERT_SHA256,,}" ]]; then
             echo "::error::Unexpected signing certificate; refusing to publish"
             exit 1
           fi
-          "$tools/zipalign" -c -P 16 4 todolnik-0.17.7.apk
-          "$tools/aapt" dump badging todolnik-0.17.7.apk > "$RUNNER_TEMP/badging.txt"
-          grep -F "package: name='com.todolnik.app' versionCode='6019' versionName='0.17.7'" "$RUNNER_TEMP/badging.txt"
+          "$tools/zipalign" -c -P 16 4 todolnik-0.18.0.apk
+          "$tools/aapt" dump badging todolnik-0.18.0.apk > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.todolnik.app' versionCode='6020' versionName='0.18.0'" "$RUNNER_TEMP/badging.txt"
           grep -F "application-label:'Todolnik'" "$RUNNER_TEMP/badging.txt"
           if grep -q 'application-debuggable' "$RUNNER_TEMP/badging.txt"; then
             echo "::error::APK is debuggable"
             exit 1
           fi
-          sha256sum todolnik-0.17.7.apk > todolnik-0.17.7.apk.sha256
+          sha256sum todolnik-0.18.0.apk > todolnik-0.18.0.apk.sha256
 
       - name: Upload signed production APK
         uses: actions/upload-artifact@v4
         with:
-          name: todolnik-0.17.7-release-apk
+          name: todolnik-0.18.0-release-apk
           path: |
-            todolnik-0.17.7.apk
-            todolnik-0.17.7.apk.sha256
+            todolnik-0.18.0.apk
+            todolnik-0.18.0.apk.sha256
           if-no-files-found: error
           retention-days: 14
 
@@ -173,5 +173,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          tag="v0.17.7-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" todolnik-0.17.7.apk todolnik-0.17.7.apk.sha256 --target "$GITHUB_SHA" --title "Todolnik 0.17.7 (build ${GITHUB_RUN_NUMBER})" --notes "Signed, non-debuggable Android APK (com.todolnik.app). New signing identity; not compatible with installs signed by the old key. Android device regression and Play feature recovery remain pending." --prerelease
+          tag="v0.18.0-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" todolnik-0.18.0.apk todolnik-0.18.0.apk.sha256 --target "$GITHUB_SHA" --title "Todolnik 0.18.0 (build ${GITHUB_RUN_NUMBER})" --notes "Signed, non-debuggable Android APK (com.todolnik.app). New signing identity; not compatible with installs signed by the old key. Android device regression and Play feature recovery remain pending." --prerelease
