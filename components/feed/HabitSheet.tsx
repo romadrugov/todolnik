@@ -6,9 +6,9 @@ import { getMultipleWeeks, getToday, toLocalISOString } from '../../utils/dateUt
 import { getBestStreak, type getChallenge } from '../../utils/habitChallenge';
 import { weeklyHabitDates } from '../../utils/habitSchedule';
 import EditDelete from './EditDelete';
-import { ChallengeBadge, HabitWalk } from './HabitWalk';
+import { HabitWalk } from './HabitWalk';
 import Sheet from './Sheet';
-import { HabitDrop, HabitWeek, monthRate, PeriodNav, SlipButton, weekName } from './HabitParts';
+import { HabitDrop, HabitWeek, monthRate, PeriodNav, SlipButton, StreakFlame, weekName } from './HabitParts';
 import { goalStep, habitDay, habitNote, habitStreak } from './habitDay';
 
 const VIEWS: { view: HabitDisplay['view']; name: string; icon: LucideIcon }[] = [
@@ -36,6 +36,7 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
     const rate = monthRate(habit, (date < today ? date : today).slice(0, 7));
     const step = day.isGoal ? goalStep(habit) : 1;
     const isAvoidToggle = habit.type === 'avoid' && !day.isGoal;
+    const underway = challenge && !challenge.isCompleted ? challenge : null;
 
     return <Sheet label={habit.title} className={tone} onClose={onClose}
         footer={(onEdit || onDelete) && (close => <EditDelete close={close} onEdit={onEdit} onDelete={onDelete} />)}>{close => {
@@ -45,12 +46,13 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
             <div>
                 <h2 className="user-text">{habit.title}</h2>
                 <p className="fd-note user-text">{habitNote(habit, date, today)}</p>
-                {challenge && !challenge.isCompleted && <ChallengeBadge completed={challenge.shown} total={challenge.total} place="is-under" />}
+                {/* An avoid habit has it in the round button. */}
+                {underway && !(isAvoidToggle && day.isScheduled) && <p className="pt-2"><StreakFlame streak={0} challenge={underway} /></p>}
             </div>
             {habit.details && <p className="user-text whitespace-pre-line break-words">{habit.details}</p>}
             {day.isAutomatic && day.isGoal ? <HabitWalk habit={habit} date={date} /> : <div className="fd-stepper">
                 {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`minus ${step}`} disabled={!day.canEdit || day.value <= 0} onClick={() => onStep(-step)}><Minus size={26} aria-hidden="true" /></button>}
-                <HabitDrop habit={habit} date={date} size="is-big" onTap={tap} />
+                <HabitDrop habit={habit} date={date} size="is-big" challenge={underway} onTap={tap} />
                 {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`plus ${step}`} disabled={!day.canEdit || day.isDone} onClick={() => onStep(step)}><Plus size={26} aria-hidden="true" /></button>}
             </div>}
             {day.canEdit && tap && (day.isGoal || isAvoidToggle) && <div className="flex justify-center">

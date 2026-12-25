@@ -17,7 +17,7 @@ let host: HTMLDivElement, root: Root;
 const open = async (id: string, from: ParentNode = host) => act(async () => from.querySelector<HTMLButtonElement>('[data-habit-id="' + id + '"] .fd-cover')!.click());
 const sheet = () => document.querySelector<HTMLElement>('[role="dialog"]')!;
 const button = (text: string, parent: ParentNode = document) => [...parent.querySelectorAll('button')].find(b => b.textContent?.trim() === text)!;
-const slipButton = (parent: ParentNode) => parent.querySelector<HTMLButtonElement>('.fd-slip');
+const slipButton = (parent: ParentNode) => parent.querySelector<HTMLButtonElement>('.fd-slip, .fd-way-day > button');
 const card = (id: string) => host.querySelector<HTMLElement>('[data-habit-id="' + id + '"]')!;
 describe('unified home', () => {
   beforeEach(() => {
@@ -155,7 +155,7 @@ describe('unified home', () => {
     const walk: Habit = {...habits[0], startDate:getYesterday(), approach:'goal', goalType:'quantity', goalTarget:10000, goalUnit:'steps',
       completedOn:[getYesterday()], currentProgress:{[getYesterday()]:12000,[day]:6342}, challengeMode:true, challengeDays:30, healthConnect:{metric:'steps',sinceDate:getYesterday()}};
     await act(async () => root.render(<HabitsScreen embedded habits={[walk]} currentDate={day}/>));
-    expect(card('daily').querySelector('.fd-challenge')?.textContent).toBe('1 of 30 days');
+    expect(card('daily').querySelector('.fd-flame')?.textContent).toBe('🔥 day 2/30');
     expect(card('daily').textContent).toContain('6,342 of 10,000 steps');
     expect(card('daily').textContent).not.toContain('to go');
     await act(async () => root.render(<HabitsScreen embedded habits={[{...walk, currentProgress:{[day]:0}}]} currentDate={day}/>));
@@ -170,9 +170,10 @@ describe('unified home', () => {
     const screen = (habit: Habit) => <HabitsScreen embedded habits={[habit]} currentDate={day} onToggleHabit={vi.fn()} onUpdateHabit={update}/>;
     await act(async () => root.render(screen(run)));
     expect(card('daily').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 2 days, today still open');
-    expect(card('daily').querySelector('.fd-path-today.is-open')).not.toBeNull();
+    expect(card('daily').querySelector('.fd-way-day.is-open button')?.getAttribute('aria-label')).toContain('mark as completed');
+    expect(card('daily').querySelector('[aria-expanded]')).toBeNull();
+    expect(card('daily').querySelector('.fd-path .is-goal')?.textContent).toBe('2');
     await act(async () => root.render(screen({...run, completedOn:[getYesterday(),day]})));
-    await act(async () => card('daily').querySelector<HTMLButtonElement>('[aria-label="expand habit details"]')!.click());
     expect(card('daily').textContent).toContain('2-day challenge completed!');
     expect(button('extend', card('daily'))).toBeDefined();
     await act(async () => root.render(screen({...run, challengeMode:false})));
@@ -187,14 +188,15 @@ describe('unified home', () => {
     ];
     await act(async () => root.render(<HabitsScreen embedded habits={sample} currentDate={getToday()}/>));
     expect(card('daily').textContent).not.toContain('no worries');
-    expect(card('daily').textContent).toContain('0 of 30 days');
+    expect(card('daily').textContent).toContain('🔥 day 1/30');
     expect(card('avoid').textContent).toContain('no worries');
-    expect(card('avoid').textContent).toContain('2 of 30 days');
+    expect(card('avoid').textContent).toContain('🔥 day 2/30');
+    expect(host.textContent).not.toContain('of 30 days');
     expect(card('avoid-yesterday').textContent).not.toContain('no worries');
     saveHabitDisplays('test', { avoid: { view: 'Challenge', weeks: 1 } });
     await act(async () => root.render(<HabitsScreen key="challenge" embedded habits={sample} currentDate={getToday()}/>));
-    expect(card('avoid').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('2 of 30 days, slip today');
-    expect(card('avoid').textContent).toContain('no worries');
+    expect(card('avoid').querySelector('.fd-path')?.getAttribute('aria-label')).toBe('1 of 30 days, slip today');
+    expect(card('avoid').textContent).not.toContain('no worries');
   });
   it('keeps legacy global view and the saved layout independent', async () => {
     setUnifiedHomeEnabled(false);
@@ -268,7 +270,7 @@ describe('avoid streak widget',()=>{
             expect(readHabitDisplays('test').avoid.view).toBe('Streak');
         }finally{act(()=>app.unmount());container.remove();localStorage.clear();}
     });
-    it('has a slip button and a flame with the streak on a collapsed challenge and on today',async()=>{
+    it('has a slip button and a flame with the streak on a challenge and on today',async()=>{
         (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
         const container=document.createElement('div');document.body.append(container);const app=createRoot(container);
         const date=getToday();
@@ -278,10 +280,13 @@ describe('avoid streak widget',()=>{
         const slip=()=>slipButton(container)!;
         try{
             await render(avoid);
-            expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toMatch(/^\d+ days? in a row$/);
+            expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toBe('day 2 of 30');
             expect(container.querySelector('.fd-drop')).toBeNull();
             expect(slip().getAttribute('aria-pressed')).toBe('false');
             expect(slip().title).toBe('mark slip');
+            // The button is today on the way, there is no other one and nothing to fold.
+            expect(slip().closest('.fd-way-day')).not.toBeNull();
+            expect(container.querySelector('.fd-slip, .fd-pill, [aria-expanded]')).toBeNull();
             const calm=slip().innerHTML;
             expect(slip().textContent).toBe('');
             await act(async()=>slip().click());
@@ -289,18 +294,25 @@ describe('avoid streak widget',()=>{
             await render({...avoid,completedOn:[date]});
             expect(slip().getAttribute('aria-pressed')).toBe('true');
             expect(slip().title).toBe('unmark slip');
-            // The figure on the button is another one.
+            // The mark on the button is another one.
             expect(slip().innerHTML).not.toBe(calm);
             // The run goes on until the end of the day of the slip.
             expect(container.querySelector('.fd-flame')?.textContent).toContain('2');
+            // Tomorrow starts over and has nothing to mark yet.
+            await act(async()=>app.render(<HabitCard habit={{...avoid,resetChallengeOnFailure:true,completedOn:[date]}} display={{view:'Challenge',weeks:1}} date={getTomorrow()} onToggle={toggle}/>));
+            expect(container.querySelector('.fd-flame')?.getAttribute('aria-label')).toBe('day 1 of 30');
+            expect(container.querySelector('.fd-path .is-walked')).toBeNull();
+            expect(container.querySelector('.fd-way-day.is-ahead')).not.toBeNull();
+            expect(container.querySelector('.fd-way button')).toBeNull();
             await render(avoid,'Today');
             expect(slip().title).toBe('mark slip');
             expect(container.querySelector('.fd-flame')).not.toBeNull();
             expect(container.querySelector('.fd-drop')).toBeNull();
-            for (const view of ['Tile','Weekly'] as const) {
+            for (const view of ['Tile','Weekly','Overall','Streak'] as const) {
                 await act(async()=>app.render(<HabitCard habit={{...avoid,completedOn:[date]}} display={{view,weeks:1}} date={date} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
-                expect(slip().title).toBe('unmark slip');
-                expect(container.textContent).toContain('2 of 30 days'.slice(view==='Tile'?2:0));
+                if (view!=='Streak') expect(slip().title).toBe('unmark slip');
+                expect(container.textContent).toContain({Tile:'🔥 day2/30',Streak:'day2/30'}[view as string]??'🔥 day 2/30');
+                expect(container.textContent?.includes('🔥')).toBe(view!=='Streak');
             }
         }finally{act(()=>app.unmount());container.remove();}
     });

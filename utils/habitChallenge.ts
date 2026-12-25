@@ -1,7 +1,7 @@
 import type { Habit } from '../types';
 import { getToday } from './dateUtils';
 import { getHabitDailyFraction, getHabitStreak } from './dailyHabitProgress';
-import { scheduledDates } from './habitSchedule';
+import { isHabitScheduled, scheduledDates } from './habitSchedule';
 
 /** Progress of a challenge as of today; null when there is none or its length is not valid. */
 export function getChallenge(habit: Habit, today = getToday()) {
@@ -24,13 +24,28 @@ export function getChallenge(habit: Habit, today = getToday()) {
     return {
         total, completed, isCompleted: completed >= total,
         missed: habit.resetChallengeOnFailure ? 0 : Math.max(0, reachedOn - total),
-        /** The day of the challenge to show: a slip does not take away the day that it happened on. */
-        shown: isSlipToday ? Math.min(todayNumber, total) : completed,
+        /** Which day of the challenge it is, never 0. A rest day keeps the number of the day before it. */
+        day: Math.min(total, Math.max(1, isScheduledToday ? todayNumber : completed)),
         /** Where today is on the way, counted from 1; null on a rest day and after the end. */
         today: isScheduledToday && todayNumber <= total
             ? { number: todayNumber, state: isSlipToday ? 'slip' as const : isTodayCounted ? 'counted' as const : 'open' as const } : null,
         /** The slip of today sends the challenge back to the start tomorrow. */
         restartsTomorrow: !!habit.resetChallengeOnFailure && isSlipToday,
+    };
+}
+
+/** The challenge as the page of one day shows it: how it stood on a past day, or what comes next on a day ahead. */
+export function getChallengeOn(habit: Habit, date: string, today = getToday()) {
+    const now = getChallenge(habit, today);
+    if (!now || now.isCompleted || date === today) return now && { ...now, isAhead: false };
+    if (date < today) return { ...getChallenge(habit, date)!, isAhead: false };
+    const completed = now.restartsTomorrow ? 0 : now.completed;
+    const number = Math.min(now.total, completed + 1);
+    const isScheduled = isHabitScheduled(habit, date);
+    return {
+        ...now, completed, day: isScheduled ? number : Math.max(1, completed),
+        today: isScheduled ? { number, state: 'open' as const } : null,
+        restartsTomorrow: false, isAhead: true,
     };
 }
 

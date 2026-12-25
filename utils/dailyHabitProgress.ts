@@ -26,9 +26,9 @@ export function isHabitCompletedForDate(habit: Habit, date: string, today = getT
     return getHabitDailyFraction(habit, date, today) === 1;
 }
 
-/** Full habit count for the label, fractional sum for the overall progress indicator. */
+/** Full habit count for the label, fractional sum for the overall progress indicator. An avoid habit has nothing to do, so it is not counted. */
 export function getDailyHabitProgress(habits: Habit[], date: string, today = getToday()) {
-    const active = habits.filter(habit => isHabitScheduled(habit, date));
+    const active = habits.filter(habit => habit.type !== 'avoid' && isHabitScheduled(habit, date));
     const fractions = active.map(habit => getHabitDailyFraction(habit, date, today));
     return {
         total: active.length,
