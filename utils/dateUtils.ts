@@ -186,6 +186,12 @@ export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, da
             }
         }
         
+        // An overdue subtask waits for the day its task has been moved to. Otherwise no day at all would show it.
+        if (date > today && !parentTaskRepeat && parentTaskDueDate === date && subtask.carryOver !== false &&
+            subtaskDueDate < today && !isPlainDueSatisfiedByCompletions(subtaskDueDate, subtask.completedOn)) {
+            return true;
+        }
+        
         // ВАЖНО: Для сегодня - показывать подзадачи, если родительская задача должна быть на сегодня
         // (даже если родительская задача еще не была перенесена через carryOverTasks)
         if (date === today && (subtask.carryOver === undefined || subtask.carryOver !== false)) {
@@ -431,6 +437,18 @@ export const isPlainDueSatisfiedByCompletions = (
  */
 export const dueOfTicked = (task: Task, date: string): string =>
     !task.repeat && task.dueDate > date && task.dueDate <= getToday() ? date.slice(0, 10) : task.dueDate;
+
+/**
+ * A one-off task moved to another day. Its open subtasks set for the same day go with it: carrying a task over
+ * writes the day into them, so it is not a day chosen for the subtask.
+ */
+export const movedTo = (task: Task, dueDate: string): Task => task.repeat ? { ...task, dueDate } : {
+    ...task,
+    dueDate,
+    subtasks: task.subtasks?.map(subtask =>
+        !subtask.repeat && subtask.dueDate === task.dueDate && !isPlainDueSatisfiedByCompletions(subtask.dueDate, subtask.completedOn)
+            ? { ...subtask, dueDate: undefined } : subtask),
+};
 
 /**
  * A skip settles the current occurrence even when performed on a carried-over
