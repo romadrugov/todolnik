@@ -15,6 +15,15 @@ for mode in no yes no2 yes2; do
   adb exec-out screencap -p > shots/end-$mode.png
   adb shell am force-stop $APP
 done
+# The app still runs, only its screen is new: as fast as a start gets here.
+adb shell cmd uimode night no; adb shell settings put global always_finish_activities 1; sleep 5
+start; sleep 12
+for mode in warm warm2; do
+  adb shell input keyevent HOME; sleep 5
+  adb shell screenrecord --time-limit 9 /sdcard/$mode.mp4 & sleep 2
+  start > shots/start-$mode.txt; wait; sleep 1
+  adb pull /sdcard/$mode.mp4 shots/$mode.mp4
+done
 adb shell cmd uimode night no
 adb shell input keyevent HOME; sleep 2; adb shell input swipe 500 1900 500 300 300; sleep 3
 adb exec-out screencap -p > shots/drawer.png
