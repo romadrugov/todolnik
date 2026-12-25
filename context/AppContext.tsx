@@ -37,6 +37,8 @@ import {
     isSubtaskForDate,
     dueOfTicked
 } from '../utils/dateUtils';
+import { getTasksForDate } from '../utils/dayProgress';
+import { isRetryableError } from '../utils/retry';
 import { updateAllTaskReminders, scheduleTaskReminder } from '../utils/notifications';
 import { logger } from '../utils/logger';
 // Debounce больше не используется - все операции синхронизируются мгновенно
@@ -103,7 +105,8 @@ interface StoreContextType {
     updateSubtaskOrder: (taskId: string, reorderedSubtasks: SubTask[]) => Promise<void>;
     deleteSubtask: (taskId: string, subtaskId: string) => Promise<void>;
     completeAllTasksInList: (listId: string, date: string) => Promise<void>;
-    uncompleteAllTasksInList: (listId: string, date: string) => Promise<void>;
+    /** With `before` only these tasks change, back to how they were. */
+    uncompleteAllTasksInList: (listId: string, date: string, before?: Task[]) => Promise<void>;
     getTasksByList: (listId: string) => Task[];
     setDefaultListId: (listId: string | null) => Promise<void>;
     updateUser: (updates: { full_name?: string; avatar_url?: string; custom_avatar_url?: string; }) => Promise<void>;
@@ -663,8 +666,10 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
 
         const previousTasks = tasks;
         const now = new Date().toISOString();
+        // Only what the page of this day shows, not the other days of the list.
+        const shown = new Set(getTasksForDate(tasks, date).map(t => t.id));
         const updatedTasks = tasks.map(t => {
-            if (t.listId === listId && !t.completedOn.includes(date)) {
+            if (t.listId === listId && shown.has(t.id) && !t.completedOn.includes(date)) {
                 const updatedSubtasks = (t.subtasks || []).map(st => {
                     if (isSubtaskForDate(st, t.dueDate, date, t.repeat) && !st.completedOn.includes(date)) {
                         return { ...st, completedOn: [...st.completedOn, date] };
@@ -711,12 +716,17 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                 if (failed) {
                     const reason = failed.status === 'rejected' ? failed.reason : null;
                     await handleApiError(reason, 'Ошибка выполнения всех задач');
-                    for (const t of tasksToComplete) {
-                        await addToSyncQueue({
-                            type: 'update',
-                            table: 'tasks',
-                            data: buildTaskCompletionPatch(t, now) as unknown as Record<string, unknown>,
-                        });
+                    // As with a single task: queued when the connection is lost, taken back when the server refused.
+                    if (isRetryableError(reason)) {
+                        for (const t of tasksToComplete) {
+                            await addToSyncQueue({
+                                type: 'update',
+                                table: 'tasks',
+                                data: buildTaskCompletionPatch(t, now) as unknown as Record<string, unknown>,
+                            });
+                        }
+                        setIsMutating(false);
+                        return;
                     }
                     setTasks(previousTasks);
                     setIsMutating(false);
@@ -738,7 +748,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         setIsMutating(false);
     };
 
-    const uncompleteAllTasksInList = async (listId: string, date: string) => {
+    const uncompleteAllTasksInList = async (listId: string, date: string, before?: Task[]) => {
         setIsMutating(true);
         
         const currentUserId = getCurrentUserId();
@@ -750,8 +760,14 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
 
         const previousTasks = tasks;
         const now = new Date().toISOString();
+        const beforeById = before && new Map(before.map(t => [t.id, t]));
+        const isAffected = (t: Task) => t.listId === listId && t.completedOn.includes(date) && (!beforeById || beforeById.has(t.id));
         const updatedTasks = tasks.map(t => {
-            if (t.listId === listId && t.completedOn.includes(date)) {
+            if (isAffected(t)) {
+                const earlier = beforeById?.get(t.id);
+                if (earlier) {
+                    return { ...t, dueDate: earlier.dueDate, completedOn: t.completedOn.filter(d => d !== date), completedBy: earlier.completedBy, subtasks: earlier.subtasks, updatedAt: now };
+                }
                 const updatedSubtasks = (t.subtasks || []).map(st => {
                     if (isSubtaskForDate(st, t.dueDate, date, t.repeat) && st.completedOn.includes(date)) {
                         return { ...st, completedOn: st.completedOn.filter(d => d !== date) };
@@ -772,9 +788,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         setTasks(updatedTasks);
         
         if (currentUserId) {
-            const tasksToUncomplete = previousTasks.filter(
-                (t) => t.listId === listId && t.completedOn.includes(date)
-            );
+            const tasksToUncomplete = previousTasks.filter(isAffected);
 
             if (isOnline) {
                 const results = await Promise.allSettled(
@@ -783,6 +797,10 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                         if (error) throw error;
 
                         const updated = updatedTasks.find((u) => u.id === t.id);
+                        if (updated && updated.dueDate !== t.dueDate) {
+                            const { error: dueError } = await patchTasksOnServer([{ id: t.id, due_date: updated.dueDate }]);
+                            if (dueError) throw dueError;
+                        }
                         const subtasksChanged =
                             updated &&
                             JSON.stringify(updated.subtasks) !== JSON.stringify(t.subtasks);
@@ -798,13 +816,18 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                 if (failed) {
                     const reason = failed.status === 'rejected' ? failed.reason : null;
                     await handleApiError(reason, 'Ошибка снятия выполнения');
-                    for (const t of tasksToUncomplete) {
-                        const patched = updatedTasks.find((u) => u.id === t.id) ?? t;
-                        await addToSyncQueue({
-                            type: 'update',
-                            table: 'tasks',
-                            data: buildTaskCompletionPatch(patched, now) as unknown as Record<string, unknown>,
-                        });
+                    // As with a single task: queued when the connection is lost, taken back when the server refused.
+                    if (isRetryableError(reason)) {
+                        for (const t of tasksToUncomplete) {
+                            const patched = updatedTasks.find((u) => u.id === t.id) ?? t;
+                            await addToSyncQueue({
+                                type: 'update',
+                                table: 'tasks',
+                                data: buildTaskCompletionPatch(patched, now) as unknown as Record<string, unknown>,
+                            });
+                        }
+                        setIsMutating(false);
+                        return;
                     }
                     setTasks(previousTasks);
                     setIsMutating(false);

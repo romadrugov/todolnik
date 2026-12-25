@@ -11,6 +11,7 @@ import { getAppSettings } from '../utils/appSettings';
 import { logger } from '../utils/logger';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { motion } from 'framer-motion';
+import { showSnack } from './feed/snackbar';
 import { bringTaskBack } from './feed/bringTaskBack';
 import { taskHints } from '../utils/titleHints';
 
@@ -378,11 +379,22 @@ const TaskList: React.FC<TaskListProps> = ({
   const others = list.sharedWithAvatars?.some((a) => a.userId !== user?.id)
     ? list.sharedWithAvatars.map((a) => (a.userId === user?.id ? { userId: a.userId, avatarUrl: user?.picture } : a))
     : [];
+  const failed = (error: unknown) => {
+    logger.error('Failed to mark all tasks', error, 'TaskList');
+    showSnack('could not save the change');
+  };
+  const unmarkAll = () => { uncompleteAllTasksInList(list.id, currentDate).catch(failed); };
+  const markAll = () => {
+    const before = initialTasks.filter(task => !completedOnIncludes(task.completedOn, currentDate));
+    completeAllTasksInList(list.id, currentDate)
+      .then(() => showSnack('all marked as complete', store => store.uncompleteAllTasksInList(list.id, currentDate, before)))
+      .catch(failed);
+  };
   const actions: MenuAction[] = [
     ...(canEditList && onEditList ? [{ label: 'edit list', icon: Pencil, onClick: () => onEditList(list) }] : []),
     allCompleted
-      ? { label: 'unmark all', icon: X, onClick: () => { uncompleteAllTasksInList(list.id, currentDate); } }
-      : { label: 'mark all as complete', icon: CheckCheck, onClick: () => { completeAllTasksInList(list.id, currentDate); } },
+      ? { label: 'unmark all', icon: X, onClick: unmarkAll }
+      : { label: 'mark all as complete', icon: CheckCheck, onClick: markAll },
   ];
 
   const enableLayoutAnimation = !isSwipeAnimating && !draggedTaskId;

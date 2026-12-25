@@ -48,6 +48,10 @@ export const isRetryableError = (error: unknown): boolean => {
   return false;
 };
 
+/** The row is already there: an earlier try got through and only its answer was lost. */
+export const isAlreadySaved = (error: unknown): boolean =>
+  !!error && typeof error === 'object' && (error as SyncErrorLike).code === '23505' && getSyncErrorMessage(error).includes('_pkey');
+
 export const retryWithBackoff = async <T>(
   fn: () => Promise<T>,
   maxRetries: number = 3,

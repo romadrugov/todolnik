@@ -7,7 +7,9 @@ import QuickAddTaskItem from '../components/QuickAddTaskItem';
 import { bringTaskBack } from '../components/feed/bringTaskBack';
 import { taskHints } from '../utils/titleHints';
 import { badgeShape, People } from '../components/feed/ui';
+import { showSnack } from '../components/feed/snackbar';
 import { useLingering } from '../components/feed/motion';
+import { logger } from '../utils/logger';
 import { feedTone } from '../utils/listColors';
 import { getAppSettings } from '../utils/appSettings';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
@@ -34,9 +36,16 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
 
   const handleToggleCompletion = (taskId: string) => {
     const t = tasks.find((x) => x.id === taskId);
-    if (t) {
-      toggleTaskCompletion(taskId, t.dueDate);
-    }
+    if (!t) return;
+    const today = getToday();
+    // A tick belongs to the day it is made on; a task planned ahead keeps its day, so that the tick can be taken back.
+    const day = t.repeat ? today
+      : isDone(t) ? [...t.completedOn].sort().pop()!
+      : t.dueDate > today ? t.dueDate : today;
+    toggleTaskCompletion(taskId, day).catch(error => {
+      logger.error('Failed to toggle a task', error, 'ListDetailScreen');
+      showSnack('could not save the change');
+    });
   };
 
   const list = useMemo(() => lists.find(l => l.id === listId), [lists, listId]);
@@ -248,7 +257,7 @@ const ListDetailScreen: React.FC<ListDetailScreenProps> = ({ listId, onBack, onE
                   dateLabel={task.repeat ? undefined : dayLabel(task.dueDate)}
                   isFirst={i === 0}
                   isLast={i === filteredTasks.length - 1 && !isAddingHere}
-                  isCompletedOverride={doneIds.has(task.id)}
+                  isCompletedOverride={doneIds.has(task.id) || (!!task.repeat && task.completedOn.includes(getToday()))}
                   onEdit={canManageTasks ? onEditTask : undefined}
                   onUpdate={canManageTasks ? updateTask : undefined}
                   onDelete={canDeleteTasks ? deleteTask : undefined}

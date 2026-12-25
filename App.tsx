@@ -4,6 +4,7 @@ import { useAppSettings } from './utils/appSettings';
 import { useEveningCheckin } from './utils/useEveningCheckin';
 import { normalizeHomeView, persistentView, readLocationView, readRestorableView, resolveStartupView, viewUrl } from './utils/navigation';
 import { useDesktopLayout } from './utils/useDesktopLayout';
+import { useToday } from './utils/useToday';
 import type { HabitCompletionAction } from './utils/habitProgress';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useStore } from './context/AppContext';
@@ -105,6 +106,21 @@ function App() {
         const saved = localStorage.getItem('habitsCurrentDate');
         return saved || getToday();
     });
+
+    // A page left open on "today" goes on to the new day at midnight, other pages stay.
+    const today = useToday();
+    const shownToday = useRef(today);
+    useEffect(() => {
+        const before = shownToday.current;
+        if (before === today) return;
+        shownToday.current = today;
+        const next = (date: string) => date === before ? today : date;
+        setCurrentDate(next);
+        setHabitsCurrentDate(next);
+        for (const key of ['tasksCurrentDate', 'habitsCurrentDate']) {
+            if (localStorage.getItem(key) === before) localStorage.setItem(key, today);
+        }
+    }, [today]);
 
     // Hydrate taskToEdit once after page refresh (stub with id only).
     // Do NOT replace taskToEdit on every tasks[] update — that wipes in-flight edits (CR-6).
