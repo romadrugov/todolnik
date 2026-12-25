@@ -5,41 +5,40 @@ import android.os.SystemClock
 import android.webkit.WebView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
-/** The system splash. It stays until the page has drawn its first screen and the logo has unrolled. */
+/** The system splash. It stays until the page has its first screen and the logo has unrolled.
+ *
+ * The system takes it away itself. An exit animation of our own would need a copy of the splash in this app, which
+ * comes too late when the first drawing of the page is slow: the copy then covers a page that is already there. */
 object TodolnikSplash {
     /** Without an answer from the page, after which the app shows what it has. */
     private const val LIMIT_MS = 6000L
-    /** The most that the page may take to draw a screen that it already has. */
-    private const val DRAWING_MS = 1000L
-    private const val FADE_MS = 200L
-    private var page: WebView? = null
+    /** The logo starts to unroll before this app runs, so it is complete by then. */
+    private const val LOGO_MS = 1000L
+    /** The most that the page may take to prepare a screen that it already has. */
+    private const val DRAWING_MS = 500L
+    private var isPageDrawn = false
 
     /** Before `super.onCreate`: the activity gets its usual theme here. */
     @JvmStatic
     fun install(activity: Activity) {
-        page = null
+        isPageDrawn = false
         val start = SystemClock.uptimeMillis()
-        val splash = activity.installSplashScreen()
-        splash.setKeepOnScreenCondition { page == null && SystemClock.uptimeMillis() - start < LIMIT_MS }
-        splash.setOnExitAnimationListener { provider ->
-            // Both are 0 where the logo does not move.
-            val logoEnd = provider.iconAnimationStartMillis + provider.iconAnimationDurationMillis
-            var isLeaving = false
-            val leave = Runnable {
-                if (isLeaving) return@Runnable
-                isLeaving = true
-                provider.view.animate().alpha(0f).setStartDelay((logoEnd - System.currentTimeMillis()).coerceIn(0, 1000))
-                    .setDuration(FADE_MS).withEndAction(provider::remove)
-            }
-            // The page draws only now, under the splash.
-            page?.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
-                override fun onComplete(requestId: Long) = leave.run()
-            })
-            provider.view.postDelayed(leave, DRAWING_MS)
+        activity.installSplashScreen().setKeepOnScreenCondition {
+            val time = SystemClock.uptimeMillis() - start
+            time < LOGO_MS || (!isPageDrawn && time < LIMIT_MS)
         }
     }
 
     fun onPageReady(webView: WebView) {
-        page = webView
+        webView.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+            override fun onComplete(requestId: Long) = show(webView)
+        })
+        webView.postDelayed({ show(webView) }, DRAWING_MS)
+    }
+
+    private fun show(webView: WebView) {
+        isPageDrawn = true
+        // The condition is read again only when something is drawn.
+        webView.invalidate()
     }
 }

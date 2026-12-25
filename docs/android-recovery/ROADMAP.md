@@ -297,3 +297,13 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.17.7: [CI #51690811919](https://github.com/romadrugov/todolnik/actions/runs/51690811919) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6019). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.17.7-build.59.1). Physical-device check by the owner remains pending.
+
+### Android 0.18.0 — web 0.18.0 parity, new icon and splash
+
+- Merged `main` (`2bcc1bb`): the approved logo as vectors, the new icon and the splash screen.
+- Launcher icon: the logo on violet, with a monochrome layer for themed icons (`scripts/generate-android-brand.mjs`, `scripts/brand-android.mjs`). System splash: the logo unrolls on Android 12 and later and stands still on older versions; it stays until the page has drawn its first screen (`native/android/splash/`).
+- The regression tests and the Vite build passed locally. versionName 0.18.0, versionCode 6020. Signed build requested by the owner.
+- A debug build was filmed on an Android 14 emulator: icon, unrolling logo and the light start up to sign-in. The first dark start showed a blank frame when the splash left, on an overloaded emulator.
+- Not verified: anything on a physical device.
+
+- Signed production 0.18.0: [CI #51702293323](https://github.com/romadrugov/todolnik/actions/runs/51702293323) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6020). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.18.0-build.61.1). Physical-device check by the owner remains pending.
