@@ -289,3 +289,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.17.3: [CI #51679856768](https://github.com/romadrugov/todolnik/actions/runs/51679856768) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6018). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.17.3-build.57.1). Physical-device check by the owner remains pending.
+
+### Android 0.17.7 — web 0.17.7 parity
+
+- Merged `main` (`d1c438e`): one streak with the day of the challenge; avoid habits are out of the progress of the day; today on the way of a challenge is its button and the card does not fold; no flame in the streak view.
+- The regression tests and the Vite build passed locally. versionName 0.17.7, versionCode 6019. Signed build requested by the owner.
+- Not verified: anything on a physical device.
