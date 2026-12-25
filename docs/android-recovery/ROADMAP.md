@@ -333,3 +333,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Merged `main` (`fbaee16`): while a title is typed, finished tasks and subtasks are offered and can be brought back; no more numbers in titles. The splash of the app stays as in 0.18.2.
 - The regression tests and the Vite build passed locally. versionName 0.19.0, versionCode 6023. Signed build requested by the owner.
 - Not verified: anything on a physical device.
+
+- Signed production 0.19.0: [CI #51806674165](https://github.com/romadrugov/todolnik/actions/runs/51806674165) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6023). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.19.0-build.67.1). Physical-device check by the owner remains pending.
