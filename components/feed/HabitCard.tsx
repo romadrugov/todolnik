@@ -5,6 +5,7 @@ import type { HabitCompletionAction } from '../../utils/habitProgress';
 import type { HabitDisplay } from '../../utils/unifiedHome';
 import { getToday } from '../../utils/dateUtils';
 import { getChallenge, getChallengeOn } from '../../utils/habitChallenge';
+import { restartChallenge } from '../../utils/habitSchedule';
 import { feedTone } from '../../utils/listColors';
 import { logger } from '../../utils/logger';
 import ChallengeSheet, { MAX_CHALLENGE } from './ChallengeSheet';
@@ -73,7 +74,14 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
     };
     const toggle = (on: string) => {
         const state = habitDay(habit, on, today);
-        if (state.isCounted) { onToggle?.(habit.id, on, state.isDone ? -1 : 'increment'); return; }
+        if (state.isCounted) {
+            lastTap.current = Date.now();
+            onToggle?.(habit.id, on, state.isDone ? -1 : 'increment');
+            if (state.isDone && canOpen) showSnack('day cleared', async store => {
+                for (let i = 0; i < state.value; i++) await store.toggleHabitCompletion(habit.id, on, 'increment');
+            });
+            return;
+        }
         // A second tap right after the first is an accident, not a change of mind.
         if (Date.now() - lastTap.current < 350) return;
         lastTap.current = Date.now();
@@ -84,12 +92,15 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
     const canOpen = !!(onEdit || onDelete || onDisplay);
     const canMark = day.isGoal ? !!onProgress : !!onToggle;
     const tap = () => {
-        if (!day.isGoal) toggle(date);
+        // One tap too many must not clear a full day: the sheet has a minus for that.
+        if (day.isCounted && !day.isGoal && day.isDone && canOpen) { if (Date.now() - lastTap.current > 600) setIsOpen(true); }
+        else if (!day.isGoal) toggle(date);
         else if (day.isDone && habit.type === 'do' && canOpen) setIsOpen(true);
         else if (habit.goalType === 'quantity' && day.target <= MAX_TAPS && !day.isDone) addProgress(date, 1);
         else setEditing({ date, back: false });
     };
     const tapDay = (back: boolean) => (on: string) => {
+        if (habitDay(habit, on, today).isCounted && Date.now() - lastTap.current < 600 && habitDay(habit, on, today).isDone) return;
         if (!habitDay(habit, on, today).isGoal) { toggle(on); return; }
         setIsOpen(false);
         setEditing({ date: on, back });
@@ -192,7 +203,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         <div className={tone} data-habit-view={view} data-habit-completed={day.isDone || undefined}>{card}</div>
         {isOpen && <HabitSheet habit={habit} date={date} tone={tone} display={{ ...display, view }} challenge={shown} won={won}
             onClose={() => setIsOpen(false)} onDisplay={onDisplay}
-            onTap={!canMark ? undefined : () => (day.isGoal ? setEditing({ date, back: true }) : toggle(date))}
+            onTap={!canMark ? undefined : () => (day.isGoal ? setEditing({ date, back: true }) : day.isCounted && day.isDone ? undefined : toggle(date))}
             onStep={!canMark ? undefined : by => {
                 if (day.isGoal) addProgress(date, by);
                 // Index 0 takes one repetition away.
@@ -205,6 +216,6 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         {/* A repeat keeps the history, only the start of the challenge moves. */}
         {challengeEdit && <ChallengeSheet kind={challengeEdit.kind} title={habit.title} days={challenge?.total ?? 30} tone={tone}
             onClose={() => { setIsOpen(challengeEdit.back); setChallengeEdit(null); }}
-            onConfirm={days => update(challengeEdit.kind === 'extend' ? { challengeDays: days } : { startDate: today, challengeDays: days })} />}
+            onConfirm={days => update(challengeEdit.kind === 'extend' ? { challengeDays: days } : { schedule: restartChallenge(habit, today), challengeDays: days })} />}
     </>;
 }

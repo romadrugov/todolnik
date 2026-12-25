@@ -140,7 +140,12 @@ export interface HealthWaterEvent {
   revision: number;
   deleted?: boolean;
 }
-export interface HabitScheduleEntry { from: string; repeat: RepeatConfig }
+export interface HabitScheduleEntry {
+  from: string;
+  repeat: RepeatConfig;
+  /** A challenge started again on this day: it counts from here, while the days before stay in the history. */
+  isChallengeStart?: boolean;
+}
 export interface Habit {
   schedule?: HabitScheduleEntry[]; // Effective-date history; absent means daily.
   id: string;

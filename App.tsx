@@ -847,7 +847,9 @@ function App() {
         }, 0);
     };
 
-    const handleAddHabit = (dateForNewHabit: string, idea?: HabitIdea) => openHabitEditor({ startDate: dateForNewHabit, ...idea });
+    /** A habit made on the page of a later day starts today, otherwise it would be missing from today's page. */
+    const habitStart = (date: string) => date > getToday() ? getToday() : date;
+    const handleAddHabit = (dateForNewHabit: string, idea?: HabitIdea) => openHabitEditor({ startDate: habitStart(dateForNewHabit), ...idea });
 
     const handleDoneAddHabit = () => {
         // Close the editor even if the WebView no longer has a usable back entry.
@@ -862,7 +864,8 @@ function App() {
             if (!taskToEdit) setTaskToEdit({ dueDate: next.habit.startDate });
         } else {
             setDrafts({ task: next.task, habit: { ...drafts.habit, title, details } });
-            if (!habitToEdit) setHabitToEdit({ startDate: next.task.dueDate });
+            // The day of the page is not a choice, unlike a day picked in the form.
+            if (!habitToEdit) setHabitToEdit({ startDate: next.task.dueDate === currentDate ? habitStart(currentDate) : next.task.dueDate });
         }
         window.history.replaceState({ ...window.history.state, view: next.view }, '', viewUrl(next.view, unified));
         setView(next.view);

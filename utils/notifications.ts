@@ -575,6 +575,58 @@ export async function showTestNotification(): Promise<boolean> {
   }
 }
 
+/** A task ticked by the button of its notification. The service worker keeps it until the app saves it. */
+export type NotedCompletion = { taskId: string; dueDate: string };
+const NOTED_FOR = 7 * 24 * 60 * 60 * 1000;
+
+export async function readNotedCompletions(): Promise<NotedCompletion[]> {
+  if (!('indexedDB' in window) || !('serviceWorker' in navigator)) return [];
+  try {
+    const db = await openNotificationDB();
+    try {
+      return await new Promise((resolve, reject) => {
+        const noted: NotedCompletion[] = [];
+        const transaction = db.transaction(['taskCompletionCache'], 'readwrite');
+        const store = transaction.objectStore('taskCompletionCache');
+        const request = store.getAll();
+        request.onsuccess = () => {
+          for (const record of request.result) {
+            if (!record.isNoted) continue;
+            // Its task is gone, or belongs to another account.
+            if (Date.now() - record.timestamp > NOTED_FOR) store.delete(record.key);
+            else noted.push({ taskId: record.taskId, dueDate: record.dueDate });
+          }
+        };
+        transaction.oncomplete = () => resolve(noted);
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    logger.error('Error reading completions from notifications', error, 'notifications');
+    return [];
+  }
+}
+
+export async function forgetNotedCompletion({ taskId, dueDate }: NotedCompletion): Promise<void> {
+  try {
+    const db = await openNotificationDB();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction(['taskCompletionCache'], 'readwrite');
+        transaction.objectStore('taskCompletionCache').delete(`noted-${taskId}-${dueDate}`);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    logger.error('Error removing a completion from notifications', error, 'notifications');
+  }
+}
+
 // Must match service-worker.js NOTIFICATION_DB_VERSION so both create the same schema
 const NOTIFICATION_DB_VERSION = 100001;
 
