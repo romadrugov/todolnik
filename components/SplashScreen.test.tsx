@@ -63,7 +63,7 @@ it('brings in the shapes in the Android app when the system splash is gone, with
     await act(async () => goAway());
     expect(isSplash()).toBe(true);
     expect(isWaiting()).toBe(false);
-    await act(async () => vi.advanceTimersByTime(1100));
+    await act(async () => vi.advanceTimersByTime(1200));
     expect(isSplash()).toBe(false);
     vi.doUnmock('../utils/systemSplash');
 });

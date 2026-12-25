@@ -57,7 +57,10 @@ const SETTLE = [.3, 1.3, .5, 1];
 for (const [night, palette, color] of [['', 'onLight', logo.splash.light], ['-night', 'original', logo.splash.dark]]) {
   save(`values${night}/splash_colors.xml`, `<resources>\n<color name="splash_background">${color}</color>${night ? '' : `\n<color name="ic_launcher_background">${background}</color>`}\n</resources>`);
   // Before Android 12 the splash cannot move.
-  save(`drawable${night}/splash_logo.xml`, vector(SPLASH_DP, LOGO_DP, filled(palette), { attrs: `${NS} ${AAPT} ` }));
+  const whole = vector(SPLASH_DP, LOGO_DP, filled(palette), { attrs: `${NS} ${AAPT} ` });
+  save(`drawable${night}/splash_logo.xml`, whole);
+  // The app shows this one after the system splash, until the page has drawn its own.
+  save(`drawable${night}/splash_logo_whole.xml`, whole);
   // Clipping leaves rough edges, so at the end the whole strips cover the ones that have unrolled.
   const rolling = strips.map(([name, { shape, line }]) => `<group>
 <clip-path android:pathData="${shape}" />
