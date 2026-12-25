@@ -17,6 +17,8 @@
 .is-app > i:nth-of-type(2) { left: -130px; top: 20px; }
 .is-app > i:nth-of-type(3) { right: -120px; top: 90px; }
 .is-app > i:nth-of-type(4) { left: -150px; bottom: 20px; }
+.is-app > .sp-logo { top: calc(50% + var(--sp-shift, 0px)); }
+.is-app > .sp-name { top: calc(50% + 88px + var(--sp-shift, 0px)); }
 
 /* The ribbon: each strip shows through a line that grows along its middle. */
 .lg-roll { fill: none; stroke: #fff; stroke-linecap: round; stroke-dasharray: 100 300; animation: lg-roll .8s cubic-bezier(.2, .45, .2, 1) backwards; }
@@ -29,6 +31,11 @@
 .is-intro > .sp-logo { animation: sp-settle 1.2s cubic-bezier(.3, 1.3, .5, 1) backwards; }
 .is-intro > i { animation: sp-grow .8s cubic-bezier(.2, 1.2, .4, 1) .3s backwards; }
 .is-intro > .sp-name { animation: sp-rise .5s cubic-bezier(.2, .9, .3, 1) .75s backwards; }
+/* In the app the system splash has shown the logo, and the rest comes in when that splash goes. */
+.is-app.is-intro > .sp-logo { animation: none; }
+.is-app.is-intro > i { animation-delay: 0s; }
+.is-app.is-intro > .sp-name { animation-delay: .25s; }
+.is-waiting.is-intro > i, .is-waiting.is-intro > .sp-name { animation: none; visibility: hidden; }
 @keyframes lg-roll { from { stroke-dashoffset: 101; } }
 @keyframes lg-shine-tail { from { stroke-dashoffset: 25; } 14%, to { stroke-dashoffset: -115; } }
 @keyframes lg-shine { from, 11% { stroke-dashoffset: 25; } 58%, to { stroke-dashoffset: -115; } }

@@ -10,7 +10,7 @@ import { StoreProvider } from './context/AppContext';
 import { ErrorProvider } from './context/ErrorContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import { watchAppearance } from './utils/appearance';
-import { showPageAfterSplash } from './utils/barColor';
+import { showPageAfterSplash } from './utils/systemSplash';
 import { registerNativeOAuthCallbacks, isNativeTodolnik } from './utils/nativeOAuth';
 
 // Capture Android OAuth deep links before the React auth store initializes.

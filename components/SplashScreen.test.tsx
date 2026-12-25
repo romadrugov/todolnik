@@ -47,11 +47,23 @@ it('stays while the app loads and does not unroll again', async () => {
     expect(isSplash()).toBe(true);
     expect(isUnrolling()).toBe(false);
 });
-it('starts with the whole logo in the Android app, after the system splash', async () => {
+it('brings in the shapes in the Android app when the system splash is gone, with the whole logo', async () => {
     (window as any).Capacitor = { isNativePlatform: () => true };
+    let isUp = true, goAway = () => {};
+    const systemSplashGone = new Promise<void>(resolve => { goAway = () => { isUp = false; resolve(); }; });
+    vi.doMock('../utils/systemSplash', () => ({ isSystemSplashUp: () => isUp, systemSplashGone }));
+    const isWaiting = () => !!host.querySelector('.is-waiting');
     const show = await open();
     await show(true);
     expect(isUnrolling()).toBe(false);
     await show(false);
+    await act(async () => vi.advanceTimersByTime(3000));
+    expect(isWaiting()).toBe(true);
+
+    await act(async () => goAway());
+    expect(isSplash()).toBe(true);
+    expect(isWaiting()).toBe(false);
+    await act(async () => vi.advanceTimersByTime(1100));
     expect(isSplash()).toBe(false);
+    vi.doUnmock('../utils/systemSplash');
 });
