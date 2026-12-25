@@ -15,26 +15,41 @@ object TodolnikSplash {
     /** Without an answer from the page, after which the app shows what it has. */
     private const val LIMIT_MS = 6000L
     /** The logo unrolls in 1000 ms. The rest is for a fast start, where this app runs before the logo starts to move,
-     * and for a moment with the whole logo. */
-    private const val LOGO_MS = 1500L
+     * and for a moment with the whole logo. The page then adds the shapes and the name, see components/splash.css. */
+    private const val LOGO_MS = 1300L
     /** The most that the page may take to prepare a screen that it already has. */
     private const val DRAWING_MS = 500L
     private var isPageDrawn = false
+    private var isGone = false
+    private var onGone: (() -> Unit)? = null
 
     /** Before `super.onCreate`: the activity gets its usual theme here. */
     @JvmStatic
     fun install(activity: Activity) {
         isPageDrawn = false
+        isGone = false
+        onGone = null
         val start = SystemClock.uptimeMillis()
         val isLogoMoving = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ValueAnimator.areAnimatorsEnabled()
         val logoTime = if (isLogoMoving) LOGO_MS else 0
         activity.installSplashScreen().setKeepOnScreenCondition {
             val time = SystemClock.uptimeMillis() - start
-            time < logoTime || (!isPageDrawn && time < LIMIT_MS)
+            val isStaying = time < logoTime || (!isPageDrawn && time < LIMIT_MS)
+            if (!isStaying) leave()
+            isStaying
         }
     }
 
-    fun onPageReady(webView: WebView) {
+    private fun leave() {
+        isGone = true
+        onGone?.invoke()
+        onGone = null
+    }
+
+    /** Calls `whenGone` when the page can be seen. */
+    fun onPageReady(webView: WebView, whenGone: () -> Unit) {
+        if (isGone) return whenGone()
+        onGone = whenGone
         webView.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
             override fun onComplete(requestId: Long) = show(webView)
         })
