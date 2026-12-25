@@ -317,3 +317,11 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: a fast start, which the emulator cannot show, and anything on a physical device.
 
 - Signed production 0.18.1: [CI #51705110244](https://github.com/romadrugov/todolnik/actions/runs/51705110244) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6021). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.18.1-build.63.1). Physical-device check by the owner remains pending.
+
+### Android 0.18.2 — the shapes and the name on the splash
+
+- The system splash can show only a logo on one color, and on a fast start the page had no time to show the rest. Now the logo unrolls, the same logo covers the window until the page has drawn itself (`TodolnikSplash.kt`), then the shapes and the name come in and the app opens (`components/SplashScreen.tsx`, `utils/systemSplash.ts`).
+- A new color of the system bars no longer moves the page for a moment (`TodolnikSystemBarsPlugin.kt`).
+- The web part is `main` 0.18.0 with the splash of the app above, which is only on this branch. The regression tests and the Vite build passed locally. versionName 0.18.2, versionCode 6022. Signed build requested by the owner.
+- Five starts filmed on an Android 14 emulator (light and dark, cold and warm): ribbon, shapes, name, then sign-in, without a gap. The last small change, the place of the logo in the first frame of the page, came after that.
+- Not verified: anything on a physical device.
