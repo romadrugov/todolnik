@@ -3,7 +3,7 @@
 ## Быстрый чеклист
 
 - [ ] `npm run build` проходит без ошибок
-- [ ] В `public/` есть иконки PWA (`icon-192.png`, `icon-512.png`); при необходимости сгенерируйте через `npm run dev` → `/generate-icons.html`
+- [ ] В `public/` есть иконки PWA (`icon-192.png`, `icon-512.png`); они рисуются из `theme/logo.json` командой `node scripts/generate-icons.mjs`
 - [ ] Код в GitHub; файлы `.env` / `.env.local` не закоммичены
 - [ ] На хостинге заданы `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` (и при необходимости `GEMINI_API_KEY`)
 
@@ -172,7 +172,7 @@ Vercel автоматически деплоит изменения при ка�
 - **Chrome/Edge**: Иконка установки в адресной строке
 - **Safari**: Файл → Добавить на Dock
 
-**Важно:** Перед деплоем добавьте PNG-иконки в `public/` (см. чеклист выше и `/generate-icons.html` в dev).
+**Важно:** Перед деплоем добавьте PNG-иконки в `public/` (см. чеклист выше).
 
 ## Полезные ссылки
 

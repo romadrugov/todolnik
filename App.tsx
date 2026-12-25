@@ -29,10 +29,9 @@ import { holdsBack, holdsHashChange } from './utils/leaveGuard';
 import ProfileScreen from './screens/ProfileScreen';
 import ListDetailScreen from './screens/ListDetailScreen';
 import EditSubtaskScreen from './screens/EditSubtaskScreen';
+import SplashScreen, { useSplash } from './components/SplashScreen';
 import WelcomeScreen from './screens/WelcomeScreen';
 import LandingScreen from './landing/LandingScreen';
-
-const appLogoUrl = new URL('./icons/Logo.png', import.meta.url).href;
 
 const toLocalISOString = (date: Date) => {
     const year = date.getFullYear();
@@ -42,158 +41,6 @@ const toLocalISOString = (date: Date) => {
 };
 
 const getToday = () => toLocalISOString(new Date());
-
-
-// A beautiful, minimalistic loading screen in Material You 3 style
-const SplashScreen = () => {
-    return (
-        <div className="flex flex-col items-center justify-center h-screen bg-background-light dark:bg-background-dark overflow-hidden relative">
-            {/* Subtle animated background gradient */}
-            <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]">
-                <div
-                    className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-primary-light dark:bg-primary-dark blur-3xl"
-                    style={{
-                        animation: 'float 6s ease-in-out infinite'
-                    }}
-                ></div>
-                <div
-                    className="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full bg-secondary-light dark:bg-secondary-dark blur-3xl"
-                    style={{
-                        animation: 'float 8s ease-in-out infinite',
-                        animationDelay: '2s'
-                    }}
-                ></div>
-            </div>
-
-            {/* Main content */}
-            <div className="relative z-10 flex flex-col items-center">
-                {/* Animated logo container */}
-                <div className="relative mb-8">
-                    {/* Pulsing glow rings */}
-                    <div
-                        className="absolute inset-0 rounded-3xl bg-primary-light dark:bg-primary-dark opacity-10"
-                        style={{
-                            animation: 'pulse-ring 2s ease-in-out infinite',
-                            transform: 'scale(1.3)',
-                            filter: 'blur(8px)'
-                        }}
-                    ></div>
-                    <div
-                        className="absolute inset-0 rounded-3xl bg-primary-light dark:bg-primary-dark opacity-15"
-                        style={{
-                            animation: 'pulse-ring 2s ease-in-out infinite',
-                            animationDelay: '0.5s',
-                            transform: 'scale(1.2)',
-                            filter: 'blur(6px)'
-                        }}
-                    ></div>
-
-                    {/* Main logo container with subtle rotation */}
-                    <div
-                        className="relative flex h-20 w-20 items-center justify-center"
-                        style={{
-                            animation: 'logo-float 3s ease-in-out infinite'
-                        }}
-                    >
-                        <img src={appLogoUrl} alt="" className="h-full w-full object-contain drop-shadow-md dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]" />
-                    </div>
-                </div>
-
-                {/* App name with fade-in animation */}
-                <h1
-                    className="text-display-medium font-bold text-primary-light dark:text-primary-dark mb-6 tracking-tight"
-                    style={{
-                        animation: 'fade-in-up 0.8s ease-out forwards',
-                        opacity: 0
-                    }}
-                >
-                    todolnik
-                </h1>
-
-                {/* Minimalistic loading indicator - Material You 3 style */}
-                <div className="flex items-center gap-1.5">
-                    <div
-                        className="w-2 h-2 rounded-full bg-primary-light dark:bg-primary-dark"
-                        style={{
-                            animation: 'loading-dot 1.4s ease-in-out infinite',
-                            animationDelay: '0s'
-                        }}
-                    ></div>
-                    <div
-                        className="w-2 h-2 rounded-full bg-primary-light dark:bg-primary-dark"
-                        style={{
-                            animation: 'loading-dot 1.4s ease-in-out infinite',
-                            animationDelay: '0.2s'
-                        }}
-                    ></div>
-                    <div
-                        className="w-2 h-2 rounded-full bg-primary-light dark:bg-primary-dark"
-                        style={{
-                            animation: 'loading-dot 1.4s ease-in-out infinite',
-                            animationDelay: '0.4s'
-                        }}
-                    ></div>
-                </div>
-            </div>
-
-            {/* Custom animations */}
-            <style>{`
-                @keyframes float {
-                    0%, 100% { 
-                        transform: translate(0, 0) scale(1);
-                        opacity: 0.03;
-                    }
-                    50% { 
-                        transform: translate(20px, -20px) scale(1.1);
-                        opacity: 0.05;
-                    }
-                }
-                
-                @keyframes pulse-ring {
-                    0%, 100% { 
-                        opacity: 0.1;
-                        transform: scale(1.2);
-                    }
-                    50% { 
-                        opacity: 0.2;
-                        transform: scale(1.3);
-                    }
-                }
-                
-                @keyframes logo-float {
-                    0%, 100% { 
-                        transform: translateY(0) rotate(0deg);
-                    }
-                    50% { 
-                        transform: translateY(-8px) rotate(2deg);
-                    }
-                }
-                
-                @keyframes fade-in-up {
-                    from { 
-                        opacity: 0;
-                        transform: translateY(10px);
-                    }
-                    to { 
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
-                }
-                
-                @keyframes loading-dot {
-                    0%, 80%, 100% { 
-                        transform: scale(0.8);
-                        opacity: 0.4;
-                    }
-                    40% { 
-                        transform: scale(1.2);
-                        opacity: 1;
-                    }
-                }
-            `}</style>
-        </div>
-    );
-};
 
 /** Stub restored from localStorage after refresh — only `{ id }`, not an in-flight edit. */
 const isTaskEditStub = (task: Partial<Task>): boolean =>
@@ -1157,7 +1004,8 @@ function App() {
 
     // Keep the splash for authentication, but let main tabs show cached content
     // or their own loading state immediately after the session is known.
-    if (isFetching && (!user || !['tasks', 'habits', 'lists', 'profile'].includes(view))) {
+    const isSplashShown = useSplash(isFetching && (!user || !['tasks', 'habits', 'lists', 'profile'].includes(view)));
+    if (isSplashShown) {
         logger.debug('Showing SplashScreen', { isFetching, hasUser: !!user }, 'App');
         return (
             <div className="app-height w-screen overflow-hidden font-sans antialiased relative">
