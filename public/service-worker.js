@@ -654,8 +654,8 @@ self.addEventListener('notificationclick', event => {
     event.waitUntil(
       markTaskComplete(taskId, dueDate)
         .then(() => {
-          // Notify all clients
-          return self.clients.matchAll().then(clients => {
+          // Open pages save it right away
+          return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
             clients.forEach(client => {
               client.postMessage({
                 type: 'TASK_COMPLETED_FROM_NOTIFICATION',
@@ -695,20 +695,21 @@ self.addEventListener('notificationclick', event => {
   }
 });
 
-// Mark task as complete (this will be handled by the client via message)
+// Only the app can save to the server. Without an open page the tick waits here for the next start
+// (see readNotedCompletions in utils/notifications.ts).
 async function markTaskComplete(taskId, dueDate) {
-  // Update cache immediately
   await setCachedCompletionStatus(taskId, dueDate, true);
-  
-  // Notify client to mark task as complete
-  const clients = await self.clients.matchAll();
-  clients.forEach(client => {
-    client.postMessage({
-      type: 'MARK_TASK_COMPLETE',
-      taskId,
-      dueDate
+  const db = await openNotificationDBSW();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(['taskCompletionCache'], 'readwrite');
+      tx.objectStore('taskCompletionCache').put({ key: `noted-${taskId}-${dueDate}`, isNoted: true, taskId, dueDate, timestamp: Date.now() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
     });
-  });
+  } finally {
+    db.close();
+  }
 }
 
 // Function to check and show notifications

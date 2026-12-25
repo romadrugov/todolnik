@@ -39,7 +39,7 @@ import {
 } from '../utils/dateUtils';
 import { getTasksForDate } from '../utils/dayProgress';
 import { isRetryableError } from '../utils/retry';
-import { updateAllTaskReminders, scheduleTaskReminder } from '../utils/notifications';
+import { scheduleTaskReminder } from '../utils/notifications';
 import { logger } from '../utils/logger';
 // Debounce больше не используется - все операции синхронизируются мгновенно
 
@@ -54,6 +54,7 @@ import { saveToCache, addLeftListId, getLeftListIds, removeLeftListId } from './
 import { filterPendingDeletions } from './services/pendingDeletionsRegistry';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useUiState } from './hooks/useUiState';
+import { useNotedCompletions } from './hooks/useNotedCompletions';
 import { useDataLoading } from './hooks/useDataLoading';
 import { useSync } from './hooks/useSync';
 import { useRealtime } from './hooks/useRealtime';
@@ -422,6 +423,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       getListCollaborators,
       onTasksSyncedToServer,
     });
+
+    useNotedCompletions(tasks, toggleTaskCompletion);
 
     // Use habits hook
     const { addHabit, updateHabit, updateHabitOrder, deleteHabit, toggleHabitCompletion, updateGoalProgress, updateHealthProgress } = useHabits({
@@ -1157,34 +1160,9 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         if (!('serviceWorker' in navigator)) return;
 
         const handleMessage = async (event: MessageEvent) => {
-            const { type, taskId, dueDate } = event.data || {};
+            const { type } = event.data || {};
 
-            if (type === 'TASK_COMPLETED_FROM_NOTIFICATION' || type === 'MARK_TASK_COMPLETE') {
-                if (taskId) {
-                    // Используем dueDate из сообщения или текущую дату
-                    const targetDate = dueDate || toLocalISOString(new Date());
-                    const task = tasksRef.current.find(t => t.id === taskId);
-                    if (task && !task.completedOn.includes(targetDate)) {
-                        logger.debug('📬 Service Worker: Marking task as complete from notification', { taskId, targetDate });
-                        const taskToToggle = tasksRef.current.find(t => t.id === taskId);
-                        if (taskToToggle) {
-                            const isCompleted = taskToToggle.completedOn.includes(targetDate);
-                            const newCompletedOn = isCompleted
-                                ? taskToToggle.completedOn.filter(d => d !== targetDate)
-                                : [...taskToToggle.completedOn, targetDate];
-                            const updatedTask = { ...taskToToggle, completedOn: newCompletedOn };
-                            await updateTask(updatedTask);
-                            // Update reminders after task completion
-                            const updatedTasks = tasksRef.current.map(t => 
-                                t.id === taskId ? updatedTask : t
-                            );
-                            updateAllTaskReminders(updatedTasks, listsRef.current).catch(err => {
-                                logger.error('Error updating task reminders', err, 'AppContext');
-                            });
-                        }
-                    }
-                }
-            } else if (type === 'CHECK_TASK_COMPLETION_REQUEST') {
+            if (type === 'CHECK_TASK_COMPLETION_REQUEST') {
                 // Service Worker is asking if task is completed
                 const { taskId, dueDate, checkId } = event.data;
                 const task = tasksRef.current.find(t => t.id === taskId);

@@ -1,13 +1,13 @@
 import type { Habit } from '../types';
 import { getToday } from './dateUtils';
 import { getHabitDailyFraction, getHabitStreak } from './dailyHabitProgress';
-import { isHabitScheduled, scheduledDates } from './habitSchedule';
+import { challengeStart, isHabitScheduled, scheduledDates } from './habitSchedule';
 
 /** Progress of a challenge as of today; null when there is none or its length is not valid. */
 export function getChallenge(habit: Habit, today = getToday()) {
     const total = habit.challengeDays;
     if (!habit.challengeMode || typeof total !== 'number' || total < 1) return null;
-    const dates = scheduledDates(habit, today);
+    const dates = scheduledDates(habit, today, challengeStart(habit, today));
     let completed = 0;
     let reachedOn = 0;
     dates.forEach((date, i) => {

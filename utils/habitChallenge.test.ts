@@ -1,10 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { DayOfWeek, type Habit } from '../types';
+import { getHabitStreak } from './dailyHabitProgress';
+import { restartChallenge, updateHabitSchedule } from './habitSchedule';
 import { getBestStreak, getChallenge, getChallengeOn } from './habitChallenge';
 
 const today = '2026-12-24', yesterday = '2026-12-23', tomorrow = '2026-12-25';
 const avoid: Habit = { id: 'h', title: 'avoid', type: 'avoid', startDate: '2026-12-20', completedOn: [], color: '', textColor: '', position: 0,
     challengeMode: true, challengeDays: 30, resetChallengeOnFailure: true };
+
+describe('a challenge started again', () => {
+    const days = ['2026-12-20', '2026-12-21', '2026-12-22', yesterday, today];
+    const done: Habit = { ...avoid, type: 'do', challengeDays: 4, completedOn: days };
+    const again = { ...done, schedule: restartChallenge(done, today) };
+    it('counts from its new first day and keeps the history', () => {
+        expect(getChallenge(done, today)).toMatchObject({ isCompleted: true });
+        expect(getChallenge(again, today)).toMatchObject({ completed: 1, day: 1, isCompleted: false });
+        expect(getChallengeOn(again, yesterday, today)).toMatchObject({ completed: 4, isCompleted: true });
+        expect(getHabitStreak(again, today)).toBe(5);
+        expect(getBestStreak(again, today)).toBe(5);
+        expect(getChallenge({ ...again, schedule: restartChallenge(again, tomorrow), completedOn: [...days, tomorrow] }, tomorrow)).toMatchObject({ completed: 1 });
+    });
+    it('keeps its first day when the days of the habit change on it', () => {
+        const weekly = { type: 'weekly' as const, days: [DayOfWeek.Th] };
+        const schedule = updateHabitSchedule(again.schedule, weekly, today);
+        expect(schedule).toEqual([{ from: today, repeat: weekly, isChallengeStart: true }]);
+        expect(getChallenge({ ...again, schedule }, today)).toMatchObject({ completed: 1 });
+    });
+});
 
 describe('today in a challenge', () => {
     it('keeps the way after a slip of today and starts over tomorrow', () => {
