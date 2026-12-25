@@ -1,0 +1,105 @@
+name: Splash preview (temporary)
+on:
+  push:
+    branches: [claude/android-splash-preview]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VITE_ANDROID_OAUTH_SCHEME: todolnik
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-placeholder-not-a-real-token
+    steps:
+      - name: Check out Android recovery branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # v4 avoids the discontinued SDK "tools" package that broke v3.
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: 'false'
+
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install locked current web app dependencies
+        run: npm ci
+
+      - name: Build canonical web UI with production callback
+        run: npm run build
+
+      - name: Generate production native project
+        run: |
+          node scripts/prepare-android-release.mjs
+          npx cap add android
+          npx cap sync android
+
+      - name: Add the launcher icon and the splash
+        run: node scripts/brand-android.mjs
+
+      - name: Verify native OAuth plugins were registered
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = Path("android/app/src/main/assets/capacitor.plugins.json")
+          if not manifest.is_file():
+              raise SystemExit("Missing Capacitor native plugin registry")
+          plugins = {entry.get("pkg") for entry in json.loads(manifest.read_text())}
+          for required in ("@capacitor/app", "@capacitor/browser", "@capacitor/filesystem", "@capacitor/share"):
+              if required not in plugins:
+                  raise SystemExit(f"Missing native Capacitor plugin: {required}")
+          print("Native App and Browser plugins registered successfully")
+          PY
+
+      - name: Register Android OAuth callback intent filter
+        run: node scripts/patch-android-oauth.mjs
+
+      - name: Register Health Connect preview bridge
+        run: node scripts/patch-android-health-connect.mjs
+
+      - name: Register the system bars plugin
+        run: node scripts/patch-android-system-bars.mjs
+
+      - name: Install the splash
+        run: node scripts/patch-android-splash.mjs
+
+      - name: Assemble debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y -q ffmpeg >/dev/null
+      - name: Film the start
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: false
+          script: bash scripts/film-splash.sh
+      - name: Push the pictures
+        if: always()
+        run: |
+          mkdir -p shots && cd shots && git init -q -b claude/android-splash-shots && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -q --allow-empty -m shots
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/android-splash-shots
