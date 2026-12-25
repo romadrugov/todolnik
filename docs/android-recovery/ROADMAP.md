@@ -307,3 +307,11 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.18.0: [CI #51702293323](https://github.com/romadrugov/todolnik/actions/runs/51702293323) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6020). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.18.0-build.61.1). Physical-device check by the owner remains pending.
+
+### Android 0.18.1 — the splash plays to the end
+
+- The owner saw on a phone that a fast start cut the logo short: the splash now stays at least 1.5 s on Android 12 and later, until the logo (1 s) is complete.
+- The system takes the splash away itself. The exit animation of 0.18.0 could bring the splash back over the page on a slow device.
+- The web part is still 0.18.0, whose regression tests and build passed. versionName 0.18.1, versionCode 6021. Signed build requested by the owner.
+- Four cold starts filmed on an Android 14 emulator (light and dark): the logo is complete, the splash leaves once, sign-in opens. The emulator is slow and shows an empty background for a moment before the page.
+- Not verified: a fast start, which the emulator cannot show, and anything on a physical device.
