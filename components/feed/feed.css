@@ -121,7 +121,7 @@ html[data-look="calm"] .fd-flame { background: color-mix(in srgb, var(--tone-acc
 .fd-line > .fd-flame { align-self: flex-start; margin: -2px -2px 0 0; }
 .fd-count { display: block; white-space: nowrap; }
 .fd-count.is-long { font-size: .8em; }
-.fd-tile .fd-count:has(> small:only-of-type) { margin-top: -6px; }
+.fd-tile .fd-count:has(> small:first-child:only-of-type) { margin-top: -6px; }
 .fd-note { font-size: .875rem; line-height: 1.25rem; color: var(--tone-muted); }
 .fd-body { padding-top: 12px; }
 .fd-drop { position: relative; z-index: 1; isolation: isolate; flex: none; width: 72px; height: 72px; display: grid; place-items: center; overflow: hidden; text-align: center; background: var(--tone-track); color: var(--tone-on); font-size: 1.25rem; line-height: 1.5rem; transition: clip-path var(--spring-default-time) var(--spring-default), background-color .3s, transform var(--spring-fast-time) var(--spring-fast), color .2s; }

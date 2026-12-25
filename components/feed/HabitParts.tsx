@@ -29,9 +29,9 @@ export const StreakFlame = ({ streak, challenge }: { streak: number; challenge: 
     : <span className="fd-flame fd-num" role="img" aria-label={challenge ? `day ${challenge.day} of ${challenge.total}` : `${streak} ${daysWord(streak)} in a row`}>
         🔥 {challenge ? `day ${challenge.day}/${challenge.total}` : streak}
     </span>;
-/** The same in the middle of a round shape. */
-export const FlameCount = ({ streak, challenge }: { streak: number; challenge: ChallengeDay }) => <span className={challenge && challenge.total > 99 ? 'fd-count is-long' : 'fd-count'}>
-    <small>🔥{challenge && ' day'}</small>
+/** The same in the middle of a round shape. The streak view does without the flame: there the number is all there is. */
+export const FlameCount = ({ streak, challenge, hasFlame = true }: { streak: number; challenge: ChallengeDay; hasFlame?: boolean }) => <span className={challenge && challenge.total > 99 ? 'fd-count is-long' : 'fd-count'}>
+    {(hasFlame || challenge) && <small>{hasFlame && '🔥'}{hasFlame && challenge && ' '}{challenge && 'day'}</small>}
     <span data-streak-count>{challenge ? `${challenge.day}/${challenge.total}` : streak}</span>
     {!challenge && <small>{daysWord(streak)}</small>}
 </span>;
