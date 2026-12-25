@@ -170,7 +170,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
             const finalListId = form.newLists.some(item => item.id === listId) ? await createList(listId) : listId;
             const data = taskOfForm({ ...form, subtasks: withNewSubtask(form.subtasks) }, finalListId, initial, task);
             if (returning) await latestStore.current.updateTask({ ...broughtBack(returning, data.dueDate), ...data });
-            else if (isNew) await latestStore.current.addTask(data, { quickAdd: false });
+            else if (isNew) await latestStore.current.addTask(data);
             else await latestStore.current.updateTask({ ...task, ...data } as Task);
             setProgress('saved');
             await savedPause();

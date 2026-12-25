@@ -14,7 +14,7 @@ let host: HTMLDivElement, root: Root;
 beforeEach(() => {
     (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
     store.current = {
-        lists: [list('home'), list('team', { isShared: true, ownerId: 'anya' }), list('family', { isShared: true, ownerId: 'anya' })], defaultListId: 'home', user: { id: 'me' },
+        tasks: [], lists: [list('home'), list('team', { isShared: true, ownerId: 'anya' }), list('family', { isShared: true, ownerId: 'anya' })], defaultListId: 'home', user: { id: 'me' },
         addTask: vi.fn().mockResolvedValue(undefined), updateTask: vi.fn().mockResolvedValue(undefined), deleteTask: vi.fn().mockResolvedValue(undefined),
         addList: vi.fn(async ({ name }) => { store.current = { ...store.current, lists: [...store.current.lists, list('created', { name })] }; return list('created', { name }); }),
         uploadTaskImages: vi.fn(), getListRole: vi.fn(async (id: string) => id === 'family' ? 'view' : 'edit'),
@@ -43,7 +43,7 @@ it('saves a new task to the default list, with the subtask that is still being t
     await click('12:00');
     await click('save task');
     expect(store.current.addTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'buy milk', listId: 'home', dueDate: '2026-12-24', urgency: 'urgent', reminder: '12:00',
-        subtasks: [expect.objectContaining({ title: 'two bottles', completedOn: [] })] }), { quickAdd: false });
+        subtasks: [expect.objectContaining({ title: 'two bottles', completedOn: [] })] }));
     expect(onDone).toHaveBeenCalledOnce();
 });
 it('asks for a list when there is no default one, and creates the named list first', async () => {
@@ -57,7 +57,7 @@ it('asks for a list when there is no default one, and creates the named list fir
     await click('add');
     await click('save task');
     expect(store.current.addList).toHaveBeenCalledWith({ name: 'trip', ...accentListColor('violet') });
-    expect(store.current.addTask).toHaveBeenCalledWith(expect.objectContaining({ listId: 'created' }), expect.anything());
+    expect(store.current.addTask).toHaveBeenCalledWith(expect.objectContaining({ listId: 'created' }));
 });
 it('stays open with the text when saving fails', async () => {
     const onDone = vi.fn();
@@ -118,4 +118,13 @@ it('asks before it closes with unsaved text', async () => {
     await click('close');
     await click('leave');
     expect(onDone).toHaveBeenCalledOnce();
+});
+it('brings a finished task back instead of adding a second one, unless a new one is wanted', async () => {
+    store.current.tasks = [{ id: 'old', title: 'buy milk', details: 'oat', listId: 'home', dueDate: '2026-12-01', completedOn: ['2026-12-01'], repeat: null, position: 0, carryOver: true, subtasks: [] }];
+    await render({ taskToEdit: { dueDate: '2026-12-24' } });
+    await type('name', 'buy');
+    await act(async () => host.querySelector<HTMLButtonElement>('.th button, button.th-row')!.click());
+    await click('bring back');
+    expect(store.current.addTask).not.toHaveBeenCalled();
+    expect(store.current.updateTask).toHaveBeenCalledWith(expect.objectContaining({ id: 'old', title: 'buy milk', details: 'oat', dueDate: '2026-12-24', completedOn: ['2026-12-01'] }));
 });

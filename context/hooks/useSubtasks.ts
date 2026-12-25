@@ -6,7 +6,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { toLocalISOString } from '../../utils/dateUtils';
-import { isSubtaskForDate } from '../../utils/dateUtils';
+import { dueOfTicked, isSubtaskForDate } from '../../utils/dateUtils';
 import type { Task, SubTask } from '../../types';
 import { logger } from '../../utils/logger';
 
@@ -121,6 +121,8 @@ export const useSubtasks = ({ tasks, setTasks, updateTask, getCurrentUserId }: U
       // Update task completion status based on all subtasks for all relevant dates
       let finalTask = updateTaskCompletionFromSubtasks(taskWithUpdatedSubtasks);
 
+      const isTaskTicked = !task.completedOn.includes(date) && finalTask.completedOn.includes(date);
+
       // CRITICAL FIX: Reorder subtasks BEFORE updating to avoid multiple updates
       const currentSubtasks = finalTask.subtasks || [];
       const visibleSubtasks = currentSubtasks.filter((st) => isSubtaskForDate(st, finalTask.dueDate, date, finalTask.repeat));
@@ -166,7 +168,7 @@ export const useSubtasks = ({ tasks, setTasks, updateTask, getCurrentUserId }: U
       }
 
       // Update task with reordered subtasks in a single call
-      await updateTask(finalTask);
+      await updateTask(isTaskTicked ? { ...finalTask, dueDate: dueOfTicked(task, date) } : finalTask);
     },
     [tasks, updateTask]
   );

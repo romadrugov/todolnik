@@ -47,11 +47,14 @@ export const subtaskHints = (query: string, subtasks: SubTask[], date: string): 
   return { id: subtask.id, title: subtask.title, isDone, day: lastDay(subtask.completedOn), note: isDone ? ['done', subtask.details?.trim().split('\n')[0]].filter(Boolean).join(' · ') : 'already in this task' };
 }));
 
-/** The same task for another day: nothing is ticked, the notes and the days before stay. */
+/** The same task for another day: nothing is ticked, the notes and the days before stay.
+ * Subtasks forget their days: one done yesterday would count as done in a task that is only carried over. */
 export function broughtBack(task: Task, date: string): Task {
   const before = (days: string[] | undefined) => (days ?? []).filter(day => day < date);
+  const byBefore = <T,>(byDay: Record<string, T> | undefined) => byDay && Object.fromEntries(Object.entries(byDay).filter(([day]) => day < date));
   return {
     ...task, dueDate: date, completedOn: before(task.completedOn), skippedOn: before(task.skippedOn),
-    subtasks: task.subtasks?.map(subtask => ({ ...subtask, completedOn: before(subtask.completedOn), dueDate: undefined })),
+    completedBy: byBefore(task.completedBy), acknowledgedBy: byBefore(task.acknowledgedBy),
+    subtasks: task.subtasks?.map(subtask => ({ ...subtask, completedOn: [], dueDate: undefined })),
   };
 }

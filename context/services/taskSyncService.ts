@@ -142,6 +142,7 @@ export type TaskCompletionPatch = {
   id: string;
   completed_on: string[];
   completed_by: Record<string, string | string[]> | null;
+  due_date?: string;
   acknowledged_by?: Record<string, string | string[]> | null;
   subtasks?: SubTask[];
 };
@@ -173,6 +174,7 @@ export function buildTaskCompletionPatch(task: Task, _updatedAt?: string): TaskC
     completed_on: task.completedOn,
     completed_by: task.completedBy ?? null,
   };
+  if (!task.repeat && task.completedOn.includes(task.dueDate)) patch.due_date = task.dueDate;
   if (task.acknowledgedBy !== undefined) {
     patch.acknowledged_by = task.acknowledgedBy ?? null;
   }
