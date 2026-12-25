@@ -9,7 +9,6 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.os.Build
 import androidx.core.view.WindowCompat
-import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -62,17 +61,11 @@ class TodolnikSystemBarsPlugin : Plugin() {
         }
     }
 
-    /** The page has its first screen. Answers when the system splash goes, with the way in dp from the middle of the
-     * page to the middle of the screen. */
+    /** The page has its first screen. Answers when it can be seen. */
     @PluginMethod
     fun showPage(call: PluginCall) {
         bridge.executeOnMainThread {
-            val page = bridge.webView
-            TodolnikSplash.onPageReady(page) {
-                val place = IntArray(2).also(page::getLocationInWindow)
-                val shift = page.rootView.height / 2f - (place[1] + page.height / 2f)
-                call.resolve(JSObject().put("shift", (shift / page.resources.displayMetrics.density).toDouble()))
-            }
+            TodolnikSplash.onPageReady(bridge.webView) { call.resolve() }
         }
     }
 
