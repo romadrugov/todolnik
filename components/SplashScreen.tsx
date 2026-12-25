@@ -30,10 +30,12 @@ export function useSplash(isLoading: boolean): boolean {
     useEffect(() => {
         if (!isPlaying) return;
         let timer: ReturnType<typeof setTimeout> | undefined, isOver = false;
-        const play = () => {
-            if (!isOver) timer = setTimeout(() => { intro = false; setIsPlaying(false); }, isApp() ? APP_INTRO_MS : INTRO_MS);
+        const play = (time: number) => {
+            if (!isOver) timer = setTimeout(() => { intro = false; setIsPlaying(false); }, time);
         };
-        if (isSystemSplashUp()) systemSplashGone.then(play); else play();
+        // A slow phone needs a while to draw the first frame with the shapes, which must not count.
+        if (isSystemSplashUp()) systemSplashGone.then(() => requestAnimationFrame(() => requestAnimationFrame(() => play(APP_INTRO_MS))));
+        else play(INTRO_MS);
         return () => { isOver = true; clearTimeout(timer); };
     }, [isPlaying]);
     return isLoading || isPlaying;

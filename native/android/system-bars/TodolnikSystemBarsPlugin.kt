@@ -16,8 +16,16 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 
 /** Lies under the transparent system bars: one color at the top of the window, another at the bottom. */
-private class BarsBackground(private val top: Int, private val bottom: Int) : Drawable() {
+private class BarsBackground : Drawable() {
     private val paint = Paint()
+    private var top = 0
+    private var bottom = 0
+
+    fun setColors(top: Int, bottom: Int) {
+        this.top = top
+        this.bottom = bottom
+        invalidateSelf()
+    }
 
     override fun draw(canvas: Canvas) {
         val middle = bounds.exactCenterY()
@@ -78,7 +86,14 @@ class TodolnikSystemBarsPlugin : Plugin() {
     private fun paintBars() {
         val (top, bottom) = colors ?: return
         val window = activity.window
-        window.decorView.background = BarsBackground(top, bottom)
+        val decor = window.decorView
+        val background = decor.background as? BarsBackground ?: BarsBackground().also {
+            // A new background takes away the padding that keeps the page between the bars, and the page would jump.
+            val (left, up, right, down) = listOf(decor.paddingLeft, decor.paddingTop, decor.paddingRight, decor.paddingBottom)
+            decor.background = it
+            decor.setPadding(left, up, right, down)
+        }
+        background.setColors(top, bottom)
         // Before Android 15 the bars have a color of their own.
         if (Build.VERSION.SDK_INT < 35) {
             window.statusBarColor = top
