@@ -5,7 +5,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 APP=com.todolnik.app
 start() { adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $APP/.MainActivity; }
 sleep 75; for i in 1 2 3; do start; sleep 10; adb shell am force-stop $APP; sleep 2; done
-for mode in no yes no2 yes2; do
+for mode in no yes; do
   adb shell cmd uimode night ${mode%2}; sleep 8
   adb shell input keyevent HOME; sleep 2
   adb shell screenrecord --time-limit 14 /sdcard/$mode.mp4 & sleep 2
@@ -16,12 +16,11 @@ for mode in no yes no2 yes2; do
   adb shell am force-stop $APP
 done
 # The app still runs, only its screen is new: as fast as a start gets here.
-adb shell cmd uimode night no; adb shell settings put global always_finish_activities 1; sleep 5
-start; sleep 12
-for mode in warm warm2; do
-  adb shell input keyevent HOME; sleep 5
-  adb shell screenrecord --time-limit 9 /sdcard/$mode.mp4 & sleep 2
-  start > shots/start-$mode.txt; wait; sleep 1
+for mode in fastno fastyes fastno2; do
+  night=${mode#fast}; adb shell cmd uimode night ${night%2}; sleep 5
+  start; sleep 14; adb shell input keyevent HOME; sleep 5
+  adb shell screenrecord --time-limit 10 /sdcard/$mode.mp4 & sleep 2
+  adb shell am start -W -f 0x10008000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $APP/.MainActivity > shots/start-$mode.txt; wait; sleep 1
   adb pull /sdcard/$mode.mp4 shots/$mode.mp4
 done
 adb shell cmd uimode night no
