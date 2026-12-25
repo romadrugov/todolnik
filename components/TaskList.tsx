@@ -11,6 +11,8 @@ import { getAppSettings } from '../utils/appSettings';
 import { logger } from '../utils/logger';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { motion } from 'framer-motion';
+import { showSnack } from './feed/snackbar';
+import { broughtBack, taskHints } from '../utils/titleHints';
 
 interface TaskListProps {
   list: List;
@@ -51,7 +53,7 @@ const TaskList: React.FC<TaskListProps> = ({
   onEditList,
   isSwipeAnimating = false,
 }) => {
-  const { user, updateTask, updateTaskOrder, uncompleteAllTasksInList, completeAllTasksInList, addTask, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder, addSubtask, getListRole } = useStore();
+  const { tasks: allTasks, user, updateTask, updateTaskOrder, uncompleteAllTasksInList, completeAllTasksInList, addTask, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder, addSubtask, getListRole } = useStore();
 
   const dateNorm = (s: string) => (s || '').slice(0, 10);
   const completedOnIncludes = (arr: string[] | undefined, d: string) =>
@@ -353,6 +355,15 @@ const TaskList: React.FC<TaskListProps> = ({
       }
   };
 
+  const handleBringBack = async (id: string) => {
+      const task = allTasks.find(item => item.id === id);
+      if (!task) return;
+      const position = Math.max(-1, ...allTasks.filter(item => item.listId === list.id).map(item => item.position)) + 1;
+      await updateTask({ ...broughtBack(task, currentDate), position });
+      setQuickAddKey(prev => prev + 1);
+      showSnack(`“${task.title}” is back`, store => store.updateTask(task));
+  };
+
   const completedCount = initialTasks.filter(t =>
     isTaskFullyCompletedForDate(t, list, currentDate, user?.id)
   ).length;
@@ -452,6 +463,8 @@ const TaskList: React.FC<TaskListProps> = ({
               key={quickAddKey}
               onSave={handleQuickAddSave}
               onDone={() => setIsAdding(false)}
+              hintsFor={title => taskHints(title, allTasks, list.id)}
+              onBringBack={handleBringBack}
             />
           </div>
         )}

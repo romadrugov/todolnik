@@ -7,6 +7,8 @@ import { DateField, Group, NameFields, RepeatField, Row, Segments, SwitchRow } f
 import { dateText, isEveryDay, repeatText } from '../components/editor/format';
 import { useStore } from '../context/AppContext';
 import { getToday } from '../utils/dateUtils';
+import TitleHints from '../components/TitleHints';
+import { subtaskHints } from '../utils/titleHints';
 
 interface EditSubtaskScreenProps {
     onDone: () => void;
@@ -75,6 +77,10 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
         save={{ state, label, onClick: submit }} notice={error} main={<>
             <div className={`ed-card ${isMissing ? 'is-missing' : ''}`}>
                 <NameFields inputRef={nameRef} placeholder="what is the step?" title={form.title} details={form.details} hasFocus={isNew} onChange={set} />
+                {isNew && <TitleHints hints={subtaskHints(form.title, task?.subtasks ?? [], today)} onPick={id => {
+                    const old = task!.subtasks!.find(item => item.id === id)!;
+                    void save(() => updateSubtask(taskId, { ...old, details: form.details || old.details, completedOn: old.completedOn.filter(day => day < today) }));
+                }} />}
                 {task && <p className="ed-summary is-parent"><CornerDownRight size={18} aria-hidden="true" /><span className="user-text">{task.title}</span></p>}
             </div>
             <Group title="when">

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRightToLine, Bell, Check, Plus, Repeat, X } from 'lucide-react';
+import { ArrowRightToLine, Bell, Check, Plus, Repeat, X, RotateCcw } from 'lucide-react';
 import { isEqual } from 'lodash-es';
 import { v4 as uuidv4 } from 'uuid';
 import type { List, ListRole, SubTask, Task, Urgency } from '../types';
@@ -14,6 +14,8 @@ import { useStore } from '../context/AppContext';
 import { getAppSettings } from '../utils/appSettings';
 import { accentListColor, feedTone } from '../utils/listColors';
 import { logger } from '../utils/logger';
+import TitleHints from '../components/TitleHints';
+import { broughtBack, subtaskHints, taskHints } from '../utils/titleHints';
 
 interface AddTaskScreenProps {
     onDone: () => void;
@@ -86,6 +88,8 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
     const toggle = (row: typeof open) => setOpen(open === row ? null : row);
     const [newListName, setNewListName] = useState<string | null>(null);
     const [newSubtask, setNewSubtask] = useState('');
+    /** The finished task that this new one turns out to be. Saving changes it instead of adding another. */
+    const [returning, setReturning] = useState<Task | null>(null);
     const [preview, setPreview] = useState<number | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [isMissing, setIsMissing] = useState(false);
@@ -118,6 +122,17 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
     const setSubtask = (id: string, change: Partial<SubTask>) =>
         setForm(current => ({ ...current, subtasks: current.subtasks.map(item => item.id === id ? { ...item, ...change } : item) }));
     const removeSubtask = (id: string) => setForm(current => ({ ...current, subtasks: current.subtasks.filter(item => item.id !== id) }));
+
+    const bringBack = (id: string) => {
+        const old = store.tasks.find(item => item.id === id);
+        if (!old) return;
+        const back = broughtBack(old, form.dueDate);
+        // The day is the one chosen here, and the words already typed under the name stay.
+        setForm(current => ({ ...taskFormOf(back), dueDate: current.dueDate, newLists: current.newLists, details: current.details || back.details || '' }));
+        setReturning(old);
+        nameRef.current?.blur();
+    };
+    const startNew = () => { setForm(current => ({ ...initial, title: current.title, listId: current.listId, newLists: current.newLists, dueDate: current.dueDate })); setReturning(null); };
 
     const pickList = (id: string) => { set({ listId: id }); setOpen(null); };
     const addNewList = () => {
@@ -154,7 +169,8 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
         try {
             const finalListId = form.newLists.some(item => item.id === listId) ? await createList(listId) : listId;
             const data = taskOfForm({ ...form, subtasks: withNewSubtask(form.subtasks) }, finalListId, initial, task);
-            if (isNew) await latestStore.current.addTask(data, { quickAdd: false });
+            if (returning) await latestStore.current.updateTask({ ...broughtBack(returning, data.dueDate), ...data });
+            else if (isNew) await latestStore.current.addTask(data, { quickAdd: false });
             else await latestStore.current.updateTask({ ...task, ...data } as Task);
             setProgress('saved');
             await savedPause();
@@ -181,7 +197,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
 
     const isBlocked = isViewOnly(listId);
     const state: SaveState = progress ?? (isBlocked || isUploading ? 'blocked' : !hasTitle || !listId ? 'missing' : !isNew && !isDirty ? 'unchanged' : 'ready');
-    const label = isBlocked ? 'view only' : isUploading ? 'uploading photos' : !hasTitle ? 'name the task first' : !listId ? 'choose a list first' : state === 'unchanged' ? 'no changes yet' : 'save task';
+    const label = isBlocked ? 'view only' : isUploading ? 'uploading photos' : !hasTitle ? 'name the task first' : !listId ? 'choose a list first' : state === 'unchanged' ? 'no changes yet' : returning ? 'bring back' : 'save task';
     const closeLayer = () => {
         if (preview !== null) closePreview();
         else if (newListName !== null) setNewListName(null);
@@ -193,6 +209,8 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
     const main = <>
         <div className={`ed-card ${isMissing ? 'is-missing' : ''}`}>
             <NameFields inputRef={nameRef} placeholder="what needs to be done?" title={form.title} details={form.details} hasFocus={isNew && !form.title} onChange={set} />
+            {returning ? <div className="th-back"><RotateCcw size={18} aria-hidden="true" /><span>the finished one comes back</span><button type="button" onClick={startNew}>make a new one</button></div>
+                : isNew && <TitleHints hints={taskHints(form.title, store.tasks, listId)} onPick={bringBack} />}
             <button type="button" className="ed-pick" aria-label={`list: ${listName ?? 'not chosen'}`} aria-expanded={open === 'list'} onClick={() => toggle('list')}>
                 <span className={list && feedTone(list.color)} aria-hidden="true"><span className="fd-shape shape-cookie is-dot" /></span><span className="user-text">{listName ?? 'choose a list'}</span><Chevron open={open === 'list'} size={20} />
             </button>
@@ -233,6 +251,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
                         addSubtask();
                     }} />
             </div>
+            <div className="fd-row-hints"><TitleHints hints={subtaskHints(newSubtask, form.subtasks, form.dueDate)} onPick={id => { setSubtask(id, { completedOn: form.subtasks.find(item => item.id === id)!.completedOn.filter(day => day < form.dueDate) }); setNewSubtask(''); }} /></div>
         </Group>
     </>;
     const more = <>
