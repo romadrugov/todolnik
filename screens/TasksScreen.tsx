@@ -25,6 +25,7 @@ import {
     getTomorrow,
     getNextDay,
     getPreviousDay,
+    movedTo,
 } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { saveScrollPosition, getScrollPosition } from '../utils/scrollPosition';
@@ -705,7 +706,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         const setDate = (store: Pick<ReturnType<typeof useStore>, 'tasks' | 'updateTask' | 'updateSubtask'>, dueDate?: string) => {
             const latest = store.tasks.find(item => item.id === task.id);
             if (!latest) return;
-            if (!subtask) return store.updateTask({ ...latest, dueDate: dueDate! });
+            if (!subtask) return store.updateTask(movedTo(latest, dueDate!));
             const latestSubtask = latest.subtasks?.find(item => item.id === subtask.id);
             return latestSubtask && store.updateSubtask(task.id, { ...latestSubtask, dueDate });
         };
