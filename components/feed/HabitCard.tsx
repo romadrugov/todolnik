@@ -141,7 +141,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
             <h3 className="w-full">{name}</h3>
             <div className="fd-tile-mid">
                 {view === 'Tile' ? <HabitDrop habit={habit} date={date} challenge={underway} onTap={canMark ? tap : undefined} /> : <div className={`fd-streak fd-num ${day.isSlip ? 'is-slip' : ''}`}>
-                    <i className="shape-sunny" aria-hidden="true" /><FlameCount streak={streak} challenge={underway} />
+                    <i className="shape-sunny" aria-hidden="true" /><FlameCount streak={streak} challenge={underway} hasFlame={false} />
                 </div>}
                 {view === 'Tile' && !(isAvoidToggle && day.isScheduled) && flame}
             </div>

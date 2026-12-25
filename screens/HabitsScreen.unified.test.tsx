@@ -311,7 +311,8 @@ describe('avoid streak widget',()=>{
             for (const view of ['Tile','Weekly','Overall','Streak'] as const) {
                 await act(async()=>app.render(<HabitCard habit={{...avoid,completedOn:[date]}} display={{view,weeks:1}} date={date} onToggleExpanded={vi.fn()} onToggle={toggle}/>));
                 if (view!=='Streak') expect(slip().title).toBe('unmark slip');
-                expect(container.textContent).toContain('🔥 day'+(['Tile','Streak'].includes(view)?'':' ')+'2/30');
+                expect(container.textContent).toContain({Tile:'🔥 day2/30',Streak:'day2/30'}[view as string]??'🔥 day 2/30');
+                expect(container.textContent?.includes('🔥')).toBe(view!=='Streak');
             }
         }finally{act(()=>app.unmount());container.remove();}
     });
