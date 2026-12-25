@@ -426,6 +426,13 @@ export const isPlainDueSatisfiedByCompletions = (
 };
 
 /**
+ * The due day of a one-off task once it is ticked for `date`. An overdue task that was carried over to a later day
+ * goes back to the day it was done, so that a due day after the last tick always means that the task is wanted again.
+ */
+export const dueOfTicked = (task: Task, date: string): string =>
+    !task.repeat && task.dueDate > date && task.dueDate <= getToday() ? date.slice(0, 10) : task.dueDate;
+
+/**
  * A skip settles the current occurrence even when performed on a carried-over
  * (off-pattern) day. The next actual pattern date starts a new occurrence.
  * Check before subtasks and every carry-over branch.
@@ -465,12 +472,6 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     
     // For non-repeating tasks
     if (!task.repeat) {
-        // CRITICAL: If checking today and task was completed yesterday, don't show it on today
-        // even if its dueDate is today (it was moved to today but completed yesterday)
-        if (date === today && task.completedOn.includes(yesterdayStr)) {
-            return false;
-        }
-        
         // CRITICAL FIX: Check if task was completed on the date being viewed (for history)
         // This MUST come before dueDate check to handle cases where task was moved to a new date and completed there
         // BUT: Don't show on today if task is already moved to tomorrow or later (dueDate > today)
@@ -493,7 +494,6 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         // CRITICAL FIX: For today, show tasks with past dueDate if:
         // - carryOver is enabled (not explicitly disabled)
         // - task was NOT completed on its original dueDate
-        // - task was NOT completed yesterday (if it was due yesterday)
         // - task is NOT already moved to a future date (dueDate > today means it's already moved to tomorrow or later)
         // Это работает даже если задача еще не была перенесена через carryOverTasks
         if (date === today && task.dueDate < today && task.carryOver !== false) {
@@ -501,14 +501,6 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
                 task.dueDate,
                 task.completedOn
             );
-            const wasCompletedYesterday = task.completedOn.includes(yesterdayStr);
-            
-            // Don't show on today if task was completed yesterday
-            // (even if it wasn't completed on its original dueDate)
-            if (wasCompletedYesterday) {
-                return false;
-            }
-            
             if (!dueClearedByCompletion) {
                 // Задача должна быть на сегодня, даже если она еще не была перенесена в базе данных
                 return true;

@@ -23,7 +23,7 @@ import { scheduleTaskReminder, cancelTaskReminder, cancelAllTaskReminders, updat
 import { doesDateMatchRepeatPattern, isSubtaskForDate } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { addPendingDeletion } from '../services/pendingDeletionsRegistry';
-import type { Task, List, SubTask, User } from '../../types';
+import type { Task, List, User } from '../../types';
 import type { SupabaseTaskRow } from '../types/supabaseTypes';
 
 /**
@@ -63,12 +63,10 @@ interface UseTasksParams {
 /**
  * Return type for useTasks hook
  */
-/** Options for addTask: quickAdd = true keeps duplicate naming " (01)"; false = restore inactive same-name task to new date instead */
-export type AddTaskOptions = { quickAdd?: boolean };
 
 interface UseTasksReturn {
-  /** Add a new task. When quickAdd is false and a same-name inactive task exists, it is moved to the new date instead of creating "Title (01)". */
-  addTask: (taskData: Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'>, options?: AddTaskOptions) => Promise<void>;
+  /** Always adds a new task with the title as typed, also next to others of the same name. */
+  addTask: (taskData: Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'>) => Promise<void>;
   /** Update an existing task */
   updateTask: (task: Task) => Promise<void>;
   /** Update the order of tasks */
@@ -101,25 +99,6 @@ const handleApiError = async (error: unknown, contextMessage: string) => {
 };
 
 /**
- * Return next unique title for the list: "Title" -> "Title (01)", then "Title (02)", etc.
- * Used when user adds a task with the same name as existing one — we create a new task with suffixed name.
- */
-function getNextUniqueTitle(baseTitle: string, tasksInList: Task[]): string {
-  const base = baseTitle.trim();
-  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const exactMatch = tasksInList.some((t) => t.title.trim() === base);
-  const pattern = new RegExp(`^${escaped} \\((\\d+)\\)$`);
-  const numbers: number[] = [];
-  if (exactMatch) numbers.push(0);
-  tasksInList.forEach((t) => {
-    const m = t.title.trim().match(pattern);
-    if (m) numbers.push(parseInt(m[1], 10));
-  });
-  const next = numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
-  return `${base} (${String(next).padStart(2, '0')})`;
-}
-
-/**
  * Custom React hook for managing task CRUD operations.
  *
  * @param {UseTasksParams} params - Parameters including tasks state, online status, and utility functions.
@@ -142,7 +121,6 @@ export const useTasks = ({
   onTasksSyncedToServer,
 }: UseTasksParams): UseTasksReturn => {
   const listSyncPromiseRef = useRef<Map<string, Promise<void>>>(new Map());
-  const updateTaskRef = useRef<(task: Task) => Promise<void>>(null!);
 
   const canManageTasksForList = useCallback(
     async (listId: string, userId: string): Promise<boolean> => {
@@ -181,7 +159,7 @@ export const useTasks = ({
    * Uses optimistic updates and handles network errors gracefully
    */
   const addTask = useCallback(
-    async (taskData: Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'>, options?: AddTaskOptions): Promise<void> => {
+    async (taskData: Omit<Task, 'id' | 'completedOn' | 'position' | 'userId'>): Promise<void> => {
         setIsMutating(true);
         
         const currentUserId = getCurrentUserId();
@@ -225,62 +203,6 @@ export const useTasks = ({
         const tasksInList = tasks.filter(t => t.listId === taskData.listId);
         const maxPosition = tasksInList.length > 0 ? Math.max(...tasksInList.map(t => t.position)) : -1;
         
-        // Проверка на дубликаты по названию: если такая задача уже есть в списке,
-        // создаём новую с суффиксом " (01)", " (02)" и т.д., а не обновляем существующую.
-        const existingTask = tasksInList.find(t =>
-            t.title.trim().toLowerCase() === taskData.title.trim().toLowerCase()
-        );
-
-        if (existingTask) {
-            // Сравниваем все поля кроме dueDate и completedOn
-            const detailsMatch = (existingTask.details || '') === (taskData.details || '');
-            const normalizeSubtasks = (subtasks: SubTask[] | undefined) => {
-                if (!subtasks || subtasks.length === 0) return [];
-                return subtasks
-                    .map(st => ({
-                        title: st.title.trim(),
-                        details: st.details || '',
-                        position: st.position,
-                        dueDate: st.dueDate || null,
-                        repeat: st.repeat || null,
-                        carryOver: st.carryOver ?? true
-                    }))
-                    .sort((a, b) => a.position - b.position);
-            };
-            const existingSubtasks = normalizeSubtasks(existingTask.subtasks);
-            const newSubtasks = normalizeSubtasks(taskData.subtasks);
-            const subtasksMatch = JSON.stringify(existingSubtasks) === JSON.stringify(newSubtasks);
-            const repeatMatch = JSON.stringify(existingTask.repeat) === JSON.stringify(taskData.repeat);
-            const reminderMatch = (existingTask.reminder || null) === (taskData.reminder || null);
-            const carryOverMatch = (existingTask.carryOver ?? true) === (taskData.carryOver ?? true);
-
-            if (detailsMatch && subtasksMatch && repeatMatch && reminderMatch && carryOverMatch) {
-                // Quick add: always create new with suffix " (01)". Full form: restore inactive task to new date.
-                if (options?.quickAdd) {
-                    const uniqueTitle = getNextUniqueTitle(taskData.title.trim(), tasksInList);
-                    logger.debug('addTask: Quick add duplicate title, creating new task with unique name', uniqueTitle, 'useTasks');
-                    taskData = { ...taskData, title: uniqueTitle };
-                } else if (existingTask.dueDate !== taskData.dueDate) {
-                    // Full form: same name + same settings + existing is for another date → restore (move to new date)
-                    logger.debug('addTask: Restoring inactive same-name task to new date', { id: existingTask.id, newDueDate: taskData.dueDate }, 'useTasks');
-                    setIsMutating(false);
-                    await updateTaskRef.current({
-                        ...existingTask,
-                        dueDate: taskData.dueDate,
-                        position: maxPosition + 1,
-                        updatedAt: new Date().toISOString(),
-                    });
-                    return;
-                } else {
-                    const uniqueTitle = getNextUniqueTitle(taskData.title.trim(), tasksInList);
-                    logger.debug('addTask: Duplicate title same date, creating new task with unique name', uniqueTitle, 'useTasks');
-                    taskData = { ...taskData, title: uniqueTitle };
-                }
-            } else {
-                logger.debug('addTask: Task with same title but different properties, creating new task', undefined, 'useTasks');
-            }
-        }
-
         // Создаем новую задачу
         const newTask: Task = {
             id: uuidv4(),
@@ -896,6 +818,17 @@ export const useTasks = ({
         }
         updateLastSyncSuccessAt();
 
+        // The function above changes only the ticks. Without the day a task ticked for an earlier one looks due again after a reload.
+        if (updatedTask.dueDate !== task.dueDate) {
+          const patch = { id: taskId, due_date: updatedTask.dueDate };
+          const { error: dueError } = await patchTasksOnServer([patch]);
+          if (dueError) {
+            await handleApiError(dueError, 'Ошибка обновления даты задачи');
+            await addToSyncQueue({ type: 'update', table: 'tasks', data: patch });
+            throw dueError;
+          }
+        }
+
         if (subtasksChanged) {
           const { error: subtasksError } = await patchTasksOnServer([
             buildTaskSubtasksPatch(taskId, updatedSubtasks, now),
@@ -994,7 +927,6 @@ export const useTasks = ({
     [tasks, updateTask, isOnline, userRef]
   );
 
-  updateTaskRef.current = updateTask;
 
   return {
     addTask,

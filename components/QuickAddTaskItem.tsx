@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { logger } from '../utils/logger';
+import type { TitleHint } from '../utils/titleHints';
+import TitleHints from './TitleHints';
 
 interface QuickAddTaskItemProps {
   onSave: (title: string) => Promise<void>;
@@ -8,10 +10,15 @@ interface QuickAddTaskItemProps {
   placeholder?: string;
   /** Opens the full form with the text typed so far. */
   onMore?: (title: string) => void;
+  /** Finished ones of a similar name, and what brings one of them back. */
+  hintsFor?: (title: string) => TitleHint[];
+  onBringBack?: (id: string) => Promise<void>;
 }
 
-const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, placeholder = 'new task, then enter', onMore }) => {
+const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, placeholder = 'new task, then enter', onMore, hintsFor, onBringBack }) => {
   const [title, setTitle] = useState('');
+  const [active, setActive] = useState(-1);
+  const hints = onBringBack && hintsFor ? hintsFor(title) : [];
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isSavingRef = useRef(false);
@@ -137,6 +144,21 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, pla
     }
   };
 
+  const bringBack = async (id: string) => {
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
+    const typed = title;
+    setTitle('');
+    setActive(-1);
+    try {
+      await onBringBack?.(id);
+    } catch (error) {
+      logger.error('Failed to bring back', error, 'QuickAddTaskItem');
+      setTitle(typed);
+    }
+    isSavingRef.current = false;
+  };
+
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     // Проверяем, был ли клик по крестику или внутри контейнера
     const relatedTarget = e.relatedTarget as HTMLElement;
@@ -165,7 +187,17 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, pla
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      // Arrows walk over the finished ones and, before the first of them, the field itself.
+      const stops = [-1, ...hints.flatMap((hint, i) => hint.isOpen ? [] : [i])];
+      if (stops.length < 2) return;
+      e.preventDefault();
+      setActive(stops[(stops.indexOf(active) + (e.key === 'ArrowDown' ? 1 : -1) + stops.length) % stops.length]);
+    } else if (e.key === 'Enter' && hints[active]) {
+      e.preventDefault();
+      e.stopPropagation();
+      void bringBack(hints[active].id);
+    } else if (e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
       saveSourceRef.current = 'enter';
@@ -187,7 +219,7 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, pla
     onDone();
   };
 
-  return (
+  return (<>
     <div ref={containerRef} className="fd-quick flex items-center gap-3 min-h-[60px]">
       <div className="w-7 h-7 flex-shrink-0 rounded-full border-2 border-dashed border-current opacity-40" />
       <div className="flex-grow min-w-0 flex items-center gap-2">
@@ -195,7 +227,7 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, pla
           ref={inputRef}
           type="text"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => { setTitle(e.target.value); setActive(-1); }}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
           onClick={(_e) => {
@@ -258,7 +290,8 @@ const QuickAddTaskItem: React.FC<QuickAddTaskItemProps> = ({ onSave, onDone, pla
         </button>
       </div>
     </div>
-  );
+    <TitleHints hints={hints} active={active} onPick={id => void bringBack(id)} />
+  </>);
 };
 
 export default QuickAddTaskItem;

@@ -30,6 +30,9 @@ import { isHabitCompletionOperation } from '../../utils/habitProgress';
 import { applyPendingOperations, mergeQueueSnapshots } from '../services/pendingOperations';
 import { saveLocalListCollaborators, saveLocalUserProfiles, getSyncQueue } from '../../db';
 
+/** From this day on, ticking a one-off task also saves the day as its due date (web 0.19.0). */
+const TICK_MOVES_DUE_SINCE = '2026-12-25';
+
 function maxCompletedOnDate(completedOn: string[] | undefined): string | null {
   const parts = (completedOn ?? [])
     .map((c) => (c || '').slice(0, 10))
@@ -509,13 +512,16 @@ export const carryOverTasks = async (
 
     const allTasks = serverTasks.map(mapSupabaseTaskToAppTask);
 
-    /** If due_date ran ahead of any completion day while overdue, snap back to last completion (shopping-style). */
+    /**
+     * If due_date ran ahead of any completion day while overdue, snap back to last completion (shopping-style).
+     * Only for old rows: since then a tick moves due_date too, so a later one means that the task was brought back.
+     */
     const healedTasks = allTasks.map((task) => {
       if (task.repeat || task.carryOver === false) return task;
       const maxC = maxCompletedOnDate(task.completedOn);
       if (!maxC) return task;
       const due = (task.dueDate || '').slice(0, 10);
-      if (due.length === 10 && due > maxC && due < today) {
+      if (due.length === 10 && due > maxC && due < today && due < TICK_MOVES_DUE_SINCE) {
         return { ...task, dueDate: maxC };
       }
       return task;

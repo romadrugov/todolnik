@@ -50,7 +50,7 @@ describe('buildTaskPositionPatches', () => {
 });
 
 describe('buildTaskCompletionPatch', () => {
-  it('includes only completion-related columns', () => {
+  it('includes only completion-related columns and the day it was done', () => {
     const patch = buildTaskCompletionPatch(
       baseTask({
         completedOn: ['2026-06-15'],
@@ -64,6 +64,7 @@ describe('buildTaskCompletionPatch', () => {
       id: 'task-1',
       completed_on: ['2026-06-15'],
       completed_by: { '2026-06-15': 'user-1' },
+      due_date: '2026-06-15',
       subtasks: [],
     });
     expect(patch).not.toHaveProperty('title');

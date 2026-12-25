@@ -11,6 +11,8 @@ import { getAppSettings } from '../utils/appSettings';
 import { logger } from '../utils/logger';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { motion } from 'framer-motion';
+import { bringTaskBack } from './feed/bringTaskBack';
+import { taskHints } from '../utils/titleHints';
 
 interface TaskListProps {
   list: List;
@@ -51,7 +53,7 @@ const TaskList: React.FC<TaskListProps> = ({
   onEditList,
   isSwipeAnimating = false,
 }) => {
-  const { user, updateTask, updateTaskOrder, uncompleteAllTasksInList, completeAllTasksInList, addTask, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder, addSubtask, getListRole } = useStore();
+  const { tasks: allTasks, user, updateTask, updateTaskOrder, uncompleteAllTasksInList, completeAllTasksInList, addTask, toggleSubtaskCompletion, deleteSubtask, updateSubtaskOrder, addSubtask, getListRole } = useStore();
 
   const dateNorm = (s: string) => (s || '').slice(0, 10);
   const completedOnIncludes = (arr: string[] | undefined, d: string) =>
@@ -342,7 +344,7 @@ const TaskList: React.FC<TaskListProps> = ({
               dueDate: currentDate,
               repeat: null,
               carryOver: getAppSettings().carryForward,
-          }, { quickAdd: true });
+          });
           // Force React to create a new QuickAddTaskItem instance with clean state
           setQuickAddKey(prev => prev + 1);
       } catch (error) {
@@ -351,6 +353,11 @@ const TaskList: React.FC<TaskListProps> = ({
           alert(error instanceof Error ? error.message : 'Failed to create task. Please try again.');
           // Не закрываем форму, чтобы пользователь мог попробовать снова
       }
+  };
+
+  const handleBringBack = async (id: string) => {
+      await bringTaskBack(id, currentDate, allTasks, updateTask);
+      setQuickAddKey(prev => prev + 1);
   };
 
   const completedCount = initialTasks.filter(t =>
@@ -452,6 +459,8 @@ const TaskList: React.FC<TaskListProps> = ({
               key={quickAddKey}
               onSave={handleQuickAddSave}
               onDone={() => setIsAdding(false)}
+              hintsFor={title => taskHints(title, allTasks, list.id)}
+              onBringBack={handleBringBack}
             />
           </div>
         )}
