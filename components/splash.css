@@ -17,6 +17,7 @@
 .is-app > i:nth-of-type(2) { left: -130px; top: 20px; }
 .is-app > i:nth-of-type(3) { right: -120px; top: 90px; }
 .is-app > i:nth-of-type(4) { left: -150px; bottom: 20px; }
+/* TodolnikSplash.kt sets the shift: from the middle of the page to the middle of the window. */
 .is-app > .sp-logo { top: calc(50% + var(--sp-shift, 0px)); }
 .is-app > .sp-name { top: calc(50% + 88px + var(--sp-shift, 0px)); }
 

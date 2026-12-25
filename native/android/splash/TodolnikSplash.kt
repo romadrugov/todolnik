@@ -94,6 +94,10 @@ object TodolnikSplash {
             whenShown = null
         }
         webView.postDelayed(show, DRAWING_MS)
+        // The middle of the page is not the middle of the window, where the logo is until now.
+        val place = IntArray(2).also(webView::getLocationInWindow)
+        val shift = (webView.rootView.height / 2f - (place[1] + webView.height / 2f)) / webView.resources.displayMetrics.density
+        webView.evaluateJavascript("document.documentElement.style.setProperty('--sp-shift', '${shift}px')", null)
         webView.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
             override fun onComplete(requestId: Long) {
                 // The next frame has the page in it.

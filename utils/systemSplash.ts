@@ -19,10 +19,7 @@ export function showPageAfterSplash(root: HTMLElement) {
         if (!root.childElementCount) return;
         observer.disconnect();
         setTimeout(goAway, LIMIT_MS);
-        plugin.showPage().then(({ shift }) => {
-            // The middle of the page is not the middle of the screen, where the system has its logo.
-            document.documentElement.style.setProperty('--sp-shift', `${shift}px`);
-        }).catch(error => logger.warn('The splash did not hear from the page', { error }, 'systemSplash')).finally(goAway);
+        plugin.showPage().catch(error => logger.warn('The splash did not hear from the page', { error }, 'systemSplash')).finally(goAway);
     });
     observer.observe(root, { childList: true });
 }

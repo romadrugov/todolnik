@@ -29,7 +29,7 @@ export function blendColors(colors: string[]): string | null {
 
 /** Null outside the Android app. */
 export const systemBars = Capacitor.getPlatform() === 'android'
-    ? registerPlugin<{ setColors(colors: { top: string; bottom: string }): Promise<void>; showPage(): Promise<{ shift: number }> }>('TodolnikSystemBars') : null;
+    ? registerPlugin<{ setColors(colors: { top: string; bottom: string }): Promise<void>; showPage(): Promise<void> }>('TodolnikSystemBars') : null;
 let sent = '';
 /** Android does not read theme-color: the bars get their colors from native/android/system-bars. */
 function sendToAndroid(top: string, bottom: string) {
