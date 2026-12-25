@@ -327,3 +327,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.18.2: [CI #51711069406](https://github.com/romadrugov/todolnik/actions/runs/51711069406) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6022). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.18.2-build.65.1). Physical-device check by the owner remains pending.
+
+### Android 0.19.0 — web 0.19.0 parity, finished tasks are offered again
+
+- Merged `main` (`fbaee16`): while a title is typed, finished tasks and subtasks are offered and can be brought back; no more numbers in titles. The splash of the app stays as in 0.18.2.
+- The regression tests and the Vite build passed locally. versionName 0.19.0, versionCode 6023. Signed build requested by the owner.
+- Not verified: anything on a physical device.
