@@ -28,13 +28,24 @@ export function blendColors(colors: string[]): string | null {
 }
 
 const systemBars = Capacitor.getPlatform() === 'android'
-    ? registerPlugin<{ setColors(colors: { top: string; bottom: string }): Promise<void> }>('TodolnikSystemBars') : null;
+    ? registerPlugin<{ setColors(colors: { top: string; bottom: string }): Promise<void>; showPage(): Promise<void> }>('TodolnikSystemBars') : null;
 let sent = '';
 /** Android does not read theme-color: the bars get their colors from native/android/system-bars. */
 function sendToAndroid(top: string, bottom: string) {
     if (!systemBars || sent === top + bottom) return;
     sent = top + bottom;
     systemBars.setColors({ top, bottom }).catch(error => logger.warn('The system bars did not take the color', { error }, 'barColor'));
+}
+
+/** Lets the system splash of the Android app go once the first screen is in `root`. */
+export function showPageAfterSplash(root: HTMLElement) {
+    if (!systemBars) return;
+    const observer = new MutationObserver(() => {
+        if (!root.childElementCount) return;
+        observer.disconnect();
+        systemBars.showPage().catch(error => logger.warn('The splash did not hear from the page', { error }, 'barColor'));
+    });
+    observer.observe(root, { childList: true });
 }
 
 /** The layers stand in the page in the order they cover each other. */

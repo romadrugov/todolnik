@@ -49,8 +49,15 @@ class TodolnikSystemBarsPlugin : Plugin() {
         bridge.executeOnMainThread {
             colors = next
             paintBars()
-            // The page sends its first colors when it draws its first screen.
-            TodolnikSplash.onPageReady()
+            call.resolve()
+        }
+    }
+
+    /** The page has its first screen. */
+    @PluginMethod
+    fun showPage(call: PluginCall) {
+        bridge.executeOnMainThread {
+            TodolnikSplash.onPageReady(bridge.webView)
             call.resolve()
         }
     }
