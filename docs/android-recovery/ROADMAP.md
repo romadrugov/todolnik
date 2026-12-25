@@ -315,3 +315,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - The web part is still 0.18.0, whose regression tests and build passed. versionName 0.18.1, versionCode 6021. Signed build requested by the owner.
 - Four cold starts filmed on an Android 14 emulator (light and dark): the logo is complete, the splash leaves once, sign-in opens. The emulator is slow and shows an empty background for a moment before the page.
 - Not verified: a fast start, which the emulator cannot show, and anything on a physical device.
+
+- Signed production 0.18.1: [CI #51705110244](https://github.com/romadrugov/todolnik/actions/runs/51705110244) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6021). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.18.1-build.63.1). Physical-device check by the owner remains pending.
