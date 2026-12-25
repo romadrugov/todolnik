@@ -8,11 +8,12 @@ import './splash.css';
 const INTRO_MS = 1300;
 const SEEN_KEY = 'todolnik.splashSeen';
 
+const isApp = () => !!(window as { Capacitor?: { isNativePlatform?(): boolean } }).Capacitor?.isNativePlatform?.();
+
 /** The logo unrolls once per tab, so that a reload does not wait for it. In the Android app the system splash has
  * already done it. */
 function takeIntro(): boolean {
-    const { Capacitor } = window as { Capacitor?: { isNativePlatform?(): boolean } };
-    if (Capacitor?.isNativePlatform?.() || !motionAllowed()) return false;
+    if (isApp() || !motionAllowed()) return false;
     try {
         if (sessionStorage.getItem(SEEN_KEY)) return false;
         sessionStorage.setItem(SEEN_KEY, '1');
@@ -35,7 +36,7 @@ export function useSplash(isLoading: boolean): boolean {
 
 export default function SplashScreen() {
     const isDark = document.documentElement.classList.contains('dark');
-    return <div className={`sp-screen ${hasIntro() ? 'is-intro' : ''}`} role="status" aria-label="loading">
+    return <div className={`sp-screen ${hasIntro() ? 'is-intro' : ''} ${isApp() ? 'is-app' : ''}`} role="status" aria-label="loading">
         <BarColor color="var(--sp-back)" />
         <i className="shape-cookie" /><i className="shape-clover" /><i className="shape-sunny" />
         <Logo className="sp-logo" palette={isDark ? 'original' : 'onLight'} isUnrolling={hasIntro()} isShining />

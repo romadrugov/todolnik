@@ -10,6 +10,7 @@ import { StoreProvider } from './context/AppContext';
 import { ErrorProvider } from './context/ErrorContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import { watchAppearance } from './utils/appearance';
+import { showPageAfterSplash } from './utils/barColor';
 import { registerNativeOAuthCallbacks, isNativeTodolnik } from './utils/nativeOAuth';
 
 // Capture Android OAuth deep links before the React auth store initializes.
@@ -51,6 +52,7 @@ window.addEventListener('unhandledrejection', (event) => {
 watchAppearance();
 
 const root = ReactDOM.createRoot(rootElement);
+showPageAfterSplash(rootElement);
 root.render(
   <React.StrictMode>
     <ErrorBoundary>
