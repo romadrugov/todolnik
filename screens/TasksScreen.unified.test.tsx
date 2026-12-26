@@ -60,7 +60,8 @@ it('leaves an avoid habit out of the progress of the day, also after a slip, and
     }
     store.tasks=[];store.lists=[];
     await act(async()=>root.render(render()));
-    expect(host.querySelector('.fd-progress')).toBeNull();
+    // Nothing to do on such a day: the card stays only as the way to the statistics.
+    expect(host.querySelector('.fd-progress')?.textContent).toBe('free day');
     expect(host.querySelector('[data-home-id="habit:avoid"]')).not.toBeNull();
 });
 it('counts a partial quantity goal and never displays 100% until actually completed',async()=>{

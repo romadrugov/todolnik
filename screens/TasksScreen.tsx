@@ -791,7 +791,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
 
     // Scrolls away with the feed, except on a desktop, where it stands beside it.
     const isDashboard = unified && isWide;
-    const dayProgress = (unified ? totalItemsCount > 0 : lists.length > 0) && <DayProgress day={currentDate} title={progressTitle} onOpen={() => setIsStatsOpen(true)}
+    // A free day has it as well: it is the way to the statistics.
+    const dayProgress = (totalItemsCount > 0 || (initialDataStatus === 'ready' && !isFirstRun && (unified || lists.length > 0))) && <DayProgress day={currentDate} title={progressTitle} onOpen={() => setIsStatsOpen(true)}
         done={doneItemsCount} total={totalItemsCount} value={totalItemsCount ? completedItemsCount / totalItemsCount : 0}
         details={[
             (!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`,

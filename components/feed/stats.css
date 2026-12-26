@@ -52,9 +52,6 @@
 .fd-progress.is-link:active { border-radius: 18px; }
 .fd-progress > .fd-progress-open { position: absolute; inset: 0; border-radius: inherit; outline: none; }
 .fd-progress-open:focus-visible { box-shadow: 0 0 0 3px var(--color-primary); }
-.fd-progress.is-link p { display: flex; align-items: center; }
-.fd-progress.is-link p > svg { flex: none; margin: 0 -6px 0 auto; }
-.fd-progress.is-link p > span { min-width: 0; }
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .fd-sheet.sx-sheet { width: 880px; }
   .sx-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }

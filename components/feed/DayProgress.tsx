@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import { ChevronRight } from 'lucide-react';
 import DotEater from './DotEater';
 import { showParty } from './snackbar';
 
@@ -13,11 +12,11 @@ export default function DayProgress({ day, done, total, value, title, details, o
         previous.current = { day, complete };
     }, [day, complete]);
     return <section className={`dashboard-progress fd-progress ${onOpen ? 'is-link' : ''}`} aria-label={title}>
-        <span className="fd-num fd-progress-count" title={details}>{done}</span>
+        {total > 0 && <span className="fd-num fd-progress-count" title={details}>{done}</span>}
         <div>
-            <p><span><b className="font-medium">{complete ? 'all done!' : `of ${total} done`}</b>{!complete && `, ${total - done} to go`}</span>{onOpen && <ChevronRight size={20} aria-hidden="true" />}</p>
+            <p><b className="font-medium">{!total ? 'free day' : complete ? 'all done!' : `of ${total} done`}</b>{total > 0 && !complete && `, ${total - done} to go`}</p>
             {/* An unfinished day never looks complete. */}
-            <DotEater key={day} done={done} total={total} value={complete ? 1 : Math.min(value, 0.99)} label={`${title}: ${details}`} />
+            <DotEater key={day} done={done} total={total} value={complete ? 1 : Math.min(value, 0.99)} label={total ? `${title}: ${details}` : 'free day'} />
         </div>
         {onOpen && <button type="button" className="fd-progress-open" aria-label="my progress" onClick={onOpen} />}
     </section>;
