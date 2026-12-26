@@ -71,7 +71,7 @@ const titles={};
 const texts=()=>[...tree().matchAll(/ text="([^"]+)"/g)].map(m=>m[1]).join(' | ');
 const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);t+=864e5)a.push(new Date(t).toISOString().slice(0,10));return a;};
 (async()=>{
-  const put=adb('install -r android/app/build/outputs/apk/debug/app-debug.apk').trim();say('install',put);if(put.startsWith('ERR'))process.exit(1);
+  const put=adb('install -r android/app/build/outputs/apk/debug/app-debug.apk').trim();say('install',put);if(put.startsWith('ERR'))process.exit(1);adb(`shell pm clear ${PKG}`);
   say('bind',adb(`shell appwidget grantbind --package ${PKG} --user 0`).trim());adb('root');await sleep(3000);adb('wait-for-device');
   adb('shell settings put global auto_time 0');adb('shell setprop persist.sys.timezone UTC');adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);adb('shell cmd uimode night no');
   adb('shell settings put global hide_error_dialogs 1');adb('logcat -c');const D='2026-12-27',D2='2026-12-28',D3='2026-12-29';
