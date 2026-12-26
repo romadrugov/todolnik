@@ -369,3 +369,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - The phone gets the moment of the reminder from `reminderMoment` (`utils/taskTime.ts`): one before midnight belongs to a task of the next day. An early reminder says the time of the task.
 - The native code is unchanged, so the emulator check of 0.19.5 was not repeated. versionName 0.20.0, versionCode 6027. Requested by the owner.
 - Not verified: anything on a physical device.
+
+- Signed production 0.20.0: [CI #51892879614](https://github.com/romadrugov/todolnik/actions/runs/51892879614) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6027). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.20.0-build.75.1). Physical-device check by the owner remains pending.
