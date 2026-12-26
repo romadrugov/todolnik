@@ -1,0 +1,103 @@
+17:56:00 android 14
+17:56:02 bind 
+17:56:09 clock Tue Jan  5 09:10:02 UTC 2027
+17:56:45 some morning | 1 of 2 | water the plants | 08:00 | standup | 10:00 | of 7 done, 6 to go | work | 1 of 2 | call the bank | standup | 10:00 | home | 0 of 3 | buy milk | water the plants | 08:00 | read to kids | 20:30
+17:56:48 tapped complete: call the bank
+17:56:51 tapped complete: buy milk
+17:56:54 tapped complete: water the plants
+17:57:00 ticked water the plants 01-05 true sent morning | all done | water the plants | 08:00 | standup | 10:00 | of 7 done, 3 to go | home | 2 of 3 | read to kids | 20:30 | buy milk | water the plants | 08:00 | work | all done | standup | 10:00 | call the bank
+17:57:03 clock Tue Jan  5 18:10:02 UTC 2027
+17:57:10 tapped complete: read to kids
+17:57:17 all done read to kids 01-05 true sent evening | all done | read to kids | 20:30 | 2 tasks tomorrow | of 7 done, 2 to go | all tasks are done | 2 habits to go · 2 tasks tomorrow | work | all done | standup | 10:00 | call the bank | home | all done | buy milk | water the plants | 08:00
+17:57:19 tapped undo: read to kids
+17:57:25 undone evening | 0 of 1 | read to kids | 20:30 | of 7 done, 3 to go | home | 2 of 3 | read to kids | 20:30 | buy milk | water the plants | 08:00 | work | all done | standup | 10:00 | call the bank
+17:57:27 tapped complete: read to kids
+17:57:32 done again evening | all done | read to kids | 20:30 | 2 tasks tomorrow | of 7 done, 2 to go | all tasks are done | 2 habits to go · 2 tasks tomorrow | work | all done | standup | 10:00 | call the bank | home | all done | buy milk | water the plants | 08:00
+17:57:43 server standup, call the bank, buy milk, water the plants, read to kids
+17:57:50 saved none evening | all done | read to kids | 20:30 | 2 tasks tomorrow | of 7 done, 2 to go | all tasks are done | 2 habits to go · 2 tasks tomorrow | work | all done | standup | 10:00 | call the bank | home | all done | buy milk | water the plants | 08:00
+17:58:10 tapped undo: buy milk
+17:58:15 dead undo evening | all done | read to kids | 20:30 | 2 tasks tomorrow | of 7 done, 3 to go | work | all done | standup | 10:00 | call the bank | home | 2 of 3 | buy milk | water the plants | 08:00 | read to kids | 20:30
+17:58:17 tapped complete: buy milk
+17:58:23 dead done buy milk 01-05 false, buy milk 01-05 true evening | all done | read to kids | 20:30 | 2 tasks tomorrow | of 7 done, 2 to go | all tasks are done | 2 habits to go · 2 tasks tomorrow | work | all done | standup | 10:00 | call the bank | home | all done | buy milk | water the plants | 08:00
+17:58:25 tapped call the bank
+17:58:31 opened call the bank true MainActivity
+17:59:05 free evening | nothing planned | free evening | 1 task tomorrow | of 2 done, 2 to go | no tasks today | 2 habits to go · 1 task tomorrow
+17:59:27 nothing evening | nothing planned | free evening | free day | free day
+18:00:04 many evening | any time · 6 of 33 | 9 earlier | task number 2 | task number 3 | of 47 done, 38 to go | work | 6 of 30 | task number 2 | task number 3 | task number 5 | 09:00 | task number 8 | task number 9 | 09:00 | task number 12
+18:00:10 end evening | any time · 6 of 33 | 9 earlier | task number 2 | task number 3 | of 47 done, 38 to go | task number 34 | task number 37 | 09:00 | task number 40 | task number 43 | task number 1 | 09:00 | task number 16 | task number 31
+18:00:15 asked WidgetHost WRITE_STEPS: granted=false, flags= / READ_STEPS: granted=false, flags=[
+18:00:41 tapped walk
+18:00:49 after the choice WidgetHabitActivity which habit? | walk
+18:00:56 then WidgetHabitActivity which habit? | walk
+18:01:08 tapped walk
+18:01:16 after the choice WidgetHost walk | &#128293; day 1/30 | of 10,000 steps | choose a habit | walk | &#128293; day 1/30
+18:01:33 background android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND
+18:01:51 zero walk | &#128293; day 1/30 | of 10,000 steps | choose a habit | walk | &#128293; day 1/30
+18:01:51 walk alarm 1
+18:01:55 kill 
+18:02:04 counted 
+18:02:13 walked walk | &#128293; day 1/30 | of 10,000 steps | choose a habit | walk | &#128293; day 1/30
+18:02:30 goal  walk | &#128293; day 1/30 | of 10,000 steps | choose a habit | walk | &#128293; day 1/30
+18:02:52 clock Tue Jan  5 18:50:02 UTC 2027
+18:03:01 by the alarm 01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.health.connect.aidl.HealthConnectExceptionParcel$1.createFromParcel(HealthConnectExceptionParcel.java:29) / 01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Parcel.readTypedObject(Parcel.java:4025) / 01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.health.connect.aidl.IInsertRecordsResponseCallback$Stub.onTransact(IInsertRecordsResponseCallback.java:106) / 01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Binder.execTransactInternal(Binder.java:1344) / 01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Binder.execTransact(Binder.java:1275) / 
+18:03:27 page {}
+18:03:28 errors 01-05 18:13:31.844  7418  7418 I WidgetHost: configuring 4
+01-05 18:13:41.359  7418  7418 I WidgetHost: configured -1
+01-05 18:13:42.887  7418  7418 I WidgetHost: configuring 5
+01-05 18:13:55.646  7418  7418 I WidgetHost: configured 0
+01-05 18:13:57.207  7418  7418 I WidgetHost: configuring 6
+01-05 18:14:07.709  7418  7418 I WidgetHost: configured -1
+01-05 18:14:50.940  7418  7418 E WidgetHost: no steps
+01-05 18:14:50.940  7418  7418 E WidgetHost: java.lang.SecurityException: android.health.connect.HealthConnectException: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at androidx.health.connect.client.impl.platform.ExceptionConverterKt.toKtException(ExceptionConverter.kt:33)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.wrapPlatformException(HealthConnectClientUpsideDownImpl.kt:629)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.access$wrapPlatformException(HealthConnectClientUpsideDownImpl.kt:90)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl$wrapPlatformException$1.invokeSuspend(Unknown Source:15)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:98)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.todolnik.app.WidgetHost.walk(WidgetHost.kt:20)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.todolnik.app.WidgetHost.draw(WidgetHost.kt:31)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.todolnik.app.WidgetHost.onNewIntent(WidgetHost.kt:17)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.Activity.performNewIntent(Activity.java:8613)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.Instrumentation.callActivityOnNewIntent(Instrumentation.java:1556)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.Instrumentation.callActivityOnNewIntent(Instrumentation.java:1569)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.ActivityThread.deliverNewIntents(ActivityThread.java:3962)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.ActivityThread.handleNewIntent(ActivityThread.java:3969)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.servertransaction.NewIntentItem.execute(NewIntentItem.java:56)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.servertransaction.ActivityTransactionItem.execute(ActivityTransactionItem.java:45)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:139)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:96)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2443)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Looper.loopOnce(Looper.java:205)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Looper.loop(Looper.java:294)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at java.lang.reflect.Method.invoke(Native Method)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+01-05 18:14:50.940  7418  7418 E WidgetHost: Caused by: android.health.connect.HealthConnectException: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.health.connect.aidl.HealthConnectExceptionParcel$1.createFromParcel(HealthConnectExceptionParcel.java:33)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.health.connect.aidl.HealthConnectExceptionParcel$1.createFromParcel(HealthConnectExceptionParcel.java:29)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Parcel.readTypedObject(Parcel.java:4025)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.health.connect.aidl.IInsertRecordsResponseCallback$Stub.onTransact(IInsertRecordsResponseCallback.java:106)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Binder.execTransact(Binder.java:1275)
+01-05 18:15:12.493 10123 10123 E WidgetHost: no steps
+01-05 18:15:12.493 10123 10123 E WidgetHost: java.lang.SecurityException: android.health.connect.HealthConnectException: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at androidx.health.connect.client.impl.platform.ExceptionConverterKt.toKtException(ExceptionConverter.kt:33)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.wrapPlatformException(HealthConnectClientUpsideDownImpl.kt:629)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.access$wrapPlatformException(HealthConnectClientUpsideDownImpl.kt:90)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl$wrapPlatformException$1.invokeSuspend(Unknown Source:15)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:98)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)

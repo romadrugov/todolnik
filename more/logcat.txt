@@ -1,0 +1,900 @@
+01-05 18:11:35.417  7418  7418 V Capacitor: callback: 67418307, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:11:36.735  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418309, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:11:36.735  7418  7418 V Capacitor: callback: 67418309, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#fffbfe","bottom":"#fffbfe"}
+01-05 18:11:37.443  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418310, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:37.443  7418  7418 V Capacitor: callback: 67418310, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:38.696  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418311, pluginId: TodolnikReminders, methodName: read
+01-05 18:11:38.696  7418  7418 V Capacitor: callback: 67418311, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:11:38.704  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418312, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:11:38.704  7418  7418 V Capacitor: callback: 67418312, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:11:39.087  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418314, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:11:39.087  7418  7418 V Capacitor: callback: 67418314, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:11:39.147  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:11:39.720  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418316, pluginId: TodolnikReminders, methodName: read
+01-05 18:11:39.720  7418  7418 V Capacitor: callback: 67418316, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:11:40.453  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418318, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:40.453  7418  7418 V Capacitor: callback: 67418318, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:42.277   524  2117 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:11:42.285   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.MainActivity}
+01-05 18:11:42.383  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418319, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:42.386  7418  7418 V Capacitor: callback: 67418319, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:43.453  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418320, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:43.454  7418  7418 V Capacitor: callback: 67418320, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:46.429  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418321, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:46.429  7418  7418 V Capacitor: callback: 67418321, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:48.537  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67418322, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:11:48.537  7418  7418 V Capacitor: callback: 67418322, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:11:49.298  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343730, pluginId: TodolnikReminders, methodName: readAccess
+01-05 18:11:49.298  7418  7418 V Capacitor: callback: 82343730, pluginId: TodolnikReminders, methodName: readAccess, methodData: {}
+01-05 18:11:49.304  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343733, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:11:49.304  7418  7418 V Capacitor: callback: 82343733, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#FFFBFE","bottom":"#FFFBFE"}
+01-05 18:11:49.490  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343734, pluginId: TodolnikSystemBars, methodName: showPage
+01-05 18:11:49.491  7418  7418 V Capacitor: callback: 82343734, pluginId: TodolnikSystemBars, methodName: showPage, methodData: {}
+01-05 18:11:49.598  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343735, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:11:49.601  7418  7418 V Capacitor: callback: 82343735, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#eaddff","bottom":"#eaddff"}
+01-05 18:11:49.609  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343736, pluginId: TodolnikWidgets, methodName: readTaskMarks
+01-05 18:11:49.609  7418  7418 V Capacitor: callback: 82343736, pluginId: TodolnikWidgets, methodName: readTaskMarks, methodData: {}
+01-05 18:11:49.619  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343737, pluginId: TodolnikReminders, methodName: addListener
+01-05 18:11:49.620  7418  7418 V Capacitor: callback: 82343737, pluginId: TodolnikReminders, methodName: addListener, methodData: {"eventName":"noted"}
+01-05 18:11:49.625  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343738, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:11:49.642  7418  7418 V Capacitor: callback: 82343738, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:11:49.675  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343739, pluginId: TodolnikReminders, methodName: read
+01-05 18:11:49.675  7418  7418 V Capacitor: callback: 82343739, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:11:49.947  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343740, pluginId: TodolnikWidgets, methodName: takeTarget
+01-05 18:11:49.947  7418  7418 V Capacitor: callback: 82343740, pluginId: TodolnikWidgets, methodName: takeTarget, methodData: {}
+01-05 18:11:49.952  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343741, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:11:49.952  7418  7418 V Capacitor: callback: 82343741, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"opened"}
+01-05 18:11:49.964  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343743, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:49.964  7418  7418 V Capacitor: callback: 82343743, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:49.975  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343744, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:11:49.975  7418  7418 V Capacitor: callback: 82343744, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#fffbfe","bottom":"#fffbfe"}
+01-05 18:11:50.076  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:11:50.254  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343745, pluginId: TodolnikReminders, methodName: readNoted
+01-05 18:11:50.254  7418  7418 V Capacitor: callback: 82343745, pluginId: TodolnikReminders, methodName: readNoted, methodData: {}
+01-05 18:11:50.692  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343747, pluginId: TodolnikReminders, methodName: read
+01-05 18:11:50.692  7418  7418 V Capacitor: callback: 82343747, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:11:51.084  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343749, pluginId: TodolnikReminders, methodName: read
+01-05 18:11:51.084  7418  7418 V Capacitor: callback: 82343749, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:11:52.777  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343751, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:52.777  7418  7418 V Capacitor: callback: 82343751, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:53.638  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343752, pluginId: TodolnikReminders, methodName: read
+01-05 18:11:53.638  7418  7418 V Capacitor: callback: 82343752, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:11:53.690  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343753, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:11:53.691  7418  7418 V Capacitor: callback: 82343753, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:11:54.067  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343755, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:11:54.069  7418  7418 V Capacitor: callback: 82343755, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:11:54.168  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:11:54.662  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343757, pluginId: TodolnikReminders, methodName: read
+01-05 18:11:54.662  7418  7418 V Capacitor: callback: 82343757, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:11:55.829  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343759, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:55.829  7418  7418 V Capacitor: callback: 82343759, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:58.421   524   596 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:11:58.421   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@c15ffaa TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Compo
+01-05 18:11:58.423   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:11:58.696   524   543 V WindowManager: Sent Transition #23 createdAt=01-05 18:11:58.419 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Co
+01-05 18:11:58.696   524   543 V WindowManager:     info={id=23 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{bd5c987 Task{2e55b33 #12 type=standard A=10192:com.todolnik.host}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=12)/@0xba8ffa1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080,
+01-05 18:11:58.765  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343760, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:11:58.765  7418  7418 V Capacitor: callback: 82343760, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:11:58.884   524   596 I ImeTracker: com.todolnik.app:d7f97464: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:11:58.885   524   596 I ImeTracker: com.todolnik.app:d7f97464: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:11:58.886  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:01.762  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343761, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:01.762  7418  7418 V Capacitor: callback: 82343761, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:04.761  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343762, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:04.761  7418  7418 V Capacitor: callback: 82343762, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:04.955   524  2256 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:12:04.956   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@e19e615 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.MainActivity } baseActivity=Comp
+01-05 18:12:04.957   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.MainActivity}
+01-05 18:12:04.974  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343763, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:04.974  7418  7418 V Capacitor: callback: 82343763, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:05.070   524   543 V WindowManager: Sent Transition #24 createdAt=01-05 18:12:04.954 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.MainActivity } baseActivity=C
+01-05 18:12:05.070   524   543 V WindowManager:     info={id=24 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{879b2c4 Task{3adf994 #8 type=standard A=10192:com.todolnik.app}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0xb163556 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 24
+01-05 18:12:05.353   524  2531 I ImeTracker: com.todolnik.app:9df28e65: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:12:05.353   524  2531 I ImeTracker: com.todolnik.app:9df28e65: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:12:05.355  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 
+01-05 18:12:07.780  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343764, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:07.780  7418  7418 V Capacitor: callback: 82343764, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:10.858  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343765, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:10.862  7418  7418 V Capacitor: callback: 82343765, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:11.267  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 82343766, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:12:11.267  7418  7418 V Capacitor: callback: 82343766, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:12:11.544  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724512, pluginId: TodolnikReminders, methodName: readAccess
+01-05 18:12:11.544  7418  7418 V Capacitor: callback: 41724512, pluginId: TodolnikReminders, methodName: readAccess, methodData: {}
+01-05 18:12:11.555  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724515, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:12:11.555  7418  7418 V Capacitor: callback: 41724515, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#FFFBFE","bottom":"#FFFBFE"}
+01-05 18:12:11.557  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724516, pluginId: TodolnikSystemBars, methodName: showPage
+01-05 18:12:11.557  7418  7418 V Capacitor: callback: 41724516, pluginId: TodolnikSystemBars, methodName: showPage, methodData: {}
+01-05 18:12:11.558  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724517, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:12:11.558  7418  7418 V Capacitor: callback: 41724517, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#eaddff","bottom":"#eaddff"}
+01-05 18:12:11.560  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724518, pluginId: TodolnikWidgets, methodName: readTaskMarks
+01-05 18:12:11.560  7418  7418 V Capacitor: callback: 41724518, pluginId: TodolnikWidgets, methodName: readTaskMarks, methodData: {}
+01-05 18:12:11.561  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724519, pluginId: TodolnikReminders, methodName: addListener
+01-05 18:12:11.563  7418  7418 V Capacitor: callback: 41724519, pluginId: TodolnikReminders, methodName: addListener, methodData: {"eventName":"noted"}
+01-05 18:12:11.564  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724520, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:12:11.564  7418  7418 V Capacitor: callback: 41724520, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:12:11.645  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:12:11.647  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724521, pluginId: TodolnikReminders, methodName: readNoted
+01-05 18:12:11.647  7418  7418 V Capacitor: callback: 41724521, pluginId: TodolnikReminders, methodName: readNoted, methodData: {}
+01-05 18:12:11.747  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724522, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:11.748  7418  7418 V Capacitor: callback: 41724522, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:11.752  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724523, pluginId: TodolnikWidgets, methodName: takeTarget
+01-05 18:12:11.754  7418  7418 V Capacitor: callback: 41724523, pluginId: TodolnikWidgets, methodName: takeTarget, methodData: {}
+01-05 18:12:11.755  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724524, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:12:11.756  7418  7418 V Capacitor: callback: 41724524, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"opened"}
+01-05 18:12:11.760  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724526, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:11.760  7418  7418 V Capacitor: callback: 41724526, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:11.761  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724527, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:12:11.761  7418  7418 V Capacitor: callback: 41724527, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#fffbfe","bottom":"#fffbfe"}
+01-05 18:12:11.962  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724529, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:11.968  7418  7418 V Capacitor: callback: 41724529, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:12.124  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724531, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:12.124  7418  7418 V Capacitor: callback: 41724531, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:13.605  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724533, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:13.606  7418  7418 V Capacitor: callback: 41724533, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:13.659  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724534, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:12:13.660  7418  7418 V Capacitor: callback: 41724534, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:12:14.153  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724536, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:12:14.153  7418  7418 V Capacitor: callback: 41724536, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:12:14.310  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:12:14.972  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724538, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:14.972  7418  7418 V Capacitor: callback: 41724538, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:20.638   524   979 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:12:20.639   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@d017e85 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Compo
+01-05 18:12:20.670   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:12:20.884   524   543 V WindowManager: Sent Transition #25 createdAt=01-05 18:12:20.633 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Co
+01-05 18:12:20.884   524   543 V WindowManager:     info={id=25 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{bd5c987 Task{2e55b33 #12 type=standard A=10192:com.todolnik.host}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=12)/@0xba8ffa1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080,
+01-05 18:12:21.025   524  2256 I ImeTracker: com.todolnik.app:7810c83f: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:12:21.025   524  2256 I ImeTracker: com.todolnik.app:7810c83f: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:12:21.027  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:27.133   524   977 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:12:27.133   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:12:31.408  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:31.438  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:31.461   524  2355 D CoreBackPreview: Window{2360faa u0 com.todolnik.app/com.todolnik.app.WidgetHost}: Setting back callback null
+01-05 18:12:31.472   524  2117 W InputManager-JNI: Input channel object '2360faa com.todolnik.app/com.todolnik.app.WidgetHost (client)' was disposed without first being removed with the input manager!
+01-05 18:12:31.528  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:31.633   524  2531 D CoreBackPreview: Window{591858d u0 com.todolnik.app/com.todolnik.app.WidgetHost}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@72371a8, mPriority=0, mIsAnimationCallback=false}
+01-05 18:12:31.694   524  2531 I WindowManager: finishDrawing of relaunch: Window{591858d u0 com.todolnik.app/com.todolnik.app.WidgetHost} 316ms
+01-05 18:12:31.905   524  2117 I ImeTracker: com.todolnik.app:b999667e: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:12:31.907   524  2117 I ImeTracker: com.todolnik.app:b999667e: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:12:31.910  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:33.913   524   979 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:12:33.915   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:12:39.718  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:39.722   524  2288 D CoreBackPreview: Window{591858d u0 com.todolnik.app/com.todolnik.app.WidgetHost}: Setting back callback null
+01-05 18:12:39.722   524   822 W InputManager-JNI: Input channel object '591858d com.todolnik.app/com.todolnik.app.WidgetHost (client)' was disposed without first being removed with the input manager!
+01-05 18:12:39.729  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:39.827  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:40.010   524   979 D CoreBackPreview: Window{46911ce u0 com.todolnik.app/com.todolnik.app.WidgetHost}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6018ca6, mPriority=0, mIsAnimationCallback=false}
+01-05 18:12:40.068   524  2256 I WindowManager: finishDrawing of relaunch: Window{46911ce u0 com.todolnik.app/com.todolnik.app.WidgetHost} 403ms
+01-05 18:12:40.142   524  2256 I ImeTracker: com.todolnik.app:679f788a: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:12:40.142   524  2256 I ImeTracker: com.todolnik.app:679f788a: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:12:40.149  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:12:41.693   524   977 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:12:41.693   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@7892374 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.MainActivity } baseActivity=Comp
+01-05 18:12:41.695   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.MainActivity}
+01-05 18:12:41.712   524   979 D CoreBackPreview: Window{38be6e2 u0 Splash Screen com.todolnik.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f858f2e, mPriority=0, mIsAnimationCallback=false}
+01-05 18:12:41.770   524   543 V WindowManager: Sent Transition #30 createdAt=01-05 18:12:41.689 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.MainActivity } baseActivity=C
+01-05 18:12:41.770   524   543 V WindowManager:     info={id=30 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{879b2c4 Task{3adf994 #8 type=standard A=10192:com.todolnik.app}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0xb163556 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 24
+01-05 18:12:41.965   524   596 I ImeTracker: com.todolnik.app:64c31eb3: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:12:41.965   524   596 I ImeTracker: com.todolnik.app:64c31eb3: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:12:41.967  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 
+01-05 18:12:41.984   524   977 D CoreBackPreview: Window{38be6e2 u0 Splash Screen com.todolnik.app EXITING}: Setting back callback null
+01-05 18:12:41.984   524   596 W InputManager-JNI: Input channel object '38be6e2 Splash Screen com.todolnik.app (client)' was disposed without first being removed with the input manager!
+01-05 18:12:47.935  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 41724540, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:12:47.935  7418  7418 V Capacitor: callback: 41724540, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:12:48.058  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787645, pluginId: TodolnikReminders, methodName: readAccess
+01-05 18:12:48.058  7418  7418 V Capacitor: callback: 76787645, pluginId: TodolnikReminders, methodName: readAccess, methodData: {}
+01-05 18:12:48.063  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787648, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:12:48.064  7418  7418 V Capacitor: callback: 76787648, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#FFFBFE","bottom":"#FFFBFE"}
+01-05 18:12:48.072  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787649, pluginId: TodolnikSystemBars, methodName: showPage
+01-05 18:12:48.072  7418  7418 V Capacitor: callback: 76787649, pluginId: TodolnikSystemBars, methodName: showPage, methodData: {}
+01-05 18:12:48.086  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787650, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:12:48.086  7418  7418 V Capacitor: callback: 76787650, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#eaddff","bottom":"#eaddff"}
+01-05 18:12:48.134  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787651, pluginId: TodolnikWidgets, methodName: readTaskMarks
+01-05 18:12:48.135  7418  7418 V Capacitor: callback: 76787651, pluginId: TodolnikWidgets, methodName: readTaskMarks, methodData: {}
+01-05 18:12:48.136  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787652, pluginId: TodolnikReminders, methodName: addListener
+01-05 18:12:48.137  7418  7418 V Capacitor: callback: 76787652, pluginId: TodolnikReminders, methodName: addListener, methodData: {"eventName":"noted"}
+01-05 18:12:48.139  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787653, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:12:48.139  7418  7418 V Capacitor: callback: 76787653, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:12:48.164  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:12:48.166  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787654, pluginId: TodolnikReminders, methodName: readNoted
+01-05 18:12:48.166  7418  7418 V Capacitor: callback: 76787654, pluginId: TodolnikReminders, methodName: readNoted, methodData: {}
+01-05 18:12:48.173  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787655, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:48.173  7418  7418 V Capacitor: callback: 76787655, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:48.235  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787657, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:12:48.235  7418  7418 V Capacitor: callback: 76787657, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#fffbfe","bottom":"#fffbfe"}
+01-05 18:12:48.595  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787659, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:48.595  7418  7418 V Capacitor: callback: 76787659, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:49.219  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787661, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:49.219  7418  7418 V Capacitor: callback: 76787661, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:49.725  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787663, pluginId: TodolnikReminders, methodName: read
+01-05 18:12:49.725  7418  7418 V Capacitor: callback: 76787663, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:12:49.955  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787664, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:12:49.966  7418  7418 V Capacitor: callback: 76787664, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:12:49.967  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787665, pluginId: TodolnikWidgets, methodName: takeTarget
+01-05 18:12:49.968  7418  7418 V Capacitor: callback: 76787665, pluginId: TodolnikWidgets, methodName: takeTarget, methodData: {}
+01-05 18:12:49.972  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787666, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:12:49.972  7418  7418 V Capacitor: callback: 76787666, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"opened"}
+01-05 18:12:50.167  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787668, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:12:50.167  7418  7418 V Capacitor: callback: 76787668, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:12:50.213  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:12:51.219  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787670, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:51.219  7418  7418 V Capacitor: callback: 76787670, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:54.227  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787671, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:54.227  7418  7418 V Capacitor: callback: 76787671, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:57.127   524  2360 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:12:57.127   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@fc039e8 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Compo
+01-05 18:12:57.130   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:12:57.187  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787672, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:12:57.188  7418  7418 V Capacitor: callback: 76787672, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:12:57.494   524   543 V WindowManager: Sent Transition #31 createdAt=01-05 18:12:57.107 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Co
+01-05 18:12:57.494   524   543 V WindowManager:     info={id=31 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{bd5c987 Task{2e55b33 #12 type=standard A=10192:com.todolnik.host}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=12)/@0xba8ffa1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080,
+01-05 18:12:57.765   524  2256 I ImeTracker: com.todolnik.app:c708bfb8: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:12:57.765   524  2256 I ImeTracker: com.todolnik.app:c708bfb8: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:12:57.766  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:13:00.186  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787673, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:00.186  7418  7418 V Capacitor: callback: 76787673, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:03.183  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787674, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:03.183  7418  7418 V Capacitor: callback: 76787674, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:06.198  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787675, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:06.198  7418  7418 V Capacitor: callback: 76787675, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:09.182  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787676, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:09.182  7418  7418 V Capacitor: callback: 76787676, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:12.186  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787677, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:12.186  7418  7418 V Capacitor: callback: 76787677, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:15.183  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787678, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:15.183  7418  7418 V Capacitor: callback: 76787678, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:15.303  9043  9043 W ziparchive: Unable to open '/data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==/base.dm': No such file or directory
+01-05 18:13:15.303  9043  9043 W ziparchive: Unable to open '/data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==/base.dm': No such file or directory
+01-05 18:13:15.326   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@c74d68e TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.MainActivity } baseActivity=Comp
+01-05 18:13:15.327   524  2355 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:13:15.328   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.MainActivity}
+01-05 18:13:15.355  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787679, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:15.356  7418  7418 V Capacitor: callback: 76787679, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:15.383   524   543 V WindowManager: Sent Transition #32 createdAt=01-05 18:13:15.323 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.MainActivity } baseActivity=C
+01-05 18:13:15.383   524   543 V WindowManager:     info={id=32 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{879b2c4 Task{3adf994 #8 type=standard A=10192:com.todolnik.app}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0xb163556 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 24
+01-05 18:13:15.816   524  2355 I ImeTracker: com.todolnik.app:45250ab2: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:13:15.816   524  2355 I ImeTracker: com.todolnik.app:45250ab2: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:13:15.817  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 
+01-05 18:13:18.185  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787680, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:18.185  7418  7418 V Capacitor: callback: 76787680, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:21.205  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787681, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:21.205  7418  7418 V Capacitor: callback: 76787681, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:21.731  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 76787682, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:13:21.731  7418  7418 V Capacitor: callback: 76787682, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:13:21.989  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937333, pluginId: TodolnikReminders, methodName: readAccess
+01-05 18:13:21.991  7418  7418 V Capacitor: callback: 13937333, pluginId: TodolnikReminders, methodName: readAccess, methodData: {}
+01-05 18:13:22.025  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937336, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:13:22.026  7418  7418 V Capacitor: callback: 13937336, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#FFFBFE","bottom":"#FFFBFE"}
+01-05 18:13:22.028  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937337, pluginId: TodolnikSystemBars, methodName: showPage
+01-05 18:13:22.031  7418  7418 V Capacitor: callback: 13937337, pluginId: TodolnikSystemBars, methodName: showPage, methodData: {}
+01-05 18:13:22.033  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937338, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:13:22.034  7418  7418 V Capacitor: callback: 13937338, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#eaddff","bottom":"#eaddff"}
+01-05 18:13:22.083  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937339, pluginId: TodolnikWidgets, methodName: readTaskMarks
+01-05 18:13:22.083  7418  7418 V Capacitor: callback: 13937339, pluginId: TodolnikWidgets, methodName: readTaskMarks, methodData: {}
+01-05 18:13:22.086  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937340, pluginId: TodolnikReminders, methodName: addListener
+01-05 18:13:22.086  7418  7418 V Capacitor: callback: 13937340, pluginId: TodolnikReminders, methodName: addListener, methodData: {"eventName":"noted"}
+01-05 18:13:22.088  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937341, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:13:22.088  7418  7418 V Capacitor: callback: 13937341, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:13:22.173  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:13:22.175  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937342, pluginId: TodolnikReminders, methodName: readNoted
+01-05 18:13:22.175  7418  7418 V Capacitor: callback: 13937342, pluginId: TodolnikReminders, methodName: readNoted, methodData: {}
+01-05 18:13:22.204  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937343, pluginId: TodolnikReminders, methodName: read
+01-05 18:13:22.204  7418  7418 V Capacitor: callback: 13937343, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:13:22.325  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937344, pluginId: TodolnikWidgets, methodName: takeTarget
+01-05 18:13:22.325  7418  7418 V Capacitor: callback: 13937344, pluginId: TodolnikWidgets, methodName: takeTarget, methodData: {}
+01-05 18:13:22.327  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937345, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:13:22.327  7418  7418 V Capacitor: callback: 13937345, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"opened"}
+01-05 18:13:22.329  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937347, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:22.329  7418  7418 V Capacitor: callback: 13937347, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:22.330  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937348, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:13:22.330  7418  7418 V Capacitor: callback: 13937348, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#fffbfe","bottom":"#fffbfe"}
+01-05 18:13:22.519  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937350, pluginId: TodolnikReminders, methodName: read
+01-05 18:13:22.519  7418  7418 V Capacitor: callback: 13937350, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:13:23.503  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937352, pluginId: TodolnikReminders, methodName: read
+01-05 18:13:23.504  7418  7418 V Capacitor: callback: 13937352, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:13:24.426  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937354, pluginId: TodolnikReminders, methodName: read
+01-05 18:13:24.426  7418  7418 V Capacitor: callback: 13937354, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:13:24.533  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937355, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:13:24.533  7418  7418 V Capacitor: callback: 13937355, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:13:24.906  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937357, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:13:24.907  7418  7418 V Capacitor: callback: 13937357, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:13:24.971  7418  7418 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:13:25.278  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937359, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:25.278  7418  7418 V Capacitor: callback: 13937359, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:25.331  7418  7427 I om.todolnik.app: Background concurrent copying GC freed 96504(3682KB) AllocSpace objects, 11(560KB) LOS objects, 49% free, 5721KB/11MB, paused 16us,12us total 191.327ms
+01-05 18:13:28.298  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937360, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:28.298  7418  7418 V Capacitor: callback: 13937360, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:30.114   524   822 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:13:30.114   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@a22d14a TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Compo
+01-05 18:13:30.116   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:13:30.331   524   977 I AppWidgetServiceImpl: Bound widget 4 to provider ProviderId{user:0, app:10192, cmp:ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetWalkProvider}}
+01-05 18:13:30.451   524   543 V WindowManager: Sent Transition #33 createdAt=01-05 18:13:30.111 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Co
+01-05 18:13:30.451   524   543 V WindowManager:     info={id=33 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{bd5c987 Task{2e55b33 #12 type=standard A=10192:com.todolnik.host}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=12)/@0xba8ffa1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080,
+01-05 18:13:30.714   524   977 I ImeTracker: com.todolnik.app:363a4956: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:13:30.714   524   977 I ImeTracker: com.todolnik.app:363a4956: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:13:30.715  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:13:31.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937361, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:31.260  7418  7418 V Capacitor: callback: 13937361, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:31.844  7418  7418 I WidgetHost: configuring 4
+01-05 18:13:31.848   524   977 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+01-05 18:13:31.848   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@33e0108 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Compo
+01-05 18:13:31.909   524   977 D CoreBackPreview: Window{cebd03e u0 com.todolnik.app/com.todolnik.app.WidgetHabitActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f15cbec, mPriority=0, mIsAnimationCallback=false}
+01-05 18:13:31.954   836   869 V WindowManagerShell: onTransitionReady android.os.BinderProxy@33e0108: {id=34 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{64536f2 u0 com.todolnik.app/.WidgetHabitActivity)/@0xb84c287 sb=Rect(0, 0 - 0, 0) eb=Rect(
+01-05 18:13:31.954   836   869 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=34 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{64536f2 u0 com.todolnik.app/.WidgetHabitActivity)/@0xb84c287 sb=Rect(0
+01-05 18:13:31.954   836   869 V WindowManagerShell: start default transition animation, info = {id=34 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{64536f2 u0 com.todolnik.app/.WidgetHabitActivity)/@0xb84c287 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 
+01-05 18:13:31.956   524   543 I ActivityTaskManager: Displayed com.todolnik.app/.WidgetHabitActivity for user 0: +107ms
+01-05 18:13:31.956   524   543 V WindowManager: Sent Transition #34 createdAt=01-05 18:13:31.846 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Co
+01-05 18:13:31.956   524   543 V WindowManager:     info={id=34 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{64536f2 u0 com.todolnik.app/.WidgetHabitActivity)/@0x96fa916 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) d=-1->0 r=-1->0:-1},{null m
+01-05 18:13:32.148   524   822 I ImeTracker: com.todolnik.app:4408f7ef: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:13:32.148   524   822 I ImeTracker: com.todolnik.app:4408f7ef: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:13:32.151  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:13:34.261  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937362, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:34.261  7418  7418 V Capacitor: callback: 13937362, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:37.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937363, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:37.260  7418  7418 V Capacitor: callback: 13937363, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:40.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937364, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:40.260  7418  7418 V Capacitor: callback: 13937364, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:41.359  7418  7418 I WidgetHost: configured -1
+01-05 18:13:41.378   524   977 I AppWidgetServiceImpl: Bound widget 5 to provider ProviderId{user:0, app:10192, cmp:ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetWalkProvider}}
+01-05 18:13:41.461   836   869 V WindowManagerShell: onTransitionReady android.os.BinderProxy@72c3702: {id=35 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{64536f2 u0 com.todolnik.app/.WidgetHabitActivity)/@0x4223813 sb=Rect(0, 0 - 1080, 2400) 
+01-05 18:13:41.462   836   869 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=35 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{64536f2 u0 com.todolnik.app/.WidgetHabitActivity)/@0x4223813 sb=Rect
+01-05 18:13:41.462   836   869 V WindowManagerShell: start default transition animation, info = {id=35 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{64536f2 u0 com.todolnik.app/.WidgetHabitActivity)/@0x4223813 sb=Rect(0, 0 - 1080, 2400) eb=Rect
+01-05 18:13:41.473   524   543 V WindowManager:     info={id=35 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{64536f2 u0 com.todolnik.app/.WidgetHabitActivity)/@0x96fa916 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRO
+01-05 18:13:41.536   524  2256 I ImeTracker: com.todolnik.app:f1d3fe41: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:13:41.536   524  2256 I ImeTracker: com.todolnik.app:f1d3fe41: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:13:41.538  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:13:41.565   524   977 D CoreBackPreview: Window{cebd03e u0 com.todolnik.app/com.todolnik.app.WidgetHabitActivity}: Setting back callback null
+01-05 18:13:41.573   524   977 W InputManager-JNI: Input channel object 'cebd03e com.todolnik.app/com.todolnik.app.WidgetHabitActivity (client)' was disposed without first being removed with the input manager!
+01-05 18:13:42.887  7418  7418 I WidgetHost: configuring 5
+01-05 18:13:42.891   524  2256 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+01-05 18:13:42.892   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@62464b2 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Compo
+01-05 18:13:42.944   524   977 D CoreBackPreview: Window{49e6239 u0 com.todolnik.app/com.todolnik.app.WidgetHabitActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9faa9df, mPriority=0, mIsAnimationCallback=false}
+01-05 18:13:42.974   524   543 I ActivityTaskManager: Displayed com.todolnik.app/.WidgetHabitActivity for user 0: +82ms
+01-05 18:13:42.975   524   543 V WindowManager: Sent Transition #36 createdAt=01-05 18:13:42.889 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Co
+01-05 18:13:42.975   524   543 V WindowManager:     info={id=36 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{78b0f3d u0 com.todolnik.app/.WidgetHabitActivity)/@0x86ac918 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) d=-1->0 r=-1->0:-1},{null m
+01-05 18:13:42.977   836   869 V WindowManagerShell: onTransitionReady android.os.BinderProxy@62464b2: {id=36 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{78b0f3d u0 com.todolnik.app/.WidgetHabitActivity)/@0x39c11b9 sb=Rect(0, 0 - 0, 0) eb=Rect(
+01-05 18:13:42.977   836   869 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=36 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{78b0f3d u0 com.todolnik.app/.WidgetHabitActivity)/@0x39c11b9 sb=Rect(0
+01-05 18:13:42.977   836   869 V WindowManagerShell: start default transition animation, info = {id=36 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{78b0f3d u0 com.todolnik.app/.WidgetHabitActivity)/@0x39c11b9 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 
+01-05 18:13:43.176   524   977 I ImeTracker: com.todolnik.app:31b33b49: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:13:43.177   524   977 I ImeTracker: com.todolnik.app:31b33b49: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:13:43.181  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:13:43.283  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937365, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:43.283  7418  7418 V Capacitor: callback: 13937365, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:46.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937366, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:46.260  7418  7418 V Capacitor: callback: 13937366, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:49.271  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937367, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:49.271  7418  7418 V Capacitor: callback: 13937367, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:52.261  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937368, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:52.261  7418  7418 V Capacitor: callback: 13937368, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:55.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937369, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:55.260  7418  7418 V Capacitor: callback: 13937369, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:13:55.646  7418  7418 I WidgetHost: configured 0
+01-05 18:13:55.683   524  2117 I AppWidgetServiceImpl: Bound widget 6 to provider ProviderId{user:0, app:10192, cmp:ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHabitProvider}}
+01-05 18:13:55.740   836   869 V WindowManagerShell: onTransitionReady android.os.BinderProxy@a0937dc: {id=37 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{78b0f3d u0 com.todolnik.app/.WidgetHabitActivity)/@0x51a00e5 sb=Rect(0, 0 - 1080, 2400) 
+01-05 18:13:55.740   524   543 V WindowManager:     info={id=37 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{78b0f3d u0 com.todolnik.app/.WidgetHabitActivity)/@0x86ac918 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRO
+01-05 18:13:55.743   836   869 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=37 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{78b0f3d u0 com.todolnik.app/.WidgetHabitActivity)/@0x51a00e5 sb=Rect
+01-05 18:13:55.743   836   869 V WindowManagerShell: start default transition animation, info = {id=37 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{78b0f3d u0 com.todolnik.app/.WidgetHabitActivity)/@0x51a00e5 sb=Rect(0, 0 - 1080, 2400) eb=Rect
+01-05 18:13:55.841   524  2117 I ImeTracker: com.todolnik.app:94a38ef: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:13:55.841   524  2117 I ImeTracker: com.todolnik.app:94a38ef: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:13:55.845  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:13:55.884   524  2117 D CoreBackPreview: Window{49e6239 u0 com.todolnik.app/com.todolnik.app.WidgetHabitActivity}: Setting back callback null
+01-05 18:13:55.885   524  2117 W InputManager-JNI: Input channel object '49e6239 com.todolnik.app/com.todolnik.app.WidgetHabitActivity (client)' was disposed without first being removed with the input manager!
+01-05 18:13:57.160   524  2117 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:13:57.162   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:13:57.207  7418  7418 I WidgetHost: configuring 6
+01-05 18:13:57.211   524  2117 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+01-05 18:13:57.211   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@7e5ed55 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Compo
+01-05 18:13:57.394   524  2117 D CoreBackPreview: Window{21438fc u0 com.todolnik.app/com.todolnik.app.WidgetHabitActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fe70dda, mPriority=0, mIsAnimationCallback=false}
+01-05 18:13:57.423   524   543 I ActivityTaskManager: Displayed com.todolnik.app/.WidgetHabitActivity for user 0: +208ms
+01-05 18:13:57.424   524   543 V WindowManager: Sent Transition #39 createdAt=01-05 18:13:57.208 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Co
+01-05 18:13:57.424   524   543 V WindowManager:     info={id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{757efd0 u0 com.todolnik.app/.WidgetHabitActivity)/@0x7b833e7 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) d=-1->0 r=-1->0:-1},{null m
+01-05 18:13:57.433   836   869 V WindowManagerShell: onTransitionReady android.os.BinderProxy@7e5ed55: {id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{757efd0 u0 com.todolnik.app/.WidgetHabitActivity)/@0x96060f8 sb=Rect(0, 0 - 0, 0) eb=Rect(
+01-05 18:13:57.434   836   869 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{757efd0 u0 com.todolnik.app/.WidgetHabitActivity)/@0x96060f8 sb=Rect(0
+01-05 18:13:57.434   836   869 V WindowManagerShell: start default transition animation, info = {id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{757efd0 u0 com.todolnik.app/.WidgetHabitActivity)/@0x96060f8 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 
+01-05 18:13:57.572   524  2117 I ImeTracker: com.todolnik.app:35575061: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:13:57.573   524  2117 I ImeTracker: com.todolnik.app:35575061: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:13:57.575  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:13:58.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937370, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:13:58.260  7418  7418 V Capacitor: callback: 13937370, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:01.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937371, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:01.260  7418  7418 V Capacitor: callback: 13937371, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:04.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937372, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:04.260  7418  7418 V Capacitor: callback: 13937372, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:07.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937373, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:07.260  7418  7418 V Capacitor: callback: 13937373, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:07.709  7418  7418 I WidgetHost: configured -1
+01-05 18:14:07.813   836   869 V WindowManagerShell: onTransitionReady android.os.BinderProxy@d82e8cc: {id=40 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{757efd0 u0 com.todolnik.app/.WidgetHabitActivity)/@0xd737715 sb=Rect(0, 0 - 1080, 2400) 
+01-05 18:14:07.813   836   869 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=40 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{757efd0 u0 com.todolnik.app/.WidgetHabitActivity)/@0xd737715 sb=Rect
+01-05 18:14:07.814   836   869 V WindowManagerShell: start default transition animation, info = {id=40 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{757efd0 u0 com.todolnik.app/.WidgetHabitActivity)/@0xd737715 sb=Rect(0, 0 - 1080, 2400) eb=Rect
+01-05 18:14:07.819   524   543 V WindowManager:     info={id=40 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{757efd0 u0 com.todolnik.app/.WidgetHabitActivity)/@0x7b833e7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRO
+01-05 18:14:07.954   524  2359 I ImeTracker: com.todolnik.app:a275048c: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:14:07.955   524  2359 I ImeTracker: com.todolnik.app:a275048c: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:14:07.987  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:14:08.055   524   820 D CoreBackPreview: Window{21438fc u0 com.todolnik.app/com.todolnik.app.WidgetHabitActivity}: Setting back callback null
+01-05 18:14:08.056   524   820 W InputManager-JNI: Input channel object '21438fc com.todolnik.app/com.todolnik.app.WidgetHabitActivity (client)' was disposed without first being removed with the input manager!
+01-05 18:14:10.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937374, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:10.260  7418  7418 V Capacitor: callback: 13937374, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:13.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937375, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:13.260  7418  7418 V Capacitor: callback: 13937375, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:15.900   524  2117 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:14:15.900   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:14:16.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937376, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:16.260  7418  7418 V Capacitor: callback: 13937376, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:19.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937377, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:19.260  7418  7418 V Capacitor: callback: 13937377, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:22.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937378, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:22.260  7418  7418 V Capacitor: callback: 13937378, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:24.499   524  2357 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:14:24.500   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:14:25.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937379, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:25.260  7418  7418 V Capacitor: callback: 13937379, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:28.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937380, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:28.261  7418  7418 V Capacitor: callback: 13937380, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:31.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937381, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:31.260  7418  7418 V Capacitor: callback: 13937381, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:33.083  9816  9817 W ziparchive: Unable to open '/data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==/base.dm': No such file or directory
+01-05 18:14:33.083  9816  9817 W ziparchive: Unable to open '/data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==/base.dm': No such file or directory
+01-05 18:14:33.103   524  2356 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:14:33.104   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:14:34.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937382, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:34.260  7418  7418 V Capacitor: callback: 13937382, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:37.125   524  2356 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:14:37.125   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:14:37.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937383, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:37.260  7418  7418 V Capacitor: callback: 13937383, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:40.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937384, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:40.260  7418  7418 V Capacitor: callback: 13937384, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:43.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937385, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:43.260  7418  7418 V Capacitor: callback: 13937385, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:44.634   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:14:44.638   524  2288 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:14:46.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937386, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:46.260  7418  7418 V Capacitor: callback: 13937386, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:49.260  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937387, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:49.260  7418  7418 V Capacitor: callback: 13937387, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:50.888   524  2359 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:14:50.889   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:14:50.934   524 10044 E AppOps  : Attribution not found: uid=10192 pkg=com.todolnik.app(null) op=READ_WRITE_HEALTH_DATA
+01-05 18:14:50.936   524 10044 E HealthConnectService: SecurityException: 
+01-05 18:14:50.936   524 10044 E HealthConnectService: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.permission.DataPermissionEnforcer.enforceRecordPermission(DataPermissionEnforcer.java:208)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.permission.DataPermissionEnforcer.enforceRecordIdWritePermissionInternal(DataPermissionEnforcer.java:189)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.permission.DataPermissionEnforcer.enforceRecordsWritePermissions(DataPermissionEnforcer.java:121)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectServiceImpl.lambda$insertRecords$1(HealthConnectServiceImpl.java:326)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectServiceImpl.$r8$lambda$EN-b4KX3HIDVRo0oYTOcLj0oTQ0(HealthConnectServiceImpl.java:0)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectServiceImpl$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler.lambda$schedule$1(HealthConnectThreadScheduler.java:171)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler.$r8$lambda$cOTnMS2Cgov61-eLBKWK0T-kNQc(HealthConnectThreadScheduler.java:0)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler.lambda$getSafeRunnable$3(HealthConnectThreadScheduler.java:206)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler.$r8$lambda$EiB7pRyojDOf_1A0begJq5qFHVs(HealthConnectThreadScheduler.java:0)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+01-05 18:14:50.936   524 10044 E HealthConnectService: 	at java.lang.Thread.run(Thread.java:1012)
+01-05 18:14:50.940  7418  7418 E WidgetHost: no steps
+01-05 18:14:50.940  7418  7418 E WidgetHost: java.lang.SecurityException: android.health.connect.HealthConnectException: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at androidx.health.connect.client.impl.platform.ExceptionConverterKt.toKtException(ExceptionConverter.kt:33)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.wrapPlatformException(HealthConnectClientUpsideDownImpl.kt:629)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.access$wrapPlatformException(HealthConnectClientUpsideDownImpl.kt:90)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl$wrapPlatformException$1.invokeSuspend(Unknown Source:15)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:98)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.todolnik.app.WidgetHost.walk(WidgetHost.kt:20)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.todolnik.app.WidgetHost.draw(WidgetHost.kt:31)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.todolnik.app.WidgetHost.onNewIntent(WidgetHost.kt:17)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.Activity.performNewIntent(Activity.java:8613)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.Instrumentation.callActivityOnNewIntent(Instrumentation.java:1556)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.Instrumentation.callActivityOnNewIntent(Instrumentation.java:1569)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.ActivityThread.deliverNewIntents(ActivityThread.java:3962)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.ActivityThread.handleNewIntent(ActivityThread.java:3969)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.servertransaction.NewIntentItem.execute(NewIntentItem.java:56)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.servertransaction.ActivityTransactionItem.execute(ActivityTransactionItem.java:45)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:139)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:96)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2443)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Looper.loopOnce(Looper.java:205)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Looper.loop(Looper.java:294)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at java.lang.reflect.Method.invoke(Native Method)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+01-05 18:14:50.940  7418  7418 E WidgetHost: Caused by: android.health.connect.HealthConnectException: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.health.connect.aidl.HealthConnectExceptionParcel$1.createFromParcel(HealthConnectExceptionParcel.java:33)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.health.connect.aidl.HealthConnectExceptionParcel$1.createFromParcel(HealthConnectExceptionParcel.java:29)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Parcel.readTypedObject(Parcel.java:4025)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.health.connect.aidl.IInsertRecordsResponseCallback$Stub.onTransact(IInsertRecordsResponseCallback.java:106)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+01-05 18:14:50.940  7418  7418 E WidgetHost: 	at android.os.Binder.execTransact(Binder.java:1275)
+01-05 18:14:52.261  7418  7418 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 13937388, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:14:52.261  7418  7418 V Capacitor: callback: 13937388, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:14:54.132   524   543 V WindowManager:     info={id=47 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{e0b7c73 Task{bfa05c2 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x6989d67 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{
+01-05 18:14:54.961   524  2357 I ActivityManager: Process com.todolnik.app (pid 7418) has died: prev LAST
+01-05 18:14:54.962   524   979 I WindowManager: WIN DEATH: Window{9f868ea u0 com.todolnik.app/com.todolnik.app.MainActivity}
+01-05 18:14:54.962   524   979 W InputManager-JNI: Input channel object '9f868ea com.todolnik.app/com.todolnik.app.MainActivity (client)' was disposed without first being removed with the input manager!
+01-05 18:14:54.964   524   820 I WindowManager: WIN DEATH: Window{46911ce u0 com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:14:54.964   524   820 W InputManager-JNI: Input channel object '46911ce com.todolnik.app/com.todolnik.app.WidgetHost (client)' was disposed without first being removed with the input manager!
+01-05 18:14:54.968   524   552 W UsageStatsService: Unexpected activity event reported! (com.todolnik.app/com.todolnik.app.WidgetHost event : 23 instanceId : 165908208)
+01-05 18:14:54.968   524   552 W UsageStatsService: Unexpected activity event reported! (com.todolnik.app/com.todolnik.app.MainActivity event : 23 instanceId : 261524541)
+01-05 18:14:56.468   524   979 I ActivityManager: Broadcasting: Intent { act=com.todolnik.app.WIDGET_WALK flg=0x400000 cmp=com.todolnik.app/.TodolnikWidgetsReceiver }
+01-05 18:14:56.468   524   979 I ActivityManager: Enqueued broadcast Intent { act=com.todolnik.app.WIDGET_WALK flg=0x400000 cmp=com.todolnik.app/.TodolnikWidgetsReceiver }: 0
+01-05 18:14:56.474   524   554 I ActivityManager: Start proc 10123:com.todolnik.app/u0a192 for broadcast {com.todolnik.app/com.todolnik.app.TodolnikWidgetsReceiver}
+01-05 18:14:56.496 10123 10123 I om.todolnik.app: Late-enabling -Xcheck:jni
+01-05 18:14:56.505 10123 10123 I om.todolnik.app: Using CollectorTypeCC GC.
+01-05 18:14:56.506 10123 10123 W om.todolnik.app: Unexpected CPU variant for x86: x86_64.
+01-05 18:14:56.506 10123 10123 W om.todolnik.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+01-05 18:14:56.540 10123 10123 W ziparchive: Unable to open '/data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==/base.dm': No such file or directory
+01-05 18:14:56.540 10123 10123 W ziparchive: Unable to open '/data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==/base.dm': No such file or directory
+01-05 18:14:56.629 10123 10123 D nativeloader: Configuring clns-6 for other apk /data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==
+01-05 18:14:56.634 10123 10123 V GraphicsEnvironment: ANGLE GameManagerService for com.todolnik.app: false
+01-05 18:14:56.634 10123 10123 V GraphicsEnvironment: com.todolnik.app is not listed in per-application setting
+01-05 18:15:01.713 10123 10190 D ProfileInstaller: Installing profile for com.todolnik.app
+01-05 18:15:03.726   524   820 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:15:03.726   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@c3a6744 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Compo
+01-05 18:15:03.728   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:15:03.750   524   540 D CoreBackPreview: Window{39f8ff4 u0 Splash Screen com.todolnik.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@eb01f63, mPriority=0, mIsAnimationCallback=false}
+01-05 18:15:03.860   524   543 V WindowManager: Sent Transition #48 createdAt=01-05 18:15:03.721 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.WidgetHost } baseActivity=Co
+01-05 18:15:03.860   524   543 V WindowManager:     info={id=48 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{bd5c987 Task{2e55b33 #12 type=standard A=10192:com.todolnik.host}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=12)/@0xba8ffa1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080,
+01-05 18:15:04.258   524   979 D CoreBackPreview: Window{76b65af u0 com.todolnik.app/com.todolnik.app.WidgetHost}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d21145, mPriority=0, mIsAnimationCallback=false}
+01-05 18:15:04.661   524   543 W ziparchive: Unable to open '/data/app/~~t-pLdtMAad7vpAaEJhIhUw==/com.todolnik.app-7SmkAOCF4iy7Uyc5_qx_9g==/base.dm': No such file or directory
+01-05 18:15:04.662   524   543 I ActivityTaskManager: Displayed com.todolnik.app/.WidgetHost for user 0: +939ms
+01-05 18:15:04.691   524   903 D CoreBackPreview: Window{39f8ff4 u0 Splash Screen com.todolnik.app EXITING}: Setting back callback null
+01-05 18:15:04.691   524  2357 W InputManager-JNI: Input channel object '39f8ff4 Splash Screen com.todolnik.app (client)' was disposed without first being removed with the input manager!
+01-05 18:15:04.701   524   820 I ImeTracker: com.todolnik.app:986b36e8: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:15:04.701   524   820 I ImeTracker: com.todolnik.app:986b36e8: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:15:04.716  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:12.445   524  2484 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:15:12.445   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:15:12.491   524 10044 E AppOps  : Attribution not found: uid=10192 pkg=com.todolnik.app(null) op=READ_WRITE_HEALTH_DATA
+01-05 18:15:12.491   524 10044 E HealthConnectService: SecurityException: 
+01-05 18:15:12.491   524 10044 E HealthConnectService: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.permission.DataPermissionEnforcer.enforceRecordPermission(DataPermissionEnforcer.java:208)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.permission.DataPermissionEnforcer.enforceRecordIdWritePermissionInternal(DataPermissionEnforcer.java:189)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.permission.DataPermissionEnforcer.enforceRecordsWritePermissions(DataPermissionEnforcer.java:121)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectServiceImpl.lambda$insertRecords$1(HealthConnectServiceImpl.java:326)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectServiceImpl.$r8$lambda$EN-b4KX3HIDVRo0oYTOcLj0oTQ0(HealthConnectServiceImpl.java:0)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectServiceImpl$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler.lambda$schedule$1(HealthConnectThreadScheduler.java:171)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler.$r8$lambda$cOTnMS2Cgov61-eLBKWK0T-kNQc(HealthConnectThreadScheduler.java:0)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler.lambda$getSafeRunnable$3(HealthConnectThreadScheduler.java:206)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler.$r8$lambda$EiB7pRyojDOf_1A0begJq5qFHVs(HealthConnectThreadScheduler.java:0)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at com.android.server.healthconnect.HealthConnectThreadScheduler$$ExternalSyntheticLambda0.run(R8$$SyntheticClass:0)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+01-05 18:15:12.491   524 10044 E HealthConnectService: 	at java.lang.Thread.run(Thread.java:1012)
+01-05 18:15:12.493 10123 10123 E WidgetHost: no steps
+01-05 18:15:12.493 10123 10123 E WidgetHost: java.lang.SecurityException: android.health.connect.HealthConnectException: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at androidx.health.connect.client.impl.platform.ExceptionConverterKt.toKtException(ExceptionConverter.kt:33)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.wrapPlatformException(HealthConnectClientUpsideDownImpl.kt:629)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl.access$wrapPlatformException(HealthConnectClientUpsideDownImpl.kt:90)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at androidx.health.connect.client.impl.HealthConnectClientUpsideDownImpl$wrapPlatformException$1.invokeSuspend(Unknown Source:15)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:98)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source:1)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source:1)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at com.todolnik.app.WidgetHost.walk(WidgetHost.kt:20)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at com.todolnik.app.WidgetHost.draw(WidgetHost.kt:31)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at com.todolnik.app.WidgetHost.onNewIntent(WidgetHost.kt:17)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.Activity.performNewIntent(Activity.java:8613)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.Instrumentation.callActivityOnNewIntent(Instrumentation.java:1556)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.Instrumentation.callActivityOnNewIntent(Instrumentation.java:1569)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.ActivityThread.deliverNewIntents(ActivityThread.java:3962)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.ActivityThread.handleNewIntent(ActivityThread.java:3969)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.servertransaction.NewIntentItem.execute(NewIntentItem.java:56)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.servertransaction.ActivityTransactionItem.execute(ActivityTransactionItem.java:45)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:139)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:96)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2443)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Looper.loopOnce(Looper.java:205)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Looper.loop(Looper.java:294)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at java.lang.reflect.Method.invoke(Native Method)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+01-05 18:15:12.493 10123 10123 E WidgetHost: Caused by: android.health.connect.HealthConnectException: java.lang.SecurityException: Caller doesn't have android.permission.health.WRITE_STEPS to write to record type class android.health.connect.datatypes.StepsRecord
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.health.connect.aidl.HealthConnectExceptionParcel$1.createFromParcel(HealthConnectExceptionParcel.java:33)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.health.connect.aidl.HealthConnectExceptionParcel$1.createFromParcel(HealthConnectExceptionParcel.java:29)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Parcel.readTypedObject(Parcel.java:4025)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.health.connect.aidl.IInsertRecordsResponseCallback$Stub.onTransact(IInsertRecordsResponseCallback.java:106)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+01-05 18:15:12.493 10123 10123 E WidgetHost: 	at android.os.Binder.execTransact(Binder.java:1275)
+01-05 18:15:15.464   524  2484 I ActivityManager: Broadcasting: Intent { act=com.todolnik.app.WIDGET_WALK flg=0x400000 cmp=com.todolnik.app/.TodolnikWidgetsReceiver }
+01-05 18:15:15.466   524  2484 I ActivityManager: Enqueued broadcast Intent { act=com.todolnik.app.WIDGET_WALK flg=0x400000 cmp=com.todolnik.app/.TodolnikWidgetsReceiver }: 0
+01-05 18:15:22.491   524  1767 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:15:22.491   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:15:30.273  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:30.348   524  1881 W InputManager-JNI: Input channel object '76b65af com.todolnik.app/com.todolnik.app.WidgetHost (client)' was disposed without first being removed with the input manager!
+01-05 18:15:30.354   524  2359 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.todolnik.app
+01-05 18:15:30.360  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:30.397  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:30.463   524  2359 D CoreBackPreview: Window{48cd71b u0 com.todolnik.app/com.todolnik.app.WidgetHost}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@35800ef, mPriority=0, mIsAnimationCallback=false}
+01-05 18:15:30.577   524  1881 I WindowManager: finishDrawing of relaunch: Window{48cd71b u0 com.todolnik.app/com.todolnik.app.WidgetHost} 323ms
+01-05 18:15:30.744   524   974 I ImeTracker: com.todolnik.app:938013d8: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:15:30.744   524   974 I ImeTracker: com.todolnik.app:938013d8: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:15:30.745  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:32.801   524  2359 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:15:32.801   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:15:38.566  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:38.581   524   974 D CoreBackPreview: Window{48cd71b u0 com.todolnik.app/com.todolnik.app.WidgetHost}: Setting back callback null
+01-05 18:15:38.583   524   974 W InputManager-JNI: Input channel object '48cd71b com.todolnik.app/com.todolnik.app.WidgetHost (client)' was disposed without first being removed with the input manager!
+01-05 18:15:38.610  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:38.659  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:38.707   524  2288 D CoreBackPreview: Window{7321369 u0 com.todolnik.app/com.todolnik.app.WidgetHost}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@21fc6a1, mPriority=0, mIsAnimationCallback=false}
+01-05 18:15:38.823   524  2288 I WindowManager: finishDrawing of relaunch: Window{7321369 u0 com.todolnik.app/com.todolnik.app.WidgetHost} 275ms
+01-05 18:15:38.996   524  2288 I ImeTracker: com.todolnik.app:e3df660e: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:15:38.997   524  2288 I ImeTracker: com.todolnik.app:e3df660e: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:15:39.001  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintTex
+01-05 18:15:40.575   524  2484 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:15:40.576   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:15:44.798   524  2484 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.WidgetHost (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-05 18:15:44.800   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.WidgetHost}
+01-05 18:50:11.612   524  2198 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.todolnik.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-05 18:50:11.614   836   869 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.todolnik.app/com.todolnik.app.MainActivity}
+01-05 18:50:11.615   836   869 V WindowManagerShell: Transition requested: android.os.BinderProxy@84b8286 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.MainActivity } baseActivity=Comp
+01-05 18:50:11.647   524   820 D CoreBackPreview: Window{2a3d142 u0 Splash Screen com.todolnik.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a4b13bc, mPriority=0, mIsAnimationCallback=false}
+01-05 18:50:11.666 10123 10123 W om.todolnik.app: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+01-05 18:50:11.721   524   543 V WindowManager: Sent Transition #56 createdAt=01-05 18:50:11.607 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.todolnik.app/.MainActivity } baseActivity=C
+01-05 18:50:11.721   524   543 V WindowManager:     info={id=56 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{879b2c4 Task{3adf994 #8 type=standard A=10192:com.todolnik.app}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0xb163556 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 24
+01-05 18:50:11.740 10123 10123 W om.todolnik.app: Entry not found
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{692c96a com.android.cts.priv.ctsshim/10171} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e1bd381 com.google.android.youtube/10139} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{c4e76f8 com.android.internal.display.cutout.emulation.corner/10025} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{17867d1 com.android.internal.display.cutout.emulation.double/10048} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{fc4df28 com.google.android.googlequicksearchbox/10132} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{c8c1236 com.google.android.onetimeinitializer/10125} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{f46537 com.google.android.ext.shared/10101} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e700aa4 com.android.internal.systemui.navbar.gestural_wide_back/10007} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{7cab00d com.android.virtualmachine.res/10170} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{9ff1bc2 com.google.android.federatedcompute/10185} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{6201dd3 com.android.managedprovisioning.auto_generated_rro_product__/10024} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{8f52d10 com.android.carrierconfig.auto_generated_rro_vendor__/10078} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e7f4009 com.android.systemui.emulation.pixel_3_xl/10034} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{1a7320e com.android.systemui.emulation.pixel_4_xl/10059} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{a44c42f com.android.systemui.emulation.pixel_fold/10009} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e680a3c com.android.simappdialog.auto_generated_rro_product__/10030} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{bd2d3c5 com.android.htmlviewer/10115} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{4a8611a com.google.android.health.connect.backuprestore/10174} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{d63744b com.android.systemui.auto_generated_rro_product__/10031} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{77068d com.google.android.apps.messaging/10129} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{311e741 com.google.android.soundpicker/10136} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{5b74e6 com.google.android.marvin.talkbackoverlay/10077} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{4730a27 com.google.android.configupdater/10130} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{33d64d4 com.android.internal.emulation.pixel_3a_xl/10044} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{5d4b67d com.android.internal.emulation.pixel_6_pro/10018} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{cd9f972 com.android.internal.emulation.pixel_7_pro/10004} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{2fc21c3 com.android.internal.emulation.pixel_8_pro/10058} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{775fa40 com.android.internal.emulation.pixel_3a/10053} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{cfb3d79 com.android.internal.emulation.pixel_4a/10011} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{84a3abe com.android.internal.emulation.pixel_6a/10023} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{275171f com.android.internal.emulation.pixel_7a/10033} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{9e07a6c com.google.android.overlay.googlewebview/10049} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{5693835 com.google.android.hotspot2.osulogin/10177} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{aeb44ca com.android.simappdialog/10111} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{35e063b com.android.internal.display.cutout.emulation.hole/10073} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{190d158 com.android.internal.display.cutout.emulation.tall/10065} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{c8222b1 com.android.internal.systemui.navbar.threebutton/10068} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{7fbac3c com.android.camera2/10144} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{fe0e396 com.android.systemui.auto_generated_rro_vendor__/10076} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{41ccb17 com.google.android.deskclock/10152} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{edab04 com.android.internal.systemui.navbar.twobutton/10020} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{2ab45cc com.google.android.as/10124} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{4904de4 com.google.android.gm/10143} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{ebfa322 com.android.internal.systemui.navbar.gestural_extra_wide_back/10045} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{99901b3 com.android.systemui.emulation.pixel_3/10015} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{81c7370 com.android.systemui.emulation.pixel_4/10037} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{7e976e9 com.android.systemui.emulation.pixel_5/10071} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{1d8cf6e com.android.systemui.emulation.pixel_6/10074} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{598060f com.android.systemui.emulation.pixel_7/10072} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{22d569c com.android.systemui.emulation.pixel_8/10070} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{65998a5 com.android.nfc.auto_generated_rro_product__/10027} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{546747a com.android.printspooler/10104} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{6d8f42b com.android.emergency.auto_generated_rro_product__/10041} BLOCKED
+01-05 18:50:11.752   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{9074088 com.google.android.connectivity.resources.goldfish.overlay/10079} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{ef01a21 com.android.dreams.basic/10103} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{ab75e46 com.google.android.networkstack.tethering.emulator/10022} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{ef0a807 com.android.providers.settings.auto_generated_rro_product__/10002} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{c13dd34 com.google.android.as.oss/10121} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{c13375d com.android.traceur.auto_generated_rro_product__/10005} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{dfb18d2 com.google.android.devicelockcontroller/10187} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{b7fce68 com.google.android.dialer/10128} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{9e5bda3 com.android.internal.emulation.pixel_3/10046} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{5ab98a0 com.android.internal.emulation.pixel_4/10060} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e50ec59 com.android.internal.emulation.pixel_5/10012} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{64df01e com.android.internal.emulation.pixel_6/10038} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{38c90ff com.android.internal.emulation.pixel_7/10067} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{b419ecc com.android.internal.emulation.pixel_8/10039} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{71af515 com.google.android.captiveportallogin/10113} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{64f02a com.android.musicfx/10088} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{6a33e1b com.google.android.apps.docs/10153} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{13e2250 com.google.android.apps.maps/10154} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{44fdbb8 com.google.android.modulemetadata/10147} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{342cd91 com.google.android.markup/10134} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{d39e4f6 com.android.providers.settings.auto_generated_rro_vendor__/10080} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{b4b80fd com.google.android.rkpdapp/10183} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{b1ca7ca com.google.android.contacts/10155} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{1ada0f7 com.android.server.telecom.auto_generated_rro_product__/10032} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{402fb64 com.google.android.overlay.googleconfig/10055} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{135b1cd com.android.bips.auto_generated_rro_product__/10035} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{1975a82 com.google.android.apps.customization.pixel/10145} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{d915593 com.google.android.tag/10082} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{1a669d0 com.google.android.overlay.permissioncontroller/10003} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{ef89dc9 com.google.android.partnersetup/10126} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{2649cce com.google.android.apps.wallpaper.nexus/10141} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{1f1b7ef com.google.android.apps.nexuslauncher/10169} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{bd052fc com.google.android.nearby.halfsheet/10191} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{be44d85 com.android.theme.font.notoserifsource/10066} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{9b1b7da com.google.android.safetycenter.resources/10178} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{34be40b com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{24da2e8 com.android.internal.systemui.navbar.transparent/10029} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{a213d01 com.google.android.connectivity.resources/10190} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{8377a6 com.android.providers.contacts.auto_generated_rro_product__/10019} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{6d2b5e7 com.google.android.feedback/10162} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{2ce0594 com.google.android.printservice.recommendation/10110} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{be3a83d com.google.android.apps.photos/10140} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{9b026eb com.google.android.calendar/10146} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{95f6832 com.google.android.documentsui/10098} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{80ac983 com.android.systemui.emulation.pixel_3a_xl/10021} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{44fe700 com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{8678b39 com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{797d57e com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{c267adf com.google.mainline.telemetry/10151} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{d4c732c com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{4aca1f5 com.android.providers.partnerbookmarks/10100} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{f57cb8a com.android.wallpaper.livepicker/10090} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{f21e5fb com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{a39618 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{bf26871 com.google.mainline.adservices/10137} BLOCKED
+01-05 18:50:11.753   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{a6f1656 com.android.imsserviceentitlement/10117} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{69ee6d7 com.android.internal.emulation.pixel_2_xl/10016} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{d47fbc4 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{3f41aad com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{dde41e2 com.android.internal.emulation.pixel_fold/10006} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{6811973 com.android.bookmarkprovider/10114} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{cab1030 com.google.android.overlay.pixelconfigcommon/10014} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{8e4b4a9 com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{c229a2e com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{349d9cf com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{be8ff5c com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{d2af265 com.android.systemui.emulation.pixel_7a/10017} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{baa86ae com.google.android.settings.intelligence/10118} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e6dde3c com.google.android.projection.gearhead/10123} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e3443eb com.google.android.uwb.resources/10180} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{3376cb com.android.cts.ctsshim/10172} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{bb4b548 com.google.android.wifi.resources/10175} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{8dd4fe1 com.google.android.wifi.dialog/10176} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{d97c106 com.google.android.apps.wallpaper/10160} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{71133c7 com.google.android.odad/10122} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{303ddf4 com.android.settings.auto_generated_rro_product__/10028} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{4fe091d com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{cbd7767 com.google.android.apps.youtube.music/10156} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{5ee792 com.android.bluetoothmidiservice/10108} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{fe34563 com.android.storagemanager.auto_generated_rro_product__/10026} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{7ae560 com.google.android.cellbroadcastreceiver/10184} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e771a19 com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{affeade android.auto_generated_rro_product__/10069} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{e3ad4bf com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{698f78c com.google.android.inputmethod.latin/10142} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{cd63ed5 android.auto_generated_rro_vendor__/10075} BLOCKED
+01-05 18:50:11.754   524   974 I AppsFilter: interaction: PackageSetting{cdf6b55 com.todolnik.app/10192} -> PackageSetting{c1bd6ea com.google.android.apps.restore/10119} BLOCKED
+01-05 18:50:11.799 10123 10123 W om.todolnik.app: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+01-05 18:50:11.799 10123 10123 W om.todolnik.app: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+01-05 18:50:11.799 10123 10123 W om.todolnik.app: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+01-05 18:50:11.799 10123 10123 W om.todolnik.app: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+01-05 18:50:11.799 10123 10123 W om.todolnik.app: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+01-05 18:50:11.919   524   554 I ActivityManager: Start proc 10829:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {com.todolnik.app/org.chromium.content.app.SandboxedProcessService0:0}
+01-05 18:50:11.959 10123 10843 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.todolnik.app/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+01-05 18:50:11.999 10123 10123 D Capacitor: Registering plugin instance: TodolnikHealthConnect
+01-05 18:50:12.001 10123 10123 D Capacitor: Registering plugin instance: TodolnikSystemBars
+01-05 18:50:12.003 10123 10123 D Capacitor: Registering plugin instance: TodolnikReminders
+01-05 18:50:12.007 10123 10123 D Capacitor: Registering plugin instance: TodolnikWidgets
+01-05 18:50:12.151   524  1881 D CoreBackPreview: Window{e0a5cac u0 com.todolnik.app/com.todolnik.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ed24829, mPriority=0, mIsAnimationCallback=false}
+01-05 18:50:12.810 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093075, pluginId: TodolnikReminders, methodName: readAccess
+01-05 18:50:12.811 10123 10123 V Capacitor: callback: 86093075, pluginId: TodolnikReminders, methodName: readAccess, methodData: {}
+01-05 18:50:12.813 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093078, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:50:12.813 10123 10123 V Capacitor: callback: 86093078, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#FFFBFE","bottom":"#FFFBFE"}
+01-05 18:50:12.829 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093079, pluginId: TodolnikSystemBars, methodName: showPage
+01-05 18:50:12.829 10123 10123 V Capacitor: callback: 86093079, pluginId: TodolnikSystemBars, methodName: showPage, methodData: {}
+01-05 18:50:12.829 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093080, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:50:12.830 10123 10123 V Capacitor: callback: 86093080, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#eaddff","bottom":"#eaddff"}
+01-05 18:50:12.842 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093081, pluginId: TodolnikWidgets, methodName: readTaskMarks
+01-05 18:50:12.842 10123 10123 V Capacitor: callback: 86093081, pluginId: TodolnikWidgets, methodName: readTaskMarks, methodData: {}
+01-05 18:50:12.843 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093082, pluginId: TodolnikReminders, methodName: addListener
+01-05 18:50:12.843 10123 10123 V Capacitor: callback: 86093082, pluginId: TodolnikReminders, methodName: addListener, methodData: {"eventName":"noted"}
+01-05 18:50:12.843 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093083, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:50:12.844 10123 10123 V Capacitor: callback: 86093083, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:50:12.874 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093084, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:12.874 10123 10123 V Capacitor: callback: 86093084, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:12.874   524   543 I ActivityTaskManager: Displayed com.todolnik.app/.MainActivity for user 0: +1s268ms
+01-05 18:50:12.899   524  2198 D CoreBackPreview: Window{2a3d142 u0 Splash Screen com.todolnik.app EXITING}: Setting back callback null
+01-05 18:50:12.901   524  2198 W InputManager-JNI: Input channel object '2a3d142 Splash Screen com.todolnik.app (client)' was disposed without first being removed with the input manager!
+01-05 18:50:14.451 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093085, pluginId: TodolnikWidgets, methodName: takeTarget
+01-05 18:50:14.451 10123 10123 V Capacitor: callback: 86093085, pluginId: TodolnikWidgets, methodName: takeTarget, methodData: {}
+01-05 18:50:14.455 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093086, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:50:14.456 10123 10123 V Capacitor: callback: 86093086, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"opened"}
+01-05 18:50:14.458 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093088, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:14.458 10123 10123 V Capacitor: callback: 86093088, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:50:14.460 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093089, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:50:14.460 10123 10123 V Capacitor: callback: 86093089, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#fffbfe","bottom":"#fffbfe"}
+01-05 18:50:14.461 10123 10123 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:50:14.462 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093090, pluginId: TodolnikReminders, methodName: readNoted
+01-05 18:50:14.462 10123 10123 V Capacitor: callback: 86093090, pluginId: TodolnikReminders, methodName: readNoted, methodData: {}
+01-05 18:50:14.491   524  2198 I ImeTracker: com.todolnik.app:85065915: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-05 18:50:14.491   524  2198 I ImeTracker: com.todolnik.app:85065915: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-05 18:50:14.493  1518  1518 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 
+01-05 18:50:16.221 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093092, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:16.222 10123 10123 V Capacitor: callback: 86093092, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:50:16.265 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093093, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:16.265 10123 10123 V Capacitor: callback: 86093093, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:16.350 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093095, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:16.350 10123 10123 V Capacitor: callback: 86093095, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:16.381 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093097, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:16.381 10123 10123 V Capacitor: callback: 86093097, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:18.867 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 86093099, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:18.867 10123 10123 V Capacitor: callback: 86093099, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:50:20.603 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236399, pluginId: TodolnikReminders, methodName: readAccess
+01-05 18:50:20.603 10123 10123 V Capacitor: callback: 67236399, pluginId: TodolnikReminders, methodName: readAccess, methodData: {}
+01-05 18:50:20.638 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236402, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:50:20.638 10123 10123 V Capacitor: callback: 67236402, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#FFFBFE","bottom":"#FFFBFE"}
+01-05 18:50:20.642 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236403, pluginId: TodolnikSystemBars, methodName: showPage
+01-05 18:50:20.642 10123 10123 V Capacitor: callback: 67236403, pluginId: TodolnikSystemBars, methodName: showPage, methodData: {}
+01-05 18:50:20.653 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236404, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:50:20.654 10123 10123 V Capacitor: callback: 67236404, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#eaddff","bottom":"#eaddff"}
+01-05 18:50:20.656 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236405, pluginId: TodolnikWidgets, methodName: readTaskMarks
+01-05 18:50:20.656 10123 10123 V Capacitor: callback: 67236405, pluginId: TodolnikWidgets, methodName: readTaskMarks, methodData: {}
+01-05 18:50:20.658 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236406, pluginId: TodolnikReminders, methodName: addListener
+01-05 18:50:20.658 10123 10123 V Capacitor: callback: 67236406, pluginId: TodolnikReminders, methodName: addListener, methodData: {"eventName":"noted"}
+01-05 18:50:20.663 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236407, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:50:20.663 10123 10123 V Capacitor: callback: 67236407, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:50:20.686 10123 10123 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:50:20.687 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236408, pluginId: TodolnikReminders, methodName: readNoted
+01-05 18:50:20.687 10123 10123 V Capacitor: callback: 67236408, pluginId: TodolnikReminders, methodName: readNoted, methodData: {}
+01-05 18:50:20.725 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236409, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:20.725 10123 10123 V Capacitor: callback: 67236409, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:20.806 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236411, pluginId: TodolnikWidgets, methodName: takeTarget
+01-05 18:50:20.806 10123 10123 V Capacitor: callback: 67236411, pluginId: TodolnikWidgets, methodName: takeTarget, methodData: {}
+01-05 18:50:20.807 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236412, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:50:20.807 10123 10123 V Capacitor: callback: 67236412, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"opened"}
+01-05 18:50:20.811 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236414, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:20.811 10123 10123 V Capacitor: callback: 67236414, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:50:20.882 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236415, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:20.882 10123 10123 V Capacitor: callback: 67236415, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:21.004 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236417, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:21.008 10123 10123 V Capacitor: callback: 67236417, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:22.057 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236419, pluginId: TodolnikSystemBars, methodName: setColors
+01-05 18:50:22.057 10123 10123 V Capacitor: callback: 67236419, pluginId: TodolnikSystemBars, methodName: setColors, methodData: {"top":"#fffbfe","bottom":"#fffbfe"}
+01-05 18:50:22.861 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236420, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:22.862 10123 10123 V Capacitor: callback: 67236420, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:22.963 10123 10130 I om.todolnik.app: Background young concurrent copying GC freed 69376(2969KB) AllocSpace objects, 39(1736KB) LOS objects, 44% free, 5874KB/10MB, paused 112us,14us total 166.594ms
+01-05 18:50:23.015 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236421, pluginId: TodolnikWidgets, methodName: addListener
+01-05 18:50:23.016 10123 10123 V Capacitor: callback: 67236421, pluginId: TodolnikWidgets, methodName: addListener, methodData: {"eventName":"marked"}
+01-05 18:50:23.362 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236423, pluginId: TodolnikWidgets, methodName: readHabitMarks
+01-05 18:50:23.363 10123 10123 V Capacitor: callback: 67236423, pluginId: TodolnikWidgets, methodName: readHabitMarks, methodData: {}
+01-05 18:50:23.414 10123 10123 I Capacitor/Console: File:  - Line 333 - Msg: {"marks":[]}
+01-05 18:50:23.822 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236425, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:23.822 10123 10123 V Capacitor: callback: 67236425, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:50:23.933 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236426, pluginId: TodolnikReminders, methodName: read
+01-05 18:50:23.934 10123 10123 V Capacitor: callback: 67236426, pluginId: TodolnikReminders, methodName: read, methodData: {}
+01-05 18:50:26.785 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236428, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:26.785 10123 10123 V Capacitor: callback: 67236428, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:50:27.246   524  2198 W ProcessStats: Tracking association SourceState{7182604 com.todolnik.app/10192 BTop #13205} whose proc state 2 is better than process ProcessState{ce8430 com.google.android.gms.persistent/10131 pkg=com.google.android.gms} proc state 4 (135 skipped)
+01-05 18:50:29.809 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236429, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:29.809 10123 10123 V Capacitor: callback: 67236429, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:50:32.806 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236430, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:32.807 10123 10123 V Capacitor: callback: 67236430, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}
+01-05 18:50:35.788 10123 10123 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 67236431, pluginId: TodolnikHealthConnect, methodName: getStatus
+01-05 18:50:35.789 10123 10123 V Capacitor: callback: 67236431, pluginId: TodolnikHealthConnect, methodName: getStatus, methodData: {}

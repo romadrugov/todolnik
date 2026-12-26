@@ -1,0 +1,87 @@
+18:03:29 install Performing Streamed Install
+Success
+18:03:30 bind 
+18:03:36 clock Sun Dec 27 09:10:02 UTC 2026
+18:03:43 0 before open todolnik to see your day | open todolnik to see your day
+18:04:06 1 data 9278 {"version":1,"today":"2026-12-27","theme":"system","accent":"violet","isCalm":false,"lists":{"22222222-2222-4222-8222-000000000001":{"name":"work","tone":"indigo"},"22222222-2222-4222-8222-000000000002":{"name":"home","tone":"green"}},"tasks":{"22222222-2222-4222-8222-000000000003":{"title":"send th
+18:04:13 1 day morning | 1 of 3 | water the plants | 08:00 | send the report to anna and the whole team | 09:30 | of 11 done, 9 to go | work | 1 of 4 | send the report to anna and the whole team | 09:30 | call the bank | 14:00 | invoice | 1 day late | standup | 10:00 | home | 0 of 3 | buy milk
+18:04:23 tapped drink water
+18:04:23 question true
+18:04:36 tapped read 20 pages
+18:04:36 question true
+18:04:49 tapped no alcohol
+18:04:49 question true
+18:05:03 tapped choose a habit
+18:05:03 by a tap true
+18:05:10 tapped run
+18:05:10 question true
+18:05:23 tapped choose a habit
+18:05:23 by a tap true
+18:05:30 tapped no alcohol
+18:05:30 question true
+18:05:43 tapped choose a habit
+18:05:43 by a tap true
+18:05:50 tapped stretch
+18:05:50 question true
+18:05:56 1 habits drink water | run | &#128293; 2 | no alcohol | read 20 pages | &#128293; 7 | stretch | &#128293; day 10/100 | no alcohol | &#128293; day 14/30
+18:05:59 2 pid after kill ERR Command failed: adb shell pidof com.todolnik.app
+18:06:08 tapped complete: send the report to anna and the whole team
+18:06:14 2 texts morning | 2 of 3 | water the plants | 08:00 | send the report to anna and the whole team | 09:30 | of 11 done, 8 to go | work | 2 of 4 | send the report to anna and the whole team | 09:30 | call the bank | 14:00 | invoice | 1 day late | standup | 10:00 | home | 0 of 3 | buy milk
+18:06:16 tapped complete: buy milk
+18:06:19 2 marks send the report to anna and the whole team 12-27 true, buy milk 12-27 true front WidgetHost
+18:06:21 tapped undo: buy milk
+18:06:23 2 undone send the report to anna and the whole team 12-27 true, buy milk 12-27 true, buy milk 12-27 false
+18:06:26 tapped complete: buy milk
+18:06:34 tapped mark drink water
+18:06:37 tapped mark drink water
+18:06:41 tapped mark read 20 pages
+18:06:43 2 marks send the report to anna and the whole team 12-27 true, buy milk 12-27 true, buy milk 12-27 false, buy milk 12-27 true, drink water 12-27 +1, drink water 12-27 +1, read 20 pages 12-27 true front WidgetHost
+18:07:05 3 server send the report to anna and the whole team 2026-12-27, standup 2026-12-27, buy milk 2026-12-27 | drink water 5, read 20 pages 1, no alcohol 0, run 1, stretch 0
+18:07:05 3 marks buy milk 12-27 true sent, buy milk 12-27 false sent, buy milk 12-27 true sent
+18:07:12 tapped undo read 20 pages
+18:07:16 4 server false marks none
+18:07:23 tapped invoice
+18:07:28 5 invoice true MainActivity
+18:07:38 tapped new task
+18:07:43 5 new task true MainActivity
+18:07:52 tapped no alcohol
+18:07:57 5 no alcohol true MainActivity
+18:08:34 NOT FOUND x
+18:08:39 5 x false WidgetHost
+18:08:55 tapped 4 of 11 done today
+18:09:00 5 4 of 11 done today true MainActivity
+18:09:10 tapped run
+18:09:15 5 run true MainActivity
+18:09:36 tapped water the plants
+18:09:46 5 cold MainActivity
+18:10:38 8 alarm tag=*alarm*:com.todolnik.app.WIDGET_REFRESH           type=RTC tag=*alarm*:com.todolnik.app.WIDGET_REFRESH
+18:10:41 clock Sun Dec 27 11:59:02 UTC 2026
+18:11:49 8 after 12:00 by the alarm afternoon | 0 of 1 | 1 earlier | call the bank | 14:00 | of 11 done, 7 to go | work | 2 of 4 | call the bank | 14:00 | invoice | 1 day late | standup | 10:00 | send the report to anna and the whole team | 09:30 | home | 1 of 3 | water the plants | 08:00
+18:11:52 clock Sun Dec 27 18:05:02 UTC 2026
+18:11:56 8 evening evening | 0 of 1 | 2 earlier | read to kids | 20:30 | of 11 done, 7 to go | work | 2 of 4 | call the bank | 14:00 | invoice | 1 day late | standup | 10:00 | send the report to anna and the whole team | 09:30 | home | 1 of 3 | water the plants | 08:00
+18:11:58 clock Mon Dec 28 08:30:02 UTC 2026
+18:12:03 8 next day morning | 0 of 2 | water the plants | 08:00 | pay rent | 11:00 | of 9 done, 9 to go | work | 0 of 2 | call the bank | 14:00 | invoice | 2 days late | home | 0 of 3 | water the plants | 08:00 | read to kids | 20:30 | pay rent | 11:00
+18:12:09 8 habits drink water | run | &#128293; 2 | no alcohol | read 20 pages | stretch | &#128293; day 10/100 | no alcohol | &#128293; day 15/30
+18:12:12 clock Mon Dec 28 08:40:02 UTC 2026
+18:13:05 9 out open todolnik to see your day | open todolnik to see your day data 0
+18:13:05 errors 12-27 09:10:40.701 11343 11343 I WidgetHost: configuring 9
+12-27 09:10:40.705   524  2359 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+12-27 09:10:50.145 11343 11343 I WidgetHost: configured -1
+12-27 09:10:51.693 11343 11343 I WidgetHost: configuring 10
+12-27 09:10:51.703   524   979 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+12-27 09:10:52.449 11343 11343 I WidgetHost: configured 0
+12-27 09:10:53.985 11343 11343 I WidgetHost: configuring 11
+12-27 09:10:53.989   524   820 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+12-27 09:10:54.039 11343 11343 I WidgetHost: configuring 12
+12-27 09:10:54.042   524   820 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+12-27 09:11:05.472 11343 11343 I WidgetHost: configured -1
+12-27 09:11:05.516 11343 11343 I WidgetHost: configured 0
+12-27 09:11:07.016 11343 11343 I WidgetHost: configuring 13
+12-27 09:11:07.020   524   820 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+12-27 09:11:07.067 11343 11343 I WidgetHost: configuring 14
+12-27 09:11:07.070   524   903 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (realCallingUid=10192) (BAL_ALLOW_PENDING_INTENT) result code=0
+12-27 09:11:18.567 11343 11343 I WidgetHost: configured -1
+12-27 09:11:18.618 11343 11343 I WidgetHost: configured 0
+12-27 09:11:29.204   524   974 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE flg=0x10000000 cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-27 09:11:49.336   524   979 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE flg=0x10000000 cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-27 09:12:09.490   524   820 I ActivityTaskManager: START u0 {act=android.appwidget.action.APPWIDGET_CONFIGURE flg=0x10000000 cmp=com.todolnik.app/.WidgetHabitActivity (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
