@@ -8,8 +8,8 @@ import Sheet from './Sheet';
 const weekday = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
 
 /** A day from the calendar. A tap on a day is the choice: there is nothing to confirm. */
-export default function DateSheet({ title, note, tone = 'fd-tone tone-primary', value, deadline, hasShortcuts = false, onPick, onClose }: {
-    title: string; note?: string; tone?: string; value: string; deadline?: string | null;
+export default function DateSheet({ title, note, tone = 'fd-tone tone-primary', value, min, deadline, hasShortcuts = false, onPick, onClose }: {
+    title: string; note?: string; tone?: string; value: string; min?: string; deadline?: string | null;
     /** The three nearest days above the calendar. */
     hasShortcuts?: boolean; onPick: (date: string) => void; onClose: () => void;
 }) {
@@ -26,6 +26,6 @@ export default function DateSheet({ title, note, tone = 'fd-tone tone-primary', 
                 {name}<small>{deadline && date > deadline ? 'after deadline' : shortDate(date)}</small>
             </button>)}
         </div>}
-        <div className="fd-block"><MonthGrid value={value} deadline={deadline} onChange={date => close(() => onPick(date))} /></div>
+        <div className="fd-block"><MonthGrid value={value} min={min} deadline={deadline} onChange={date => close(() => onPick(date))} /></div>
     </>}</Sheet>;
 }

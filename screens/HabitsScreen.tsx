@@ -1,3 +1,4 @@
+import { readOpenDay, saveOpenDay } from '../utils/openDay';
 import { useHomePreferences } from '../context/HomePreferencesContext';
 import { isHabitCompletedForDate } from '../utils/dailyHabitProgress';
 import HabitIdeas from '../components/start/HabitIdeas';
@@ -73,10 +74,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     });
     
     // Use prop if provided, otherwise use local state
-    const [localCurrentDate, setLocalCurrentDate] = useState(() => {
-        const saved = localStorage.getItem('habitsCurrentDate');
-        return saved || getToday();
-    });
+    const [localCurrentDate, setLocalCurrentDate] = useState(() => readOpenDay('habitsCurrentDate'));
     
     // For Today view, always use today's date regardless of saved date
     // For other views, use the prop or local state
@@ -87,7 +85,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
     
     const setCurrentDate = propSetCurrentDate ?? ((date: string) => {
         setLocalCurrentDate(date);
-        localStorage.setItem('habitsCurrentDate', date);
+        saveOpenDay('habitsCurrentDate', date);
     });
 
     // Sync local state when prop changes (but not for Today view)
@@ -107,7 +105,7 @@ const HabitsScreen: React.FC<HabitsScreenProps> = ({
             // Update localStorage to today's date when on Today view
             if (localCurrentDate !== today) {
                 setLocalCurrentDate(today);
-                localStorage.setItem('habitsCurrentDate', today);
+                saveOpenDay('habitsCurrentDate', today);
             }
         }
     }, [embedded, habitView, today, propSetCurrentDate, propCurrentDate, localCurrentDate]);

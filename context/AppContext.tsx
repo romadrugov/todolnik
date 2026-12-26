@@ -435,7 +435,6 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       syncPendingOperations,
       setHabits,
       isOnline,
-      isMutating,
       setIsMutating,
       updateLastSyncSuccessAt,
       getCurrentUserId,

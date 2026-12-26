@@ -31,8 +31,6 @@ interface UseHabitsParams {
   setHabits: Dispatch<SetStateAction<Habit[]>>;
   /** Whether the device is currently online */
   isOnline: boolean;
-  /** Whether mutations are in progress */
-  isMutating: boolean;
   /** Setter for isMutating state */
   setIsMutating: Dispatch<SetStateAction<boolean>>;
   /** Function to update lastSyncSuccessAt timestamp */
@@ -175,7 +173,6 @@ export const useHabits = ({
   syncPendingOperations,
   setHabits,
   isOnline,
-  isMutating,
   setIsMutating,
   updateLastSyncSuccessAt,
   getCurrentUserId,
@@ -228,272 +225,108 @@ export const useHabits = ({
     finally { if (directWrites.current.get(key) === next) directWrites.current.delete(key); }
   }, [getCurrentUserId, habitsRef, pendingHabitCompletions, setHabits, updateLastSyncSuccessAt]);
   /**
-   * Add a new habit
-   * Uses optimistic updates and handles network errors gracefully
+   * Edits of habits are saved one after another: none is dropped because something else is being saved.
+   * The user is checked again when the turn comes.
    */
+  const lastEdit = useRef<Promise<void>>(Promise.resolve());
+  const inTurn = useCallback((name: string, edit: (userId: string) => Promise<void>): Promise<void> => {
+    const userId = getCurrentUserId();
+    const next = lastEdit.current.catch(() => {}).then(async () => {
+      if (!userId || getCurrentUserId() !== userId) {
+        logger.error(`${name}: No authenticated user - aborting`, undefined, 'useHabits');
+        throw new Error('No authenticated user. Please sign in again.');
+      }
+      setIsMutating(true);
+      try { await edit(userId); }
+      finally { setIsMutating(false); }
+    });
+    lastEdit.current = next;
+    return next;
+  }, [getCurrentUserId, setIsMutating]);
+
+  /** Changes the habits also for the edit that is next in turn, without waiting for a render. */
+  const change = useCallback((next: (habits: Habit[]) => Habit[]) => {
+    habitsRef.current = next(habitsRef.current);
+    setHabits(next);
+  }, [habitsRef, setHabits]);
+
+  /** Sends an edit that is already on the screen, or queues it while offline. A failed one is taken back. */
+  const persistEdit = useCallback(async (
+    send: () => PromiseLike<{ error: unknown }>, queued: Pick<SyncOperation, 'type' | 'data'>[], undo: () => void, failure: string,
+  ) => {
+    try {
+      if (isOnline) {
+        const { error } = await retryWithBackoff(async () => await send());
+        if (error) throw error;
+        updateLastSyncSuccessAt();
+      } else {
+        for (const operation of queued) await addToSyncQueue({ ...operation, table: 'habits' });
+      }
+    } catch (error) {
+      undo();
+      await handleApiError(error, failure);
+      throw error;
+    }
+  }, [isOnline, updateLastSyncSuccessAt]);
+
+  /** Add a new habit */
   const addHabit = useCallback(
-    async (habitData: Omit<Habit, 'id' | 'completedOn' | 'position' | 'userId'>) => {
-      const currentUserId = getCurrentUserId();
-      if (!currentUserId) {
-        logger.error('addHabit: No authenticated user - aborting', undefined, 'useHabits');
-        throw new Error('No authenticated user. Please sign in again.');
-      }
-
-      if (isMutating) {
-        logger.warn('addHabit: Already mutating, skipping', undefined, 'useHabits');
-        return;
-      }
-
-      setIsMutating(true);
-
-      // Generate ID and set position
-      const newHabitId = uuidv4();
-      const maxPosition = habits.length > 0 ? Math.max(...habits.map((h) => h.position)) : -1;
-      const newPosition = maxPosition + 1;
-
-      const newHabit: Habit = {
+    (habitData: Omit<Habit, 'id' | 'completedOn' | 'position' | 'userId'>) => inTurn('addHabit', async (userId) => {
+      const habit: Habit = {
         ...habitData,
-        id: newHabitId,
+        id: uuidv4(),
         completedOn: [],
-        position: newPosition,
-        userId: currentUserId,
+        position: Math.max(-1, ...habitsRef.current.map((h) => h.position)) + 1,
+        userId,
       };
-
-      // Optimistic update
-      setHabits((prev) => [...prev, newHabit]);
-
-      try {
-        if (isOnline) {
-          const supabaseHabit = mapAppHabitToSupabaseHabit(newHabit);
-          const { error } = await retryWithBackoff(async () => {
-            return await supabase.from('habits').insert([supabaseHabit]);
-          });
-
-          if (error) {
-            // Rollback optimistic update
-            setHabits((prev) => prev.filter((h) => h.id !== newHabitId));
-            await handleApiError(error, 'Failed to create habit');
-            throw error;
-          }
-
-          updateLastSyncSuccessAt();
-        } else {
-          // Offline - add to sync queue
-          await addToSyncQueue({
-            type: 'insert',
-            table: 'habits',
-            data: mapAppHabitToSupabaseHabit(newHabit) as unknown as Record<string, unknown>,
-          });
-        }
-      } catch (error) {
-        // Rollback optimistic update
-        setHabits((prev) => prev.filter((h) => h.id !== newHabitId));
-        await handleApiError(error, 'Failed to create habit');
-        throw error;
-      } finally {
-        setIsMutating(false);
-      }
-    },
-    [habits, isOnline, isMutating, setIsMutating, getCurrentUserId, setHabits, updateLastSyncSuccessAt]
+      const row = mapAppHabitToSupabaseHabit(habit);
+      change((prev) => [...prev, habit]);
+      await persistEdit(() => supabase.from('habits').insert([row] as never), [{ type: 'insert', data: row }],
+        () => change((prev) => prev.filter((h) => h.id !== habit.id)), 'Failed to create habit');
+    }),
+    [inTurn, change, persistEdit, habitsRef]
   );
 
-  /**
-   * Update an existing habit
-   */
+  /** Update an existing habit */
   const updateHabit = useCallback(
-    async (habit: Habit) => {
-      const currentUserId = getCurrentUserId();
-      if (!currentUserId) {
-        logger.error('updateHabit: No authenticated user - aborting', undefined, 'useHabits');
-        throw new Error('No authenticated user. Please sign in again.');
-      }
-
-      if (isMutating) {
-        logger.warn('updateHabit: Already mutating, skipping', undefined, 'useHabits');
-        return;
-      }
-
-      setIsMutating(true);
-
-      // Store previous state for rollback
-      const previousHabits = habits;
-      const previousHabit = previousHabits.find((h) => h.id === habit.id);
-
-      // Optimistic update
-      setHabits((prev) => prev.map((h) => (h.id === habit.id ? habit : h)));
-
-      try {
-        if (isOnline) {
-          const supabaseHabit = mapAppHabitToSupabaseHabit(habit);
-          const { error } = await retryWithBackoff(async () => {
-            return await supabase.from('habits').upsert([supabaseHabit]);
-          });
-
-          if (error) {
-            // Rollback optimistic update
-            if (previousHabit) {
-              setHabits((prev) => prev.map((h) => (h.id === habit.id ? previousHabit : h)));
-            } else {
-              setHabits((prev) => prev.filter((h) => h.id !== habit.id));
-            }
-            await handleApiError(error, 'Failed to update habit');
-            throw error;
-          }
-
-          updateLastSyncSuccessAt();
-        } else {
-          // Offline - add to sync queue
-          await addToSyncQueue({
-            type: 'update',
-            table: 'habits',
-            data: mapAppHabitToSupabaseHabit(habit) as unknown as Record<string, unknown>,
-          });
-        }
-      } catch (error) {
-        // Rollback optimistic update
-        if (previousHabit) {
-          setHabits((prev) => prev.map((h) => (h.id === habit.id ? previousHabit : h)));
-        } else {
-          setHabits((prev) => prev.filter((h) => h.id !== habit.id));
-        }
-        await handleApiError(error, 'Failed to update habit');
-        throw error;
-      } finally {
-        setIsMutating(false);
-      }
-    },
-    [habits, isOnline, isMutating, setIsMutating, getCurrentUserId, setHabits, updateLastSyncSuccessAt]
+    (edited: Habit) => inTurn('updateHabit', async () => {
+      const previous = habitsRef.current.find((h) => h.id === edited.id);
+      // The order is changed only by `updateHabitOrder`, maybe since this edit was started.
+      const habit = previous ? { ...edited, position: previous.position } : edited;
+      const row = mapAppHabitToSupabaseHabit(habit);
+      change((prev) => prev.map((h) => (h.id === habit.id ? habit : h)));
+      await persistEdit(() => supabase.from('habits').upsert([row] as never), [{ type: 'update', data: row }],
+        () => { if (previous) change((prev) => prev.map((h) => (h.id === habit.id ? withHabitCompletion(previous, h) : h))); }, 'Failed to update habit');
+    }),
+    [inTurn, change, persistEdit, habitsRef]
   );
 
-  /**
-   * Update the order of habits
-   */
+  /** Update the order of habits. Only the order is taken from the passed ones: they can be older than the last edit. */
   const updateHabitOrder = useCallback(
-    async (reorderedHabits: Habit[]) => {
-      const currentUserId = getCurrentUserId();
-      if (!currentUserId) {
-        logger.error('updateHabitOrder: No authenticated user - aborting', undefined, 'useHabits');
-        throw new Error('No authenticated user. Please sign in again.');
-      }
-
-      if (isMutating) {
-        logger.warn('updateHabitOrder: Already mutating, skipping', undefined, 'useHabits');
-        return;
-      }
-
-      setIsMutating(true);
-
-      // Store previous state for rollback
-      const previousHabits = habits;
-
-      // Update positions based on new order
-      const habitsWithNewPositions = reorderedHabits.map((habit, index) => ({
-        ...habit,
-        position: index,
-      }));
-
-      // Optimistic update
-      setHabits(habitsWithNewPositions);
-
-      try {
-        if (isOnline) {
-          const updates = habitsWithNewPositions.map(mapAppHabitToSupabaseHabit);
-          const { error } = await retryWithBackoff(async () => {
-            return await supabase.from('habits').upsert(updates);
-          });
-
-          if (error) {
-            // Rollback optimistic update
-            setHabits(previousHabits);
-            await handleApiError(error, 'Failed to update habit order');
-            throw error;
-          }
-
-          updateLastSyncSuccessAt();
-        } else {
-          // Offline - add to sync queue
-          for (const habit of habitsWithNewPositions) {
-            await addToSyncQueue({
-              type: 'update',
-              table: 'habits',
-              data: mapAppHabitToSupabaseHabit(habit) as unknown as Record<string, unknown>,
-            });
-          }
-        }
-      } catch (error) {
-        // Rollback optimistic update
-        setHabits(previousHabits);
-        await handleApiError(error, 'Failed to update habit order');
-        throw error;
-      } finally {
-        setIsMutating(false);
-      }
-    },
-    [habits, isOnline, isMutating, setIsMutating, getCurrentUserId, setHabits, updateLastSyncSuccessAt]
+    (reorderedHabits: Habit[]) => inTurn('updateHabitOrder', async () => {
+      const withPositions = (positions: Map<string, number>) => (list: Habit[]) => list
+        .map((h) => ({ ...h, position: positions.get(h.id) ?? h.position }))
+        .sort((a, b) => a.position - b.position);
+      const before = new Map<string, number>(habitsRef.current.map((h) => [h.id, h.position]));
+      const after = new Map<string, number>(reorderedHabits.map((h, index) => [h.id, index]));
+      change(withPositions(after));
+      const rows = habitsRef.current.filter((h) => after.has(h.id)).map(mapAppHabitToSupabaseHabit);
+      await persistEdit(() => supabase.from('habits').upsert(rows as never), rows.map((data) => ({ type: 'update', data })),
+        () => change(withPositions(before)), 'Failed to update habit order');
+    }),
+    [inTurn, change, persistEdit, habitsRef]
   );
 
-  /**
-   * Delete a habit
-   */
+  /** Delete a habit */
   const deleteHabit = useCallback(
-    async (habitId: string) => {
-      const currentUserId = getCurrentUserId();
-      if (!currentUserId) {
-        logger.error('deleteHabit: No authenticated user - aborting', undefined, 'useHabits');
-        throw new Error('No authenticated user. Please sign in again.');
-      }
-
-      if (isMutating) {
-        logger.warn('deleteHabit: Already mutating, skipping', undefined, 'useHabits');
-        return;
-      }
-
-      setIsMutating(true);
-
-      // Store previous state for rollback
-      const previousHabits = habits;
-      const habitToDelete = previousHabits.find((h) => h.id === habitId);
-
-      // Optimistic update
-      setHabits((prev) => prev.filter((h) => h.id !== habitId));
+    (habitId: string) => inTurn('deleteHabit', async () => {
+      const deleted = habitsRef.current.find((h) => h.id === habitId);
+      change((prev) => prev.filter((h) => h.id !== habitId));
       addPendingDeletion('habits', habitId);
-
-      try {
-        if (isOnline) {
-          const { error } = await retryWithBackoff(async () => {
-            return await supabase.from('habits').delete().eq('id', habitId);
-          });
-
-          if (error) {
-            // Rollback optimistic update
-            if (habitToDelete) {
-              setHabits((prev) => [...prev, habitToDelete].sort((a, b) => a.position - b.position));
-            }
-            await handleApiError(error, 'Failed to delete habit');
-            throw error;
-          }
-
-          updateLastSyncSuccessAt();
-        } else {
-          // Offline - add to sync queue
-          await addToSyncQueue({
-            type: 'delete',
-            table: 'habits',
-            data: { id: habitId } as unknown as Record<string, unknown>,
-          });
-        }
-      } catch (error) {
-        // Rollback optimistic update
-        if (habitToDelete) {
-          setHabits((prev) => [...prev, habitToDelete].sort((a, b) => a.position - b.position));
-        }
-        await handleApiError(error, 'Failed to delete habit');
-        throw error;
-      } finally {
-        setIsMutating(false);
-      }
-    },
-    [habits, isOnline, isMutating, setIsMutating, getCurrentUserId, setHabits, updateLastSyncSuccessAt]
+      await persistEdit(() => supabase.from('habits').delete().eq('id', habitId), [{ type: 'delete', data: { id: habitId } }],
+        () => { if (deleted) change((prev) => [...prev, deleted].sort((a, b) => a.position - b.position)); }, 'Failed to delete habit');
+    }),
+    [inTurn, change, persistEdit, habitsRef]
   );
 
   /**
