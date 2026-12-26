@@ -5,7 +5,7 @@ import type { Habit } from '../../types';
 import { daysSinceWeekStart, getDayOfWeekAbbr, getToday, orderWeekdays } from '../../utils/dateUtils';
 import { getChallenge } from '../../utils/habitChallenge';
 import { feedTone } from '../../utils/listColors';
-import { dayCounter, firstDay, habitStat, isFull, listStats, periodDays, periodStart, rate, shiftPeriod, sumDays, type DayStat, type Period } from '../../utils/stats';
+import { dayCounter, firstDay, habitStat, isFull, listStats, periodDays, periodStart, rate, shiftPeriod, sortBySteadiness, sumDays, type DayStat, type Period } from '../../utils/stats';
 import { Eater } from './DotEater';
 import { formatAmount, habitStreak } from './habitDay';
 import { HabitMonth, PeriodNav, StreakFlame } from './HabitParts';
@@ -23,9 +23,6 @@ function periodName(period: Period, start: string, today: string): string {
     const days = periodDays('week', start);
     return `${words(days[0], { month: 'short', day: 'numeric' })} – ${words(days[6], { month: 'short', day: 'numeric' })}`;
 }
-/** "in november", "last week". */
-const before = (period: Period, start: string, today: string) => period === 'week'
-    ? start === shiftPeriod('week', periodStart('week', today), -1) ? 'last week' : 'the week before' : `in ${periodName(period, start, today)}`;
 
 const dayText = (day: DayStat, today: string) => day.date > today ? 'still ahead' : day.total ? `${day.done} of ${day.total} done` : 'nothing was planned';
 
@@ -95,12 +92,10 @@ export default function StatsSheet({ onDay, onClose }: { onDay: (date: string) =
     const sum = sumDays(days, today);
     const share = rate(sum);
     const previous = shiftPeriod(period, start, -1);
-    const last = start > first ? rate(sumDays(periodDays(period, previous).map(count), today)) : null;
-    const change = share === null || last === null ? '' : share === last ? `the same as ${before(period, previous, today)}` : `${share > last ? 'up' : 'down'} from ${last}% ${before(period, previous, today)}`;
     const day = count(selected);
     const busyLists = useMemo(() => listStats(tasks, lists, dates), [tasks, lists, dates]);
     const mostDone = busyLists[0]?.done ?? 1;
-    const shownHabits = habits.filter(habit => habit.startDate <= dates[dates.length - 1]).sort((a, b) => a.position - b.position);
+    const shownHabits = useMemo(() => sortBySteadiness(habits.filter(habit => habit.startDate <= dates[dates.length - 1]), dates, today), [habits, dates, today]);
     /** The calendar of a habit opens on the month in question. */
     const month = (dates[dates.length - 1] > today ? today : dates[dates.length - 1]).slice(0, 7);
 
@@ -115,7 +110,7 @@ export default function StatsSheet({ onDay, onClose }: { onDay: (date: string) =
                     <PeriodNav name={periodName(period, start, today)} unit={period} onPrevious={start > first ? () => go(period, previous) : undefined}
                         onNext={shiftPeriod(period, start, 1) <= today ? () => go(period, shiftPeriod(period, start, 1)) : undefined} />
                     <div className="sx-total"><b className="fd-num">{share === null ? '–' : `${share}%`}</b>
-                        <span>{share === null ? dates.includes(today) ? 'nothing done yet' : 'nothing was planned' : `${formatAmount(sum.done)} of ${formatAmount(sum.total)} done`}{change && <small>{change}</small>}</span></div>
+                        <span>{share === null ? dates.includes(today) ? 'nothing done yet' : 'nothing was planned' : `${formatAmount(sum.done)} of ${formatAmount(sum.total)} done`}</span></div>
                     {period === 'month' ? <Month days={days} selected={selected} onSelect={setSelected} />
                         : period === 'week' ? <Bars selected={selected} onSelect={setSelected} bars={days.map(item => ({
                             key: item.date, name: getDayOfWeekAbbr(item.date).slice(0, 2).toLowerCase(), isNow: item.date === today, isAhead: item.date > today, share: item.date > today ? null : rate(item) ?? 0, label: `${words(item.date, { weekday: 'long' })}: ${dayText(item, today)}`,

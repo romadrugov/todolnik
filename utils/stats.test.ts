@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Habit, List, Task } from '../types';
-import { dayCounter, firstDay, habitStat, listStats, periodDays, periodStart, rate, shiftPeriod, sumDays } from './stats';
+import { dayCounter, firstDay, habitStat, listStats, periodDays, periodStart, rate, shiftPeriod, sortBySteadiness, sumDays } from './stats';
 
 // Wednesday
 beforeEach(() => { vi.useFakeTimers({ now: new Date(2026, 11, 23, 12) }); });
@@ -41,6 +41,12 @@ describe('statistics', () => {
         const week = periodDays('week', '2026-12-21');
         expect(habitStat(habit({ completedOn: ['2026-12-21'] }), week)).toEqual({ done: 1, total: 2, slips: 0 });
         expect(habitStat(habit({ type: 'avoid', completedOn: ['2026-12-22'] }), week)).toEqual({ done: 2, total: 3, slips: 1 });
+    });
+    it('put the steadiest habit first, equal ones by their streak, and one without days last', () => {
+        const days = periodDays('week', '2026-12-21'), both = ['2026-12-21', '2026-12-22'];
+        const all = [habit({ id: 'loose', completedOn: ['2026-12-21'] }), habit({ id: 'new', startDate: '2026-12-23' }), habit({ id: 'steady', startDate: '2026-12-21', completedOn: both }),
+            habit({ id: 'long', completedOn: ['2026-12-20', ...both] }), habit({ id: 'slip', type: 'avoid', completedOn: ['2026-12-21'] })];
+        expect(sortBySteadiness(all, days).map(item => item.id)).toEqual(['long', 'steady', 'slip', 'loose', 'new']);
     });
     it('sort lists by the tasks done and leave out idle ones', () => {
         const other = { ...list, id: 'o' };
