@@ -371,3 +371,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.20.0: [CI #51892879614](https://github.com/romadrugov/todolnik/actions/runs/51892879614) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6027). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.20.0-build.75.1). Physical-device check by the owner remains pending.
+
+### Android 0.21.1 — habits over their goal, moves and subtasks
+
+- Web 0.21.1 is merged: a habit can record more than its goal; moves of repeating tasks, the last subtask of a day, a new day that starts with today, tomorrow's page and edits of habits are fixed.
+- The native code is unchanged, so the emulator check of 0.19.5 was not repeated. versionName 0.21.1, versionCode 6028. Requested by the owner.
+- Not verified: anything on a physical device.
