@@ -2,6 +2,7 @@ import SnackbarHost from './components/feed/snackbar';
 import type { HomeItem } from './utils/unifiedHome';
 import { useAppSettings } from './utils/appSettings';
 import { useEveningCheckin } from './utils/useEveningCheckin';
+import { useWidgets, useWidgetTarget } from './utils/useWidgets';
 import { normalizeHomeView, persistentView, readLocationView, readRestorableView, resolveStartupView, viewUrl } from './utils/navigation';
 import { useDesktopLayout } from './utils/useDesktopLayout';
 import { isSeenMidnight, readOpenDay, saveOpenDay } from './utils/openDay';
@@ -15,6 +16,7 @@ import { logger } from './utils/logger';
 
 // Components
 import BarColor from './components/BarColor';
+import WidgetSheet from './components/WidgetSheet';
 import Header from './components/Header';
 import BottomNav from './components/BottomNav';
 
@@ -27,7 +29,7 @@ import AddHabitScreen from './screens/AddHabitScreen';
 import type { HabitIdea } from './components/start/starters';
 import type { HabitForm } from './components/editor/habitForm';
 import type { TaskForm } from './components/editor/taskForm';
-import { holdsBack, holdsHashChange } from './utils/leaveGuard';
+import { holdsBack, holdsHashChange, isHeld } from './utils/leaveGuard';
 import ProfileScreen from './screens/ProfileScreen';
 import ListDetailScreen from './screens/ListDetailScreen';
 import EditSubtaskScreen from './screens/EditSubtaskScreen';
@@ -83,6 +85,7 @@ function App() {
     // Subscribing here also redraws the home screen when the week start changes.
     const { unified } = useAppSettings();
     useEveningCheckin(tasks, habits, lists, user?.id, !isFetching);
+    const areWidgetsReady = useWidgets();
     const [view, setView] = useState<View>(() =>
         resolveStartupView(window.location.hash, localStorage.getItem('lastView'), unified)
     );
@@ -838,6 +841,21 @@ function App() {
     const habitStart = (date: string) => date > getToday() ? getToday() : date;
     const handleAddHabit = (dateForNewHabit: string, idea?: HabitIdea) => openHabitEditor({ startDate: habitStart(dateForNewHabit), ...idea });
 
+    /** What a tap on a widget of the phone opens. It is shown over the feed of today. */
+    const [widgetTarget, setWidgetTarget] = useState<{ name: string; at: number } | null>(null);
+    useWidgetTarget(areWidgetsReady, name => {
+        // An unsaved draft is worth more than the tap.
+        if (isHeld()) return;
+        setCurrentDate(getToday());
+        if (view !== 'tasks' || subtaskToEdit) navigateTo('tasks');
+        setWidgetTarget({ name, at: Date.now() });
+    });
+    useEffect(() => {
+        if (widgetTarget?.name !== 'new' || view !== 'tasks') return;
+        setWidgetTarget(null);
+        handleAddTask(getToday());
+    }, [widgetTarget, view]);
+
     const handleDoneAddHabit = () => {
         // Close the editor even if the WebView no longer has a usable back entry.
         navigateTo(unified ? 'tasks' : 'habits', false);
@@ -1153,6 +1171,8 @@ function App() {
         <div className="desktop-app app-height w-screen overflow-hidden font-sans antialiased relative">
             <BarColor color="var(--bar-page)" />
             {renderContent()}
+            {widgetTarget && view === 'tasks' && <WidgetSheet key={widgetTarget.at} target={widgetTarget.name} onClose={() => setWidgetTarget(null)}
+                onDay={setCurrentDate} onEditTask={handleEditTask} onEditHabit={openHabitEditor} />}
             <SnackbarHost />
         </div>
     );

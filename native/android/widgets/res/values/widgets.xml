@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Every widget is there twice, once for each theme of the phone. 0 is visible, 2 is gone. -->
+    <integer name="widget_light">0</integer>
+    <integer name="widget_dark">2</integer>
+    <string name="widget_day">whole day</string>
+    <string name="widget_day_about">everything planned for today, to tick off</string>
+    <string name="widget_time">right now</string>
+    <string name="widget_time_about">tasks of the morning, the afternoon or the evening</string>
+    <string name="widget_habit">habit</string>
+    <string name="widget_habit_about">one habit with its button</string>
+    <string name="widget_snake">challenge</string>
+    <string name="widget_snake_about">the way to the goal, day by day</string>
+</resources>

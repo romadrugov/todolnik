@@ -56,8 +56,6 @@ object Reminders {
         JSONArray()
     }
 
-    private fun JSONArray.objects() = (0 until length()).mapNotNull { optJSONObject(it) }
-
     /** Records hold the local time, so a reminder for 09:00 comes at 09:00 in any time zone. */
     private fun timeOf(record: JSONObject): Long? = try {
         LocalDateTime.parse(record.getString("at")).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -90,7 +88,9 @@ object Reminders {
         val shownUntil = minOf(prefs(context).getLong(SHOWN_UNTIL, now), now)
         for (record in list(context, RECORDS).objects()) {
             val time = timeOf(record) ?: continue
-            if (time > shownUntil && time <= now && now - time <= GRACE_MS) show(context, record)
+            // Ticked in a widget, and the page has not been open since to take the reminder out.
+            val isTicked = WidgetStore.isTicked(context, record.optString("taskId"), record.optString("dueDate"))
+            if (time > shownUntil && time <= now && now - time <= GRACE_MS && !isTicked) show(context, record)
         }
         prefs(context).edit().putLong(SHOWN_UNTIL, now).commit()
     }
@@ -183,6 +183,7 @@ class TodolnikRemindersReceiver : BroadcastReceiver() {
             val dueDate = intent.getStringExtra("dueDate") ?: return
             Reminders.note(context, taskId, dueDate)
             Reminders.hide(context, intent.getStringExtra(Reminders.EXTRA_TAG) ?: "")
+            Widgets.refresh(context)
             TodolnikRemindersPlugin.onNoted?.invoke()
         } else {
             Reminders.check(context)
