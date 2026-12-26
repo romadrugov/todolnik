@@ -34,6 +34,7 @@ const clockText = (seconds: number) => `${String(Math.floor(seconds / 60)).padSt
 
 /**
  * Timer of a goal in minutes: down to zero for a habit to do, up for one to avoid.
+ * It stops at the goal; started again from there, it counts the time over the goal.
  * Measured time is never lost: closing the sheet keeps it as well.
  */
 export default function TimerSheet({ habit, date, tone, onSave, onClose }: {
@@ -44,9 +45,10 @@ export default function TimerSheet({ habit, date, tone, onSave, onClose }: {
     const saved = habit.currentProgress?.[date] ?? 0;
     const target = habit.goalTarget ?? 1;
     const isDo = habit.type === 'do';
-    const limit = isDo ? target * 60 : Infinity;
+    const goal = target * 60;
     /** Seconds of the day before the last start. By the system time, so a locked phone does not stop it. */
     const [clock, setClock] = useState<{ banked: number; startedAt: number | null }>({ banked: saved * 60, startedAt: null });
+    const limit = isDo && clock.banked < goal ? goal : Infinity;
     const [now, setNow] = useState(Date.now);
     const [hasRun, setHasRun] = useState(false);
     const isSaved = useRef(false);
@@ -54,8 +56,9 @@ export default function TimerSheet({ habit, date, tone, onSave, onClose }: {
     const secondsAt = (time: number) => Math.min(limit, clock.banked + (clock.startedAt === null ? 0 : Math.max(0, Math.floor((time - clock.startedAt) / 1000))));
     const seconds = secondsAt(now);
     const isRunning = clock.startedAt !== null;
-    const isDone = isDo && seconds >= limit;
-    const minutesOf = (total: number) => !isDo ? Math.floor(total / 60) : total >= limit ? target : Math.min(target - 1, Math.round(total / 60));
+    const isDone = isDo && seconds >= goal;
+    const isOver = isDone && (isRunning || seconds > goal);
+    const minutesOf = (total: number) => !isDo ? Math.floor(total / 60) : total >= goal ? Math.max(target, Math.floor(total / 60)) : Math.min(target - 1, Math.round(total / 60));
     const minutes = minutesOf(seconds);
 
     useEffect(() => {
@@ -69,8 +72,8 @@ export default function TimerSheet({ habit, date, tone, onSave, onClose }: {
     useEffect(() => {
         if (isDone && !wasDone.current) showParty(tone);
         wasDone.current = isDone;
-        if (isDone && isRunning) setClock({ banked: limit, startedAt: null });
-    }, [isDone, isRunning, limit, tone]);
+        if (isDone && isRunning && limit === goal) setClock({ banked: goal, startedAt: null });
+    }, [isDone, isRunning, limit, goal, tone]);
 
     const toggle = () => {
         const time = Date.now();
@@ -103,21 +106,21 @@ export default function TimerSheet({ habit, date, tone, onSave, onClose }: {
             <p className="fd-note">{habitNote(withProgress(habit, date, minutes), date)}</p>
         </div>
         <div className="fd-timer">
-            <Ring fraction={Math.min(1, seconds / (target * 60))} isRunning={isRunning} />
-            {isDone ? <span className="fd-shape shape-burst"><Check size={64} strokeWidth={2.5} aria-label="done" /></span>
-                : <div role="timer" aria-label={isDo ? 'time left' : 'time spent'}>
-                    <b className="fd-num">{clockText(isDo ? limit - seconds : seconds)}</b>
-                    <span className="fd-note">{isDo ? 'left' : `of ${target} min`}</span>
+            <Ring fraction={Math.min(1, seconds / goal)} isRunning={isRunning} />
+            {isDone && !isOver ? <span className="fd-shape shape-burst"><Check size={64} strokeWidth={2.5} aria-label="done" /></span>
+                : <div role="timer" aria-label={isDo && !isOver ? 'time left' : 'time spent'}>
+                    <b className="fd-num">{clockText(isDo && !isOver ? goal - seconds : seconds)}</b>
+                    <span className="fd-note">{isDo && !isOver ? 'left' : `of ${target} min`}</span>
                 </div>}
         </div>
         <div className="fd-timer-actions">
             <button type="button" className="fd-round" aria-label="reset" disabled={!isRunning && seconds === saved * 60} onClick={reset}><RotateCcw size={24} aria-hidden="true" /></button>
-            <button type="button" className={`fd-play ${isRunning ? 'is-on' : ''}`} disabled={isDone} onClick={toggle}>
-                {isDone ? 'goal reached' : isRunning ? <><Pause size={28} fill="currentColor" aria-hidden="true" />pause</>
-                    : <><Play size={28} fill="currentColor" aria-hidden="true" />{hasRun ? 'go on' : 'start'}</>}
+            <button type="button" className={`fd-play ${isRunning ? 'is-on' : ''}`} onClick={toggle}>
+                {isRunning ? <><Pause size={28} fill="currentColor" aria-hidden="true" />pause</>
+                    : <><Play size={28} fill="currentColor" aria-hidden="true" />{hasRun || isDone ? 'go on' : 'start'}</>}
             </button>
         </div>
         <h3>minutes on this day</h3>
-        <NumberField label="minutes on this day" value={minutes} max={isDo ? target : undefined} step={step} onChange={setMinutes} />
+        <NumberField label="minutes on this day" value={minutes} step={step} onChange={setMinutes} />
     </>}</Sheet>;
 }

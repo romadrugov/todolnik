@@ -38,14 +38,15 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); });
 
-it('saves a typed amount, no more than the goal of a habit to do', async () => {
+it('saves a typed amount, also over the goal of a habit to do', async () => {
     await show({ currentProgress: { [today]: 12 } });
     await openGoal();
     await type('20');
     expect(sheet()!.textContent).toContain('10 pages to go');
     await type('99');
+    expect(sheet()!.textContent).toContain('done · 99 of 30 pages');
     await click('save');
-    expect(progress).toHaveBeenLastCalledWith('h', today, 30);
+    expect(progress).toHaveBeenLastCalledWith('h', today, 99);
     expect(sheet()).toBeNull();
 });
 it('lets a habit to avoid go over its limit', async () => {
@@ -66,6 +67,32 @@ it('counts down, stops at zero and saves the goal', async () => {
     expect(sheet()!.querySelector('[aria-label="done"]')).not.toBeNull();
     await click('save 2 min');
     expect(progress).toHaveBeenCalledWith('h', today, 2);
+});
+it('goes on over the goal of a timer only when asked to', async () => {
+    await show({ goalType: 'time', goalTarget: 2, currentProgress: { [today]: 1 } });
+    await openGoal();
+    await click('start');
+    await act(async () => { vi.advanceTimersByTime(600_000); });
+    expect(button('save 2 min')).toBeTruthy();
+    await click('go on');
+    await act(async () => { vi.advanceTimersByTime(185_000); });
+    expect(sheet()!.textContent).toContain('05:05');
+    await click('save 5 min');
+    expect(progress).toHaveBeenCalledWith('h', today, 5);
+});
+it('takes typed minutes over the goal', async () => {
+    await show({ goalType: 'time', goalTarget: 20 });
+    await openGoal();
+    await type('45');
+    await click('save 45 min');
+    expect(progress).toHaveBeenCalledWith('h', today, 45);
+});
+it('adds over the goal in the sheet of the habit', async () => {
+    await show({ goalTarget: 5, currentProgress: { [today]: 5 } });
+    await openGoal();
+    await click('plus 1');
+    await click('plus 1');
+    expect(progress.mock.calls).toEqual([['h', today, 6], ['h', today, 7]]);
 });
 it('keeps measured time when the sheet is closed, and can take it back', async () => {
     await show({ goalType: 'time', goalTarget: 60, currentProgress: { [today]: 10 } });
@@ -118,15 +145,16 @@ it('opens the sheet instead of clearing a full day, and ignores a tap right afte
     await openGoal();
     expect(sheet()).not.toBeNull();
     await click('minus 1');
-    expect(toggle.mock.calls.slice(1)).toEqual([['h', today, 0]]);
+    await click('plus 1');
+    expect(toggle.mock.calls.slice(1)).toEqual([['h', today, 0], ['h', today, 'extra']]);
 });
 it('clears a full day in the week and can bring it back', async () => {
     store.current.toggleHabitCompletion = vi.fn().mockResolvedValue(undefined);
-    await show(glasses(3), { ...DEFAULT_HABIT_DISPLAY, view: 'Weekly' });
+    await show(glasses(5), { ...DEFAULT_HABIT_DISPLAY, view: 'Weekly' });
     await act(async () => host.querySelector<HTMLButtonElement>(`[data-weekly-date="${today}"] button`)!.click());
     expect(toggle).toHaveBeenCalledWith('h', today, -1);
     await click('undo');
-    expect(store.current.toggleHabitCompletion.mock.calls).toEqual(Array(3).fill(['h', today, 'increment']));
+    expect(store.current.toggleHabitCompletion.mock.calls).toEqual(Array(5).fill(['h', today, 'extra']));
 });
 it('picks a day with one tap and goes through years', async () => {
     const pick = vi.fn();
