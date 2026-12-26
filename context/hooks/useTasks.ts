@@ -19,7 +19,7 @@ import {
   patchTasksOnServer,
 } from '../services/taskSyncService';
 import { isRetryableError, retryWithBackoff } from '../../utils/retry';
-import { scheduleTaskReminder, cancelTaskReminder, cancelAllTaskReminders, updateAllTaskReminders } from '../../utils/notifications';
+import { scheduleTaskReminder, cancelTaskReminder, cancelAllTaskReminders, followCompletion, updateAllTaskReminders } from '../../utils/notifications';
 import { doesDateMatchRepeatPattern, getToday, isSubtaskForDate } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { addPendingDeletion } from '../services/pendingDeletionsRegistry';
@@ -783,6 +783,11 @@ export const useTasks = ({
         JSON.stringify(updatedSubtasks) !== JSON.stringify(task.subtasks || []);
 
       await updateTaskOrder(reorderedTasksWithPositions, { skipServerSync: true });
+
+      if (updatedTask.reminder) {
+        followCompletion(updatedTask, dateKey, (listsRef.current?.length ? listsRef.current : lists).find(list => list.id === task.listId)?.name)
+          .catch(error => logger.error('Error updating the reminder of a ticked task', error, 'useTasks'));
+      }
 
       if (isOnline) {
         const { error: rpcError } = await mergeTaskCompletionOnServer(

@@ -1,7 +1,7 @@
 // Utility functions for scheduling and managing task reminder notifications
 
-import { RepeatConfig } from '../types';
-import { doesDateMatchRepeatPattern, toLocalISOString, createLocalDateTimeFromDateAndTime } from './dateUtils';
+import type { Task } from '../types';
+import { isReminderDay, toLocalISOString, createLocalDateTimeFromDateAndTime } from './dateUtils';
 import { logger } from './logger';
 import { remindersAllowed } from './notificationSettings';
 import type { CheckinRecord } from './eveningCheckin';
@@ -410,7 +410,7 @@ export async function cancelNotificationsForList(listId: string): Promise<void> 
  * This should be called when tasks are loaded or updated
  */
 export async function updateAllTaskReminders(
-  tasks: Array<{ id: string; title: string; dueDate: string; reminder?: string | null; completedOn: string[]; repeat?: RepeatConfig | null; listId?: string }>,
+  tasks: Array<Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'reminder' | 'repeat' | 'skippedOn' | 'listId'>>>,
   lists?: Array<{ id: string; name: string }>
 ): Promise<void> {
   logger.debug('updateAllTaskReminders called', { tasksCount: tasks.length }, 'notifications');
@@ -473,34 +473,7 @@ export async function updateAllTaskReminders(
       date.setDate(date.getDate() + offset);
       const dateStr = toLocalISOString(date);
 
-      let shouldScheduleForDate = false;
-
-      if (!task.repeat) {
-        // Для неповторяющихся задач: только если dueDate совпадает с датой в горизонте
-        if (task.dueDate === dateStr) {
-          shouldScheduleForDate = true;
-        }
-      } else {
-        // Для повторяющихся задач: дата должна попадать в паттерн (локальный день недели/число)
-        try {
-          if (doesDateMatchRepeatPattern(dateStr, task.repeat)) {
-            shouldScheduleForDate = true;
-          }
-        } catch (err) {
-          logger.warn('doesDateMatchRepeatPattern failed, skipping date', { taskId: task.id, dateStr, error: err }, 'notifications');
-        }
-      }
-
-      if (!shouldScheduleForDate) {
-        continue;
-      }
-
-      // Не планируем уведомление на дату, когда задача уже выполнена
-      if (task.completedOn.includes(dateStr)) {
-        logger.debug('Skipping task - already completed on date', { taskId: task.id, dateStr }, 'notifications');
-        skippedCount++;
-        continue;
-      }
+      if (!isReminderDay(task, dateStr)) continue;
 
       // Find list name if lists are provided
       const listName = lists && task.listId ? lists.find(l => l.id === task.listId)?.name : undefined;
@@ -529,6 +502,21 @@ export async function updateAllTaskReminders(
     } catch (error) {
       logger.warn('Could not request notification check', error, 'notifications');
     }
+  }
+}
+
+/** After a tick: the reminder of a done day is taken off, that of a day opened again is put back unless its time has passed. */
+export async function followCompletion(
+  task: Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn' | 'skippedOn' | 'repeat' | 'reminder' | 'listId'>,
+  date: string,
+  listName?: string
+): Promise<void> {
+  if (!task.reminder || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (task.completedOn.includes(date)) {
+    // A one-off task done late may have been scheduled for another day.
+    await (task.repeat ? cancelTaskReminder(task.id, date, task.reminder) : cancelAllTaskReminders(task.id));
+  } else if (isReminderDay(task, date) && createLocalDateTimeFromDateAndTime(date, task.reminder).getTime() > Date.now()) {
+    await scheduleTaskReminder(task.id, task.title, date, task.reminder, task.listId, listName);
   }
 }
 

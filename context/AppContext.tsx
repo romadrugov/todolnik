@@ -33,7 +33,7 @@ import {
 } from './services/taskSyncService';
 import {
     toLocalISOString,
-    doesDateMatchRepeatPattern,
+    isReminderDay,
     isSubtaskForDate,
     dueOfTicked
 } from '../utils/dateUtils';
@@ -1186,20 +1186,18 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                 if (task && task.repeat && task.reminder) {
                     logger.debug('Notification shown for repeating task, scheduling next one', { taskId, dueDate }, 'AppContext');
                     
-                    // Find next date that matches repeat pattern (use local date)
+                    // Find the next day of its reminder (local date)
                     const today = new Date();
                     for (let i = 1; i <= 30; i++) {
                         const checkDate = new Date(today);
                         checkDate.setDate(checkDate.getDate() + i);
                         const checkDateStr = toLocalISOString(checkDate);
                         
-                        if (doesDateMatchRepeatPattern(checkDateStr, task.repeat)) {
-                            // Check if task is not completed on that date
-                            if (!task.completedOn.includes(checkDateStr)) {
-                                await scheduleTaskReminder(task.id, task.title, checkDateStr, task.reminder);
-                                logger.debug('Scheduled next notification for repeating task', { taskId, nextDate: checkDateStr }, 'AppContext');
-                                break;
-                            }
+                        if (isReminderDay(task, checkDateStr)) {
+                            const listName = listsRef.current?.find(list => list.id === task.listId)?.name;
+                            await scheduleTaskReminder(task.id, task.title, checkDateStr, task.reminder, task.listId, listName);
+                            logger.debug('Scheduled next notification for repeating task', { taskId, nextDate: checkDateStr }, 'AppContext');
+                            break;
                         }
                     }
                 }

@@ -95,6 +95,7 @@ html[data-look="calm"] .ed.ed { --ed-control: var(--color-surface-container-high
 .ed-group > .ed-row:last-child { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
 .ed-group > .ed-row.is-open { border-radius: 24px; }
 .ed-row.is-padded { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; }
+.ed-reminder-note.is-padded { align-items: flex-start; }
 .ed-line { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 14px 8px 16px; border-radius: inherit; text-align: left; }
 .ed-line > svg, .ed-line > .fd-chevron { flex: none; color: var(--color-on-surface-variant); }
 .ed-line > .is-grow { flex: 1; min-width: 0; }

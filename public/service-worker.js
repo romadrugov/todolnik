@@ -621,11 +621,11 @@ async function showNotification(taskId, taskTitle, dueDate, listName) {
     actions: [
       {
         action: 'mark-complete',
-        title: '✅ Выполнено',
+        title: '✅ Done',
       },
       {
         action: 'open-app',
-        title: '📋 Открыть',
+        title: '📋 Open',
       }
     ]
   };
