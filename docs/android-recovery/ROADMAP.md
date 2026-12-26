@@ -387,3 +387,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.22.0: [CI #51950112340](https://github.com/romadrugov/todolnik/actions/runs/51950112340) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6029). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.22.0-build.79.1). Physical-device check by the owner remains pending.
+
+### Android 0.23.2 — overall statistics, new tasks not on yesterday
+
+- Web 0.23.2 is merged: a tap on the progress card opens the statistics of a week, a month or a year; new tasks no longer show as missed on the days before. Carrying a one-off task over marks the day it was missed on in `tasks.moved_days`, which earlier APKs do not do.
+- The native code is unchanged, so the emulator check of 0.19.5 was not repeated. versionName 0.23.2, versionCode 6030. Requested by the owner.
+- Not verified: anything on a physical device.

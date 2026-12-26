@@ -1,0 +1,61 @@
+/* My progress: a period as a whole (StatsSheet.tsx) */
+.sx-columns, .sx-columns > div { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sx-hero { padding: 12px 16px 16px; border-radius: 28px; background: var(--color-primary-container); color: var(--color-on-primary-container); --sx-track: color-mix(in srgb, var(--color-primary) 16%, var(--color-primary-container)); }
+.sx-hero > .fd-month-nav { margin: 0 -6px; font-size: 1rem; }
+.sx-hero > .fd-month-nav > .fd-icon { width: 44px; height: 44px; }
+.sx-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 6px 14px; }
+.sx-total > b { font-size: 3rem; line-height: 3.25rem; font-stretch: 118%; letter-spacing: -1.5px; }
+.sx-total > span { font-size: 1rem; line-height: 1.375rem; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.sx-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.sx-month > small, .sx-bars small { text-align: center; font-size: .75rem; line-height: 1.25rem; }
+.sx-month > button { height: 44px; display: grid; place-items: center; border-radius: 16px; font-size: .875rem; }
+.sx-month > button[aria-pressed="true"] { background: var(--sx-track); }
+.sx-month > button > .fd-shape { position: relative; width: 36px; height: 36px; background: var(--sx-track); overflow: hidden; }
+.sx-month > button[aria-pressed="true"] > .fd-shape:not(.is-full) { background: color-mix(in srgb, var(--color-primary) 30%, var(--color-primary-container)); }
+.sx-month > button > .fd-shape > b { position: absolute; inset: auto 0 0; background: color-mix(in srgb, var(--color-primary) 42%, var(--color-primary-container)); }
+.sx-month > button > .fd-shape > span { position: relative; }
+.sx-month > button > .is-full { width: 40px; height: 40px; background: var(--color-primary); color: var(--color-on-primary); }
+.sx-month > button > .is-free { background: none; }
+.sx-month > button > i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-primary); }
+.sx-month .fd-eater { width: 30px; height: 30px; fill: var(--color-primary); }
+.sx-month .fd-eater circle { fill: var(--color-primary-container); }
+.sx-bars { display: flex; gap: 4px; }
+.sx-bars > button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 4px; border-radius: 16px; }
+.sx-bars > button[aria-pressed="true"] { background: var(--sx-track); }
+.sx-bars > button > span { display: flex; align-items: flex-end; width: 72%; max-width: 32px; height: 132px; border-radius: 10px; overflow: hidden; background: var(--sx-track); }
+.sx-bars > button[aria-pressed="true"] > span { background: color-mix(in srgb, var(--color-primary) 30%, var(--color-primary-container)); }
+.sx-bars b { width: 100%; border-radius: 10px 10px 0 0; background: var(--color-primary); transition: height var(--spring-default-time) var(--spring-default); }
+.sx-bars > button > .is-ahead { background: radial-gradient(circle at 50% calc(100% - 6px), var(--color-primary) 3.5px, transparent 4px); }
+.sx-bars small.is-now { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.sx-day { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 12px; padding-left: 4px; }
+.sx-day > span { flex: 1; min-width: 0; font-size: .9375rem; line-height: 1.25rem; }
+.sx-day b { display: block; font-weight: 600; }
+.sx-sheet .sx-day > .fd-pill { background: var(--color-primary); color: var(--color-on-primary); }
+.sx-hint { margin-top: 12px; padding: 0 4px; font-size: .875rem; line-height: 1.25rem; }
+.sx-rows { display: flex; flex-direction: column; gap: 3px; }
+.sx-row { border-radius: 8px; background: var(--fd-raised); overflow: hidden; }
+.sx-row:first-child { border-top-left-radius: 24px; border-top-right-radius: 24px; }
+.sx-row:last-child { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
+.sx-row > :is(button, div:not(.fd-fold)) { display: block; width: 100%; padding: 12px 16px 14px; text-align: left; }
+.sx-name { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 1rem; line-height: 1.375rem; font-weight: 500; }
+.sx-name > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sx-row .fd-flame { color: var(--tone-on); }
+.sx-line { display: flex; align-items: center; gap: 12px; margin-top: 6px; font-size: .8125rem; line-height: 1.125rem; font-variant-numeric: tabular-nums; color: var(--color-on-surface-variant); }
+.sx-line > i { flex: 1; height: 8px; border-radius: 4px; overflow: hidden; background: var(--tone-track); }
+.sx-line > i > b { display: block; height: 100%; border-radius: 4px; background: var(--tone-accent); }
+.sx-line > span { flex: none; min-width: 64px; text-align: right; }
+.sx-habit-month { padding: 8px 16px 16px; }
+.sx-sheet :is(.sx-hero button, .sx-row > button):focus-visible { outline: 3px solid var(--color-primary); outline-offset: -3px; }
+/* The day's progress opens it. */
+.fd-progress.is-link { position: relative; cursor: pointer; transition: border-radius var(--spring-fast-time) var(--spring-fast); }
+.fd-progress.is-link:active { border-radius: 18px; }
+.fd-progress > .fd-progress-open { position: absolute; inset: 0; border-radius: inherit; outline: none; }
+.fd-progress-open:focus-visible { box-shadow: 0 0 0 3px var(--color-primary); }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .fd-sheet.sx-sheet { width: 880px; }
+  .sx-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .sx-sheet .sx-columns h3:first-child { margin-top: 0; }
+}
+@media (hover: hover) and (pointer: fine) { .fd-progress.is-link:hover { border-radius: 22px; } }
+@media (prefers-reduced-motion: reduce) { .sx-bars b { transition: none; } }
+.sx-bars > button > .is-none { background: none; }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react';
-import { COOKIE_CLIP, WAVE_WIDTH, wavePath } from './shapes';
+import { COOKIE_CLIP } from './shapes';
 
 /** Building blocks of the settings screens (Material 3 Expressive). Styles: settings.css. */
 
@@ -85,14 +85,4 @@ export function CookieAvatar({ name, picture, size }: { name: string; picture?: 
             ? <img src={picture} alt="" referrerPolicy="no-referrer" onError={() => setFailed(picture)} />
             : <span className="user-text" aria-hidden="true">{(name.trim()[0] ?? '?').toUpperCase()}</span>}
     </span>;
-}
-
-export function WavyProgress({ value, label }: { value: number; label: string }) {
-    const fraction = Math.max(0, Math.min(1, value));
-    const end = 4 + fraction * (WAVE_WIDTH - 8);
-    return <svg className="set-wave" viewBox={`0 0 ${WAVE_WIDTH} 24`} preserveAspectRatio="none" role="progressbar"
-        aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)}>
-        {end + 10 < WAVE_WIDTH && <path className="set-wave-track" d={`M${fraction ? end + 10 : 4} 12H${WAVE_WIDTH - 4}`} />}
-        {fraction > 0 && <path d={wavePath(end)} />}
-    </svg>;
 }

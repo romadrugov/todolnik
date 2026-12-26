@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Bell, ChartNoAxesColumn, Cloud, House, Info, Palette, Users, X, type LucideIcon } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Bell, Cloud, House, Info, Palette, Users, X, type LucideIcon } from 'lucide-react';
 import '../../components/settings/settings.css';
 import AvatarCropModal from '../../components/AvatarCropModal';
 import BarColor from '../../components/BarColor';
@@ -10,8 +10,6 @@ import type { ListCollaborator } from '../../types';
 import { APP_VERSION } from '../../utils/appInfo';
 import { useAppSettings } from '../../utils/appSettings';
 import { useTheme } from '../../utils/appearance';
-import { getToday } from '../../utils/dateUtils';
-import { getDayProgress } from '../../utils/dayProgress';
 import { logger } from '../../utils/logger';
 import { useNotificationSettings } from '../../utils/notificationSettings';
 import AboutSection from './AboutSection';
@@ -19,11 +17,10 @@ import AccountSection from './AccountSection';
 import AppearanceSection from './AppearanceSection';
 import HomeSection from './HomeSection';
 import NotificationsSection, { notificationsStatus, useNotificationAccess } from './NotificationsSection';
-import ProgressSection from './ProgressSection';
 import SharedListsSection, { splitSharedLists, type InvitesState } from './SharedListsSection';
 import SyncSection, { syncTitle } from './SyncSection';
 
-const SECTIONS = ['account', 'progress', 'sharing', 'appearance', 'home', 'notifications', 'sync', 'about'] as const;
+const SECTIONS = ['account', 'sharing', 'appearance', 'home', 'notifications', 'sync', 'about'] as const;
 export type SettingsSection = typeof SECTIONS[number];
 
 /** The open section lives in the history entry: browser Back and reload work on phones. */
@@ -49,7 +46,7 @@ function useInvites(userId: string | undefined): InvitesState {
 
 export default function SettingsScreen({ onBack, windowed }: { onBack: () => void; windowed: boolean }) {
     const store = useStore();
-    const { user, tasks, lists, habits, defaultListId, uploadAvatar } = store;
+    const { user, lists, defaultListId, uploadAvatar } = store;
     const [section, setSection] = useState(readSection);
     const [photo, setPhoto] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
@@ -62,8 +59,6 @@ export default function SettingsScreen({ onBack, windowed }: { onBack: () => voi
     const root = useRef<HTMLDivElement>(null);
     // The window always shows a section, a phone starts with the list.
     const shown = section ?? (windowed ? 'account' : null);
-    const date = getToday();
-    const today = useMemo(() => getDayProgress(tasks, lists, habits, date, user?.id), [tasks, lists, habits, date, user?.id]);
 
     useEffect(() => {
         const onPopState = (event: PopStateEvent) => setSection(readSection(event.state));
@@ -106,7 +101,6 @@ export default function SettingsScreen({ onBack, windowed }: { onBack: () => voi
     const invite = invites.items[0];
     type Item = { id: SettingsSection; title: string; status: React.ReactNode; icon: LucideIcon; tone: 'primary' | 'secondary' | 'tertiary'; badge?: number };
     const groups: Item[][] = [[
-        { id: 'progress', title: 'progress', icon: ChartNoAxesColumn, tone: 'tertiary', status: today.total ? `${today.completed} of ${today.total} done today` : 'nothing planned today' },
         { id: 'sharing', title: 'shared lists', icon: Users, tone: 'tertiary', badge: invites.items.length || undefined,
             status: invite ? <><span className="user-text">{invite.invitedByName ?? 'Someone'}</span> invites you</> : sharedCount ? `${sharedCount} list${sharedCount === 1 ? '' : 's'}` : 'none yet' },
     ], [
@@ -121,7 +115,6 @@ export default function SettingsScreen({ onBack, windowed }: { onBack: () => voi
 
     const content = shown && {
         account: () => <AccountSection uploading={uploading} uploadError={uploadError} onPickPhoto={setPhoto} onOpenExport={() => open('sync')} />,
-        progress: () => <ProgressSection />,
         sharing: () => <SharedListsSection invites={invites} />,
         appearance: () => <AppearanceSection />,
         home: () => <HomeSection />,

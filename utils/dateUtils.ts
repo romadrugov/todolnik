@@ -177,8 +177,18 @@ const isMissedWithTask = (subtask: SubTask, parentDueDate: string, date: string,
     return !!missed && !!occurrence && missed >= occurrence && missed < date && !subtask.completedOn.some(day => day >= missed);
 };
 
-// Helper function to check if a subtask should be shown on a given date
-export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, date: string, parentTaskRepeat?: RepeatConfig | null): boolean => {
+/**
+ * Whether a one-off task was left undone on `date` and carried over from it. Carrying it over writes today into its
+ * due day, so without this mark it looks the same as a new task for today, which was never on the day before.
+ */
+const wasCarriedFrom = (task: Partial<Pick<Task, 'repeat' | 'movedDays'>>, date: string): boolean =>
+    !task.repeat && !!task.movedDays?.[date];
+
+/**
+ * Whether a subtask should be shown on a given date.
+ * @param isCarried - its one-off task was carried over from `date`, see `wasCarriedFrom`
+ */
+export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, date: string, parentTaskRepeat?: RepeatConfig | null, isCarried = false): boolean => {
     // Use subtask's own dueDate if it exists, otherwise use parent's
     // But be careful: if subtask was completed yesterday, it shouldn't use parent's dueDate if parent was moved
     const subtaskDueDate = subtask.dueDate || parentTaskDueDate;
@@ -285,7 +295,7 @@ export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, da
             // ВАЖНО: Показываем подзадачу на вчера для истории, если она была или должна быть перенесена на сегодня
             if (subtask.carryOver !== false) {
                 // Если подзадача была перенесена на сегодня (dueDate = today)
-                if (subtask.dueDate === today) {
+                if (isCarried && subtask.dueDate === today) {
                     // Подзадача была перенесена на сегодня, значит она была на вчера или раньше
                     // Показываем на вчера для истории, если не была выполнена вчера
                     if (!wasCompletedYesterday) {
@@ -308,9 +318,9 @@ export const isSubtaskForDate = (subtask: SubTask, parentTaskDueDate: string, da
                 // показываем подзадачу на вчера для истории
                 if (!subtask.dueDate) {
                     // Родительская задача должна быть на сегодня, если:
-                    // 1. dueDate = today (уже перенесена), ИЛИ
+                    // 1. dueDate = today и она перенесена со вчера, а не создана на сегодня, ИЛИ
                     // 2. dueDate < today и не была выполнена (должна быть перенесена)
-                    const parentShouldBeOnToday = parentTaskDueDate === today || 
+                    const parentShouldBeOnToday = (isCarried && parentTaskDueDate === today) ||
                         (parentTaskDueDate < today);
                     
                     if (parentShouldBeOnToday && !wasCompletedYesterday) {
@@ -513,7 +523,7 @@ const isMovedOccurrenceOn = (task: Task, date: string): boolean => {
 /** Whether a subtask is on the page of `date`, when its task is there. */
 export const isSubtaskOnDay = (subtask: SubTask, task: Pick<Task, 'dueDate' | 'repeat' | 'movedDays'>, date: string): boolean => {
     const move = task.repeat ? currentMove(task, date) : undefined;
-    if (!move) return isSubtaskForDate(subtask, task.dueDate, date, task.repeat);
+    if (!move) return isSubtaskForDate(subtask, task.dueDate, date, task.repeat, wasCarriedFrom(task, date));
     const [from, to] = move;
     // The steps go with their occurrence: what was ticked since it came is done.
     const patternDay = lastPatternDay(from, task.repeat!, '') ?? from;
@@ -551,9 +561,9 @@ export const movedOccurrence = (task: Task, from: string, to: string): Pick<Task
     };
 };
 
-/** A task saved in its form with another start or repeat is a new series: moves of the old one mean nothing in it. */
+/** A task saved in its form with another start or repeat is a new series: moves of the old one mean nothing in it. A one-off task keeps the day it was missed on. */
 export const withMovesOfForm = (before: Task, after: Task): Task =>
-    before.movedDays && (before.dueDate !== after.dueDate || JSON.stringify(before.repeat) !== JSON.stringify(after.repeat))
+    before.movedDays && (before.repeat || after.repeat) && (before.dueDate !== after.dueDate || JSON.stringify(before.repeat) !== JSON.stringify(after.repeat))
         ? { ...after, movedDays: null } : after;
 
 /**
@@ -623,7 +633,7 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     if (task.subtasks && task.subtasks.length > 0) {
         const hasSubtaskForDate = task.subtasks.some(
             // The checklist of a repeating task follows the task, it does not bring it to other days.
-            subtask => task.repeat && !subtask.repeat ? isOnOwnDay(subtask, date) : isSubtaskForDate(subtask, task.dueDate, date)
+            subtask => task.repeat && !subtask.repeat ? isOnOwnDay(subtask, date) : isSubtaskForDate(subtask, task.dueDate, date, null, wasCarriedFrom(task, date))
         );
         if (hasSubtaskForDate) {
             return true;
@@ -672,6 +682,7 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
         // 2. Задача была на вчера или раньше и не была выполнена вчера
         //    (для истории всех невыполненных задач, которые "потащились" вперёд carryOver‑ом),
         //    даже если позже dueDate был вручную перенесён дальше.
+        // Задача, поставленная на сегодня или позже, вчера не была, и пропущенной там не считается.
         if (date === yesterdayStr && task.carryOver !== false) {
             const wasCompletedYesterday = task.completedOn.includes(yesterdayStr);
             
@@ -690,7 +701,7 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
             // Если задача не была выполнена ни на dueDate, ни вчера, и carryOver включён,
             // считаем, что она "зависла" как невыполненная на вчера и должна быть видна в истории,
             // независимо от того, куда её потом перенесли (на сегодня, завтра и т.д.).
-            if (!wasCompletedYesterday) {
+            if (task.dueDate < yesterdayStr || wasCarriedFrom(task, yesterdayStr)) {
                 const dueClearedByCompletion = isPlainDueSatisfiedByCompletions(
                     task.dueDate,
                     task.completedOn
@@ -789,16 +800,15 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     }
     
     // ВАЖНО: Показывать задачу на вчера для истории, если она была там запланирована по паттерну,
-    // НО только если текущий dueDate не "улетел" дальше, чем сегодня.
+    // НО только если текущий dueDate не позже вчерашнего дня.
     // Идея:
-    // - если dueDate <= today, мы считаем, что вчерашняя дата действительно была актуальным
+    // - если dueDate <= вчера, мы считаем, что вчерашняя дата действительно была актуальным
     //   запланированным днём (просрочка / carry-over) → показываем на вчера;
-    // - если dueDate > today (задачу вручную перенесли вперёд, например с понедельника сразу
-    //   на среду), считаем, что пользователь именно "перепланировал" повторение и
-    //   не считаем вчерашний день проваленным → НЕ показываем на вчера.
+    // - если dueDate позже, серия вчера ещё не началась (новая задача с сегодняшнего дня)
+    //   или её "перепланировали" вперёд → НЕ показываем на вчера.
     if (task.carryOver !== false && date === yesterdayStr) {
         const yesterdayWasScheduled = doesDateMatchRepeatPattern(yesterdayStr, task.repeat);
-        if (yesterdayWasScheduled && dueDateStr <= today) {
+        if (yesterdayWasScheduled && dueDateStr <= yesterdayStr) {
             return true;
         }
     }
@@ -1151,10 +1161,10 @@ export const isTaskForDate = (task: Task, date: string): boolean => {
     // Exception: if viewing date matches the pattern and dueDateStr matches the pattern (same weekday),
     // show the task — fixes timezone/off-by-one or due_date stored as any future occurrence.
     if (date < dueDateStr) {
-        if (doesDateMatchRepeatPattern(date, task.repeat) && doesDateMatchRepeatPattern(dueDateStr, task.repeat)) {
-            return true;
-        }
-        return false;
+        // A past day needs a trace of the series from before it: older apps moved the due day of a running series ahead,
+        // while a new one has missed nothing on the days before it began.
+        return doesDateMatchRepeatPattern(date, task.repeat) && doesDateMatchRepeatPattern(dueDateStr, task.repeat) &&
+            (date >= today || [...(task.completedOn ?? []), ...(task.skippedOn ?? [])].some(day => day < date));
     }
     
     // CRITICAL: First check if the date matches the repeat pattern (regular scheduled occurrence)

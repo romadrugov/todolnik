@@ -292,9 +292,15 @@ describe('isTaskForDate (repeating tasks)', () => {
       carryOver: true,
       subtasks: [],
     };
-    // Viewing 2024-01-18 (this Thursday): should show due to exception
-    expect(isTaskForDate(task, '2024-01-18')).toBe(true);
-    expect(isTaskForDate(task, '2024-01-25')).toBe(true);
+    // On 2024-01-18 (this Thursday): should show due to exception
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2024-01-18T12:00:00'));
+    try {
+      expect(isTaskForDate(task, '2024-01-18')).toBe(true);
+      expect(isTaskForDate(task, '2024-01-25')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should show repeating Tuesday task on Wednesday when not completed on Tuesday (carry-over)', () => {

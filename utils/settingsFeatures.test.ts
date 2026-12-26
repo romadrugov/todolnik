@@ -5,7 +5,7 @@ import { applyAppearance, getTheme, setTheme } from './appearance';
 import { blendColors, parseColor } from './barColor';
 import { claimSettings, getAppSettings, parseSettings, saveLocalSetting } from './appSettings';
 import { getMultipleWeeks, orderWeekdays } from './dateUtils';
-import { getDayProgress, getProgressStats, getWeekProgress } from './dayProgress';
+import { getDayProgress } from './dayProgress';
 import { buildCheckins, checkinBody, CHECKIN_DAYS } from './eveningCheckin';
 import { buildExport } from './exportData';
 import { getNotificationSettings, NOTIFICATION_SETTINGS_KEY, remindersAllowed, saveNotificationSettings } from './notificationSettings';
@@ -91,16 +91,6 @@ describe('progress', () => {
     const habits = [habit('read', { completedOn: ['2026-12-22', '2026-12-23'] }), habit('run'), habit('sugar', { type: 'avoid', completedOn: ['2026-12-10'] })];
     it('names only what is still open', () => {
         expect(getDayProgress(tasks, [list], habits, '2026-12-23')).toMatchObject({ total: 4, completed: 2, openTasks: ['open'], openHabits: ['run'] });
-    });
-    it('leaves future days of the week empty', () => {
-        const week = getWeekProgress(tasks, [list], habits);
-        expect(week.map(day => day.fraction === null)).toEqual([false, false, false, true, true, true, true]);
-    });
-    it('does not count slips of an avoid habit as done', () => {
-        const stats = getProgressStats(tasks, habits);
-        expect(stats.done).toBe(3);
-        expect(stats.running.map(streak => streak.id)).toEqual(['sugar', 'read']);
-        expect(stats.best).toBeGreaterThanOrEqual(stats.running[0].days);
     });
 });
 

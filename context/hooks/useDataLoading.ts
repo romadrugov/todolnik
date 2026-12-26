@@ -24,7 +24,7 @@ import type {
 import type { Task, List, Habit } from '../../types';
 import type { UiState } from '../types/uiStateTypes';
 import { defaultUiState } from '../types/uiStateTypes';
-import { toLocalISOString, isPlainDueSatisfiedByCompletions } from '../../utils/dateUtils';
+import { getYesterday, toLocalISOString, isPlainDueSatisfiedByCompletions } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { isHabitCompletionOperation } from '../../utils/habitProgress';
 import { applyPendingOperations, mergeQueueSnapshots } from '../services/pendingOperations';
@@ -586,7 +586,8 @@ export const carryOverTasks = async (
           return st;
         });
 
-        upsertTask({ ...task, dueDate: today, subtasks: updatedSubtasks });
+        // The due day no longer tells that the task was there yesterday, so that is kept apart.
+        upsertTask({ ...task, dueDate: today, movedDays: { [getYesterday()]: today }, subtasks: updatedSubtasks });
       }
 
       // A missed occurrence of a repeating task is not written anywhere: isTaskForDate finds it by the pattern.
