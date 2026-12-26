@@ -7,7 +7,11 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        level: ['36', newest]
     env:
       VITE_ANDROID_OAUTH_SCHEME: todolnik
       VITE_SUPABASE_URL: https://fake.supabase.co
@@ -97,19 +101,29 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core@1.56.1 >/dev/null
+      - name: Choose the emulator image
+        id: image
+        run: |
+          sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-(3[6-9]|[4-9][0-9]|[A-Z])[^ ]*;google_apis[^ ]*;x86_64' | sort -uV | tee /tmp/images.txt
+          mkdir -p shots && cp /tmp/images.txt shots/images.txt
+          if [ "${{ matrix.level }}" = newest ]; then line=$(grep -E 'android-[0-9.]+(-ext[0-9]+)?;' /tmp/images.txt | tail -1); else line="system-images;android-36;google_apis;x86_64"; fi
+          echo "level=$(echo "$line" | cut -d';' -f2 | sed 's/^android-//')" >> $GITHUB_OUTPUT
+          echo "target=$(echo "$line" | cut -d';' -f3)" >> $GITHUB_OUTPUT
+          echo "$line" | tee -a shots/images.txt
       - name: Drive the app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ steps.image.outputs.level }}
           arch: x86_64
-          target: google_apis
+          target: ${{ steps.image.outputs.target }}
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: node scripts/check-widgets.cjs
+          disk-size: 8G
+          script: node scripts/check-empty.cjs
       - name: Push the pictures
         if: always()
         run: |
-          mkdir -p shots && cd shots && git init -q -b claude/android-widgets-shots && git add -A
+          mkdir -p shots && cd shots && git init -q -b claude/android-widgets-shots-${{ matrix.level }} && git add -A
           git -c user.name=ci -c user.email=ci@example.com commit -q --allow-empty -m shots
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/android-widgets-shots
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/android-widgets-shots-${{ matrix.level }}

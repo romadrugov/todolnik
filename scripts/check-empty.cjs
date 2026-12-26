@@ -1,0 +1,91 @@
+// Temporary: drives the debug APK on an emulator with a made-up server.
+const {_android}=require('/tmp/pw/node_modules/playwright-core');
+const {execSync}=require('child_process');const fs=require('fs');
+fs.mkdirSync('shots',{recursive:true});
+const PKG='com.todolnik.app';
+const out=[];const say=(...x)=>{const t=new Date().toISOString().slice(11,19)+' '+x.join(' ');console.log(t);out.push(t);fs.writeFileSync('shots/log.txt',out.join('\n'));};
+const adb=(c,o={})=>{try{return execSync('adb '+c,{encoding:'utf8',timeout:60000,maxBuffer:1e8,...o});}catch(e){return 'ERR '+(e.stdout||'')+(e.stderr||e.message);}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shot=n=>{try{fs.writeFileSync(`shots/${n}.png`,execSync('adb exec-out screencap -p',{maxBuffer:1e8}));}catch(e){say('no shot',n);}};
+const now=()=>+adb('shell date +%s').trim()*1000;
+const p2=n=>String(n).padStart(2,'0');
+const clock=ms=>{const d=new Date(ms);return{day:d.toISOString().slice(0,10),hm:`${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`,ms:Math.floor(ms/60000)*60000};};
+const ahead=m=>clock(now()+m*60000);
+const tree=()=>{adb('shell uiautomator dump /sdcard/u.xml');return adb('shell cat /sdcard/u.xml');};
+const find=(xml,text)=>{for(const m of xml.matchAll(/<node[^>]*>/g)){const t=(m[0].match(/ text="([^"]*)"/)||[])[1],d=(m[0].match(/content-desc="([^"]*)"/)||[])[1];if(t?.toLowerCase()===text.toLowerCase()||d?.toLowerCase()===text.toLowerCase()){const b=m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number);return[(b[0]+b[2])>>1,(b[1]+b[3])>>1];}}};
+const tap=async(text,tries=6)=>{for(let i=0;i<tries;i++){const at=find(tree(),text);if(at){adb(`shell input tap ${at.join(' ')}`);say('tapped',text);return true;}await sleep(1500);}say('NOT FOUND',text);return false;};
+const notes=()=>{const d=adb('shell dumpsys notification --noredact');const part=d.slice(d.indexOf('Notification List'),d.indexOf('mSoundNotificationKey')>0?undefined:undefined);const list=[];for(const m of part.matchAll(/NotificationRecord\([^\n]*pkg=com\.todolnik\.app[\s\S]*?android\.title=String \(([^)]*)\)/g))list.push(m[1]);return [...new Set(list)];};
+const alarm=()=>adb('shell dumpsys alarm').split('\n').map((l,i,a)=>/RTC_WAKEUP.*com\.todolnik\.app/.test(l)?[l,...a.slice(i+1,i+5)].map(x=>x.trim()).join(' / '):0).filter(Boolean).slice(0,2).join(' || ')||'none';
+const pid=()=>adb(`shell pidof ${PKG}`).trim();
+const front=()=>/topResumedActivity.*com\.todolnik/.test(adb('shell dumpsys activity activities'));
+const prefs=k=>{const x=adb(`shell run-as ${PKG} cat shared_prefs/todolnik-widgets.xml`);const v=(x.match(new RegExp(`name="${k}"[^>]*>([^<]*)<`))||[])[1]||'';return v.replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');};
+const UID='11111111-1111-4111-8111-111111111111';
+const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+const user={id:UID,aud:'authenticated',role:'authenticated',email:'t@example.com',user_metadata:{full_name:'Test'},app_metadata:{},created_at:'2026-01-01T00:00:00Z'};
+const W=(...d)=>({type:'weekly',days:d});
+const ALL=['M','T','W','Th','F','S','Su'];
+let n=0;const id=()=>`22222222-2222-4222-8222-${String(++n).padStart(12,'0')}`;
+const L=(name,o={})=>({id:id(),name,color:'bg-blue-100',position:0,user_id:UID,owner_id:UID,...o});
+const T=(l,title,o={})=>({id:id(),title,details:null,list_id:l.id,due_date:'2026-12-21',completed_on:[],skipped_on:[],completed_by:{},repeat:null,position:n,user_id:UID,carry_over:true,subtasks:[],reminder:null,urgency:null,images:[],completion_mode:'any',...o});
+const H=(title,o={})=>({id:id(),title,type:'do',start_date:'2026-12-01',completed_on:[],color:'bg-teal-100',text_color:'text-teal-800',position:n,user_id:UID,daily_count:1,...o});
+
+let device;
+async function attach(db){
+  for(let i=0;i<20;i++){try{[device]=await _android.devices();const wv=await device.webView({pkg:PKG},{timeout:15000});var page=await wv.page();break;}catch(e){say('attach',e.message.slice(0,120));await sleep(3000);}}
+  page.setDefaultTimeout(20000);const s={db,log:[]},ls={};
+  const exp=Math.floor(new Date('2028-01-01')/1000);
+  const sess={access_token:`${b64({alg:'HS256',typ:'JWT'})}.${b64({sub:UID,exp,role:'authenticated'})}.x`,refresh_token:'r',expires_at:exp,expires_in:99999999,token_type:'bearer',user};
+  await page.route(u=>u.hostname==='fake.supabase.co',async r=>{
+    const q=r.request(),u=new URL(q.url());
+    const H={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
+    const j=(b,st=200)=>r.fulfill({status:st,headers:{...H,'content-type':'application/json'},body:JSON.stringify(b)});
+    if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:H});
+    if(u.pathname.startsWith('/auth/v1/user'))return j(user);
+    if(u.pathname.startsWith('/auth/'))return j(sess);
+    const body=q.postDataJSON?.()??null;
+    if(q.method()!=='GET')s.log.push([q.method(),u.pathname.replace('/rest/v1/',''),u.search,JSON.stringify(body)]);
+    if(s.drop&&s.fail&&s.fail(q,u))return r.abort();if(s.fail&&s.fail(q,u))return j({message:'server says no',code:'500'},500);
+    if(u.pathname.includes('/rpc/merge_task_completion')){ s.rpc=body; const t=db.tasks.find(t=>Object.values(body).includes(t.id)); const d=Object.values(body).find(v=>/^\d{4}-\d\d-\d\d$/.test(v)); const on=Object.values(body).find(v=>typeof v==='boolean'); if(t){t.completed_on=on?[...new Set([...t.completed_on,d])]:t.completed_on.filter(x=>x!==d);} return j(t??null);}
+    const tb=u.pathname.split('/').pop(); const rows=db[tb]=db[tb]||[];
+    const f=[...u.searchParams].filter(([k,v])=>/^(eq|in)\./.test(v)); const m=row=>f.every(([k,v])=>v.startsWith('eq.')?String(row[k])===v.slice(3):v.slice(4,-1).split(',').map(x=>x.replace(/"/g,'')).includes(String(row[k])));
+    const one=(q.headers()['accept']||'').includes('pgrst.object');
+    const out=a=>one?(a[0]?j(a[0]):j({code:'PGRST116',message:'none',details:'0 rows'},406)):j(a);
+    if(q.method()==='GET')return out(rows.filter(m));
+    if(q.method()==='POST'){const a=[].concat(body);const res=a.map(x=>{const e=rows.find(r=>r.id&&r.id===x.id||(!x.id&&x.user_id&&r.user_id===x.user_id));if(e)return Object.assign(e,x);const y={...x};rows.push(y);return y;});return out(res);}
+    if(q.method()==='PATCH'){const a=rows.filter(m);a.forEach(x=>Object.assign(x,body));return out(a);}
+    if(q.method()==='DELETE'){db[tb]=rows.filter(x=>!m(x));return out([]);}
+  });
+  await page.evaluate(sess=>localStorage.setItem('sb-todolnik-auth-token',JSON.stringify(sess)),sess);
+  await page.reload();await sleep(8000);
+  return{page,s};
+}
+const launch=async()=>{adb(`shell am start -W -n ${PKG}/.MainActivity`);await sleep(6000);};
+const until=async(ms,f,limit)=>{while(now()<ms+limit){if(f())return Math.round((now()-ms)/1000);await sleep(2000);}return null;};
+
+const setTime=async(day,hm)=>{adb(`shell cmd alarm set-time ${Date.parse(`${day}T${hm}:00Z`)}`);await sleep(2500);say('clock',adb('shell date').trim());};
+const page=async p=>{adb(`shell am start -W -n ${PKG}/.WidgetHost --es page "'${p}'"`);await sleep(4000);};
+const FULL='time:TIME:364:176/day:DAY:364:440',HABITS='water:HABIT:170:190,read:HABIT:170:190/sober:HABIT:170:190,run:HABIT:170:190/snake:SNAKE:364:190/steps:SNAKE:364:170';
+const front2=()=>(adb('shell dumpsys activity activities').match(/topResumedActivity.*?com\.todolnik\.app\/\.?(\S+)/)||[])[1];
+const marks=()=>{try{return JSON.parse(prefs('marks')||'[]').map(m=>(m.task?titles[m.task]:titles[m.habit])+' '+m.date.slice(5)+' '+(m.isDone??'+1')+(m.sent?' sent':'')).join(', ')||'none';}catch(e){return 'bad '+prefs('marks').slice(0,200);}};
+const titles={};
+const texts=()=>[...tree().matchAll(/ text="([^"]+)"/g)].map(m=>m[1]).join(' | ');
+const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);t+=864e5)a.push(new Date(t).toISOString().slice(0,10));return a;};
+(async()=>{
+  const put=adb('install -r android/app/build/outputs/apk/debug/app-debug.apk').trim();say('install',put);if(put.startsWith('ERR'))process.exit(1);
+  say('android',adb('shell getprop ro.build.version.release').trim(),adb('shell getprop ro.build.version.sdk_full').trim());
+  say('bind',adb(`shell appwidget grantbind --package ${PKG} --user 0`).trim());adb('root');await sleep(3000);adb('wait-for-device');
+  adb('shell settings put global auto_time 0');adb('shell setprop persist.sys.timezone UTC');adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);adb('shell cmd uimode night no');
+  adb('logcat -c');adb('logcat -G 8M');const D='2026-12-27';await setTime(D,'09:10');
+  const work=L('work',{color:'bg-indigo-100'}),home=L('home',{color:'bg-green-100',position:1}),on={due_date:D};
+  const db={lists:[work,home],tasks:[T(work,'standup',{...on,due_time:'10:00',completed_on:[D]}),T(work,'call the bank',{...on}),T(home,'buy milk',{...on,completed_on:[D]}),T(home,'water the plants',{...on,due_time:'08:00',repeat:W(...ALL)})],habits:[H('run',{color:'bg-orange-100',completed_on:[D]})]};
+  [...db.tasks,...db.habits].forEach(x=>titles[x.id]=x.title);
+  const P='day:DAY:364:440';
+  await launch();let a=await attach(db);await sleep(4000);
+  await page(P);shot('01-some');say('some',texts());
+  await tap('complete: call the bank');await sleep(3500);say('marks',marks(),texts());await tap('complete: water the plants');await sleep(3500);shot('02-all-ticked');say('all',marks(),texts());
+  await launch();await sleep(5000);await page(P);shot('03-all-saved');say('saved',marks(),texts());
+  adb('shell cmd uimode night yes');await sleep(3000);await page(P);await sleep(2000);shot('04-dark');say('dark',texts());adb('shell cmd uimode night no');
+  await launch();for(const t of db.tasks)t.completed_on=[D];await a.page.reload().catch(()=>0);await sleep(9000);await page(P);shot('05-reloaded');say('reloaded',texts());
+  db.tasks.length=0;
+  fs.writeFileSync('shots/logcat.txt',adb('logcat -d').split('\n').filter(x=>/todolnik|RemoteViews|AppWidget|Widget|TransactionToo|FATAL/i.test(x)).slice(-1500).join('\n'));process.exit(0);
+})().catch(e=>{say('FAIL',e.stack);shot('fail');say(adb('logcat -d -t 400 *:E').slice(-4000));process.exit(1);});
