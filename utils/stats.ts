@@ -1,7 +1,8 @@
 import type { Habit, List, Task } from '../types';
 import { getDayProgress } from './dayProgress';
 import { daysSinceWeekStart, getToday, toLocalISOString } from './dateUtils';
-import { getHabitDailyFraction, isHabitCompletedForDate } from './dailyHabitProgress';
+import { getAvoidStreak } from './avoidStreak';
+import { getHabitDailyFraction, getHabitStreak, isHabitCompletedForDate } from './dailyHabitProgress';
 import { isHabitScheduled } from './habitSchedule';
 
 export type Period = 'week' | 'month' | 'year';
@@ -74,6 +75,14 @@ export function habitStat(habit: Habit, dates: string[], today = getToday()) {
         if (isKept) done++;
     }
     return { done, total, slips: habit.type === 'avoid' ? total - done : 0 };
+}
+
+/** The habits kept best over these days first; equal ones by the streak they are on. One without a decided day yet comes last. */
+export function sortBySteadiness(habits: Habit[], dates: string[], today = getToday()): Habit[] {
+    return habits.map(habit => {
+        const { done, total } = habitStat(habit, dates, today);
+        return { habit, share: total ? done / total : -1, streak: habit.type === 'avoid' ? getAvoidStreak(habit, today, today).count : getHabitStreak(habit, today) };
+    }).sort((a, b) => b.share - a.share || b.streak - a.streak || a.habit.position - b.habit.position).map(({ habit }) => habit);
 }
 
 /** Tasks ticked in each list, the busiest list first. */
