@@ -379,3 +379,9 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.21.1: [CI #51948072635](https://github.com/romadrugov/todolnik/actions/runs/51948072635) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6028). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.21.1-build.77.1). Physical-device check by the owner remains pending.
+
+### Android 0.22.0 — any occurrence of a repeating task can be moved
+
+- Web 0.22.0 is merged: an occurrence moved to a day off the pattern is kept in `tasks.moved_days`, so a far move no longer hides the ones before it. Earlier APKs show such an occurrence on its usual day.
+- Reminders follow the move through `isReminderDay`. The native code is unchanged, so the emulator check of 0.19.5 was not repeated. versionName 0.22.0, versionCode 6029. Requested by the owner.
+- Not verified: anything on a physical device.

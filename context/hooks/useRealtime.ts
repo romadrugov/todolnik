@@ -73,6 +73,9 @@ interface UseRealtimeReturn {
  * @param params - Hook parameters
  * @returns Realtime subscription functions
  */
+/** Moves in a fixed order: the database does not keep that of the keys. */
+const movesOf = (task: Task) => JSON.stringify(Object.entries(task.movedDays ?? {}).sort());
+
 export const useRealtime = ({
   setTasks,
   setLists,
@@ -190,6 +193,7 @@ export const useRealtime = ({
                   existing.reminder !== updatedTask.reminder ||
                   existing.time !== updatedTask.time ||
                   existing.deadline !== updatedTask.deadline ||
+                  movesOf(existing) !== movesOf(updatedTask) ||
                   JSON.stringify(existing.repeat) !== JSON.stringify(updatedTask.repeat) ||
                   JSON.stringify([...(existing.completedOn || [])].sort()) !==
                     JSON.stringify([...(updatedTask.completedOn || [])].sort()) ||
@@ -227,6 +231,7 @@ export const useRealtime = ({
                   existing.reminder !== updatedTask.reminder ||
                   existing.time !== updatedTask.time ||
                   existing.dueDate !== updatedTask.dueDate ||
+                  movesOf(existing) !== movesOf(updatedTask) ||
                   JSON.stringify(existing.repeat) !== JSON.stringify(updatedTask.repeat) ||
                   JSON.stringify([...(existing.skippedOn || [])].sort()) !==
                     JSON.stringify([...(updatedTask.skippedOn || [])].sort()) ||

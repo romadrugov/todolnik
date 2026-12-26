@@ -8,7 +8,7 @@ import TaskSheet from './feed/TaskSheet';
 import SubTaskSheet from './feed/SubTaskSheet';
 import { Chevron, DeadlineMark, People, TaskCheck, setLiftedDragImage, type Person } from './feed/ui';
 import { feedTone } from '../utils/listColors';
-import { isSubtaskForDate } from '../utils/dateUtils';
+import { isSubtaskOnDay } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { useStore } from '../context/AppContext';
 import { logger } from '../utils/logger';
@@ -312,7 +312,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
   }, [localSubtasks, draggedSubtaskId]);
   
   // Progress counts every subtask of the day, also the completed ones that are hidden
-  const subtasksOfDay = (task.subtasks || []).filter((st) => !currentDate || isSubtaskForDate(st, task.dueDate, currentDate, task.repeat));
+  const subtasksOfDay = (task.subtasks || []).filter((st) => !currentDate || isSubtaskOnDay(st, task, currentDate));
   const subtasksDone = subtasksOfDay.filter((st) => st.completedOn.includes(currentDate || st.dueDate || task.dueDate)).length;
   // With nothing left to do, hiding the completed subtasks would leave an empty list:
   // they stay folded until they are asked for.
@@ -324,7 +324,7 @@ const TaskItem: React.FC<TaskItemProps> = ({
     
     if (currentDate) {
       filtered = filtered.filter(
-        subtask => isSubtaskForDate(subtask, task.dueDate, currentDate, task.repeat)
+        subtask => isSubtaskOnDay(subtask, task, currentDate)
       );
     }
 

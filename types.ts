@@ -54,6 +54,8 @@ export interface Task {
   /** For shared list: complete when one person checks ('any') or all must check ('all'). Default 'any'. */
   completionMode?: 'any' | 'all';
   skippedOn?: string[]; // Array of 'YYYY-MM-DD' strings - dates when task was skipped
+  /** Occurrences of a repeating task moved to days when it would not come: the day it was on -> the new day. */
+  movedDays?: Record<string, string> | null;
   repeat: RepeatConfig | null;
   position: number; // Used for sorting
   userId?: string;

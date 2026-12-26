@@ -98,6 +98,7 @@ export const mapSupabaseTaskToAppTask = (t: SupabaseTaskRow): Task => ({
   reminder: t.reminder ?? null,
   time: t.due_time ?? null,
   deadline: t.deadline ?? null,
+  movedDays: t.moved_days ?? null,
   urgency: t.urgency ?? null,
   images: ((): TaskImage[] => {
     // Handle migration from old format (string[]) to new format (TaskImage[])
@@ -289,6 +290,8 @@ export const mapAppTaskToSupabaseTask = (
   // Tasks cached before 0.20 have neither field: leaving them out keeps what the server has
   if (t.time !== undefined) baseTask.due_time = t.time;
   if (t.deadline !== undefined) baseTask.deadline = t.deadline;
+  // The same for tasks cached before 0.22
+  if (t.movedDays !== undefined) baseTask.moved_days = t.movedDays;
 
   // Add urgency if set
   if (t.urgency !== undefined) {

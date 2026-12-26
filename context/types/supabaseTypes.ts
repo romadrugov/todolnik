@@ -28,6 +28,7 @@ export interface SupabaseTaskRow {
   reminder?: string | null;
   due_time?: string | null;
   deadline?: string | null;
+  moved_days?: Record<string, string> | null;
   urgency?: 'urgent' | 'medium' | 'low' | null;
   images?: unknown; // Can be string, string[], or TaskImage[]
 }

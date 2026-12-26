@@ -34,7 +34,7 @@ import {
 import {
     toLocalISOString,
     isReminderDay,
-    isSubtaskForDate,
+    isSubtaskOnDay,
     dueOfTicked
 } from '../utils/dateUtils';
 import { getTasksForDate } from '../utils/dayProgress';
@@ -674,7 +674,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         const updatedTasks = tasks.map(t => {
             if (t.listId === listId && shown.has(t.id) && !t.completedOn.includes(date)) {
                 const updatedSubtasks = (t.subtasks || []).map(st => {
-                    if (isSubtaskForDate(st, t.dueDate, date, t.repeat) && !st.completedOn.includes(date)) {
+                    if (isSubtaskOnDay(st, t, date) && !st.completedOn.includes(date)) {
                         return { ...st, completedOn: [...st.completedOn, date] };
                     }
                     return st;
@@ -772,7 +772,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                     return { ...t, dueDate: earlier.dueDate, completedOn: t.completedOn.filter(d => d !== date), completedBy: earlier.completedBy, subtasks: earlier.subtasks, updatedAt: now };
                 }
                 const updatedSubtasks = (t.subtasks || []).map(st => {
-                    if (isSubtaskForDate(st, t.dueDate, date, t.repeat) && st.completedOn.includes(date)) {
+                    if (isSubtaskOnDay(st, t, date) && st.completedOn.includes(date)) {
                         return { ...st, completedOn: st.completedOn.filter(d => d !== date) };
                     }
                     return st;
