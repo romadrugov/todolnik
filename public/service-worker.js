@@ -3,7 +3,8 @@ const CACHE_NAME = 'todolnik-cache-v0-16-1'; // Версия обновляет�
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
-  '/icon-32.png',
+  '/favicon-32.png',
+  '/favicon-192.png',
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',

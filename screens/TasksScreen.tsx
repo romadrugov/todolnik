@@ -828,7 +828,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={() => onAddHabit()}/>}
                 </div>
                 {unified && <button type="button" aria-label="lists" onClick={() => navigateTo('lists')}
-                    className="dashboard-lists-button desktop-lists-button hidden rounded-2xl bg-surface-light dark:bg-surface-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark">
+                    className="dashboard-lists-button desktop-lists-button hidden rounded-2xl text-on-surface-light dark:text-on-surface-dark focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark">
                     <ListIcon size={20} aria-hidden="true" />
                     <span className="text-label-large">lists</span>
                 </button>}
