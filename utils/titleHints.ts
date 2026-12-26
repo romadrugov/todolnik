@@ -53,7 +53,8 @@ export function broughtBack(task: Task, date: string): Task {
   const before = (days: string[] | undefined) => (days ?? []).filter(day => day < date);
   const byBefore = <T,>(byDay: Record<string, T> | undefined) => byDay && Object.fromEntries(Object.entries(byDay).filter(([day]) => day < date));
   return {
-    ...task, dueDate: date, completedOn: before(task.completedOn), skippedOn: before(task.skippedOn),
+    // A deadline of the time before has passed.
+    ...task, dueDate: date, deadline: task.deadline && task.deadline >= date ? task.deadline : null, completedOn: before(task.completedOn), skippedOn: before(task.skippedOn),
     completedBy: byBefore(task.completedBy), acknowledgedBy: byBefore(task.acknowledgedBy),
     subtasks: task.subtasks?.map(subtask => ({ ...subtask, completedOn: [], dueDate: undefined })),
   };

@@ -29,7 +29,7 @@ describe('task form', () => {
     it('uses the local day for a new task and saves the moved date of a single one', () => {
         const form = taskFormOf(null);
         expect(form.dueDate).toBe('2026-12-23');
-        expect(taskOfForm({ ...form, title: ' a ', dueDate: '2026-12-25' }, 'l', form, null)).toMatchObject({ title: 'a', dueDate: '2026-12-25', repeat: null, reminder: null, urgency: null, completionMode: 'any' });
+        expect(taskOfForm({ ...form, title: ' a ', dueDate: '2026-12-25' }, 'l', form, null)).toMatchObject({ title: 'a', dueDate: '2026-12-25', repeat: null, reminder: null, time: null, deadline: null, urgency: null, completionMode: 'any' });
     });
     it('does not carry over a task that comes every day', () => {
         const form = taskFormOf(task);

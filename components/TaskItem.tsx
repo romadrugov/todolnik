@@ -1,18 +1,19 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Clock, Image as ImageIcon, Repeat } from 'lucide-react';
+import { Bell, Clock, Image as ImageIcon, Repeat } from 'lucide-react';
 import type { Task, SubTask, List } from '../types';
 import SubTaskItem from './SubTaskItem';
 import QuickAddTaskItem from './QuickAddTaskItem';
 import ImagePreview from './ImagePreview';
 import TaskSheet from './feed/TaskSheet';
 import SubTaskSheet from './feed/SubTaskSheet';
-import { Chevron, People, TaskCheck, setLiftedDragImage, type Person } from './feed/ui';
+import { Chevron, DeadlineMark, People, TaskCheck, setLiftedDragImage, type Person } from './feed/ui';
 import { feedTone } from '../utils/listColors';
 import { isSubtaskForDate } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { useStore } from '../context/AppContext';
 import { logger } from '../utils/logger';
 import { subtaskHints } from '../utils/titleHints';
+import { remindText, taskTime } from '../utils/taskTime';
 import { getToday } from '../utils/dateUtils';
 
 interface TaskItemProps {
@@ -115,6 +116,9 @@ const TaskItem: React.FC<TaskItemProps> = ({
   const acknowledgedArr = Array.isArray(acknowledgedForDate) ? acknowledgedForDate : acknowledgedForDate != null ? [acknowledgedForDate] : [];
 
   const isCompleted = isCompletedOverride ?? isTaskFullyCompletedForDate(task, list ?? null, currentDate ?? '', user?.id);
+
+  const time = taskTime(task);
+  const deadline = task.repeat ? null : task.deadline;
 
   // Shared list: the checkbox is mine, the avatars show who else has done it
   const isSharedList = !!list?.isShared;
@@ -399,8 +403,9 @@ const TaskItem: React.FC<TaskItemProps> = ({
             </span>
           )}
         </div>
-        {(task.reminder || task.repeat || !!task.images?.length) && (
-          <div className="fd-marks">
+        {(time || task.repeat || deadline || !!task.images?.length) && (
+          <div className={`fd-marks ${deadline && (time || task.images?.length) ? 'is-stacked' : ''}`}>
+            {(time || task.repeat || !!task.images?.length) && <div className="fd-marks">
             {!!task.images?.length && (
               <button
                 type="button"
@@ -410,8 +415,10 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 <ImageIcon size={16} aria-hidden="true" />{task.images.length}
               </button>
             )}
-            {task.reminder && <span title="reminder"><Clock size={16} aria-hidden="true" />{task.reminder}</span>}
+            {time && <span title={remindText(time.before)}>{time.before === null ? <Clock size={16} aria-hidden="true" /> : <Bell size={16} aria-label="with a reminder" />}{time.time}</span>}
             {task.repeat && <span title="repeats"><Repeat size={16} aria-label="repeats" /></span>}
+            </div>}
+            {deadline && <DeadlineMark deadline={deadline} day={currentDate} isDone={isCompleted} />}
           </div>
         )}
         <People people={people} title="completed by" />

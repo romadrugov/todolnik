@@ -26,6 +26,8 @@ export interface SupabaseTaskRow {
   updated_at?: string | null;
   updatedAt?: string | null; // For backward compatibility
   reminder?: string | null;
+  due_time?: string | null;
+  deadline?: string | null;
   urgency?: 'urgent' | 'medium' | 'low' | null;
   images?: unknown; // Can be string, string[], or TaskImage[]
 }
