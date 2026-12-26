@@ -377,3 +377,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Web 0.21.1 is merged: a habit can record more than its goal; moves of repeating tasks, the last subtask of a day, a new day that starts with today, tomorrow's page and edits of habits are fixed.
 - The native code is unchanged, so the emulator check of 0.19.5 was not repeated. versionName 0.21.1, versionCode 6028. Requested by the owner.
 - Not verified: anything on a physical device.
+
+- Signed production 0.21.1: [CI #51948072635](https://github.com/romadrugov/todolnik/actions/runs/51948072635) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6028). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.21.1-build.77.1). Physical-device check by the owner remains pending.
