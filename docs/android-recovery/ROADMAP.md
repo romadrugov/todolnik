@@ -360,3 +360,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - The web part is 0.19.4 plus the adapter. versionName 0.19.5, versionCode 6026. Requested by the owner.
 - Checked on an Android 14 emulator with a made-up server: the permission question, a reminder in the background, after a restart without opening the app, both buttons, a task ticked before its time.
 - Not verified: anything on a physical device, phones that stop background work to save power.
+
+- Signed production 0.19.5: [CI #51874761571](https://github.com/romadrugov/todolnik/actions/runs/51874761571) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6026). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.19.5-build.73.1). Physical-device check by the owner remains pending.
