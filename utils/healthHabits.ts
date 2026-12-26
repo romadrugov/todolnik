@@ -53,12 +53,11 @@ export function waterEventsForChange(
 }
 
 export function withGoalProgress(habit: Habit, date: string, progress: number): Habit {
-  const value = habit.healthConnect?.metric === 'water' ? Math.min(progress, habit.goalTarget!) : progress;
-  const complete = habit.type === 'do' ? value >= habit.goalTarget! : value > habit.goalTarget!;
+  const complete = habit.type === 'do' ? progress >= habit.goalTarget! : progress > habit.goalTarget!;
   const completedOn = habit.completedOn.filter(d => d !== date);
   if (complete) completedOn.push(date);
   return { ...habit,
-    currentProgress: { ...habit.currentProgress, [date]: value }, completedOn,
-    healthWaterEvents: waterEventsForChange(habit, date, habit.currentProgress?.[date] ?? 0, value),
+    currentProgress: { ...habit.currentProgress, [date]: progress }, completedOn,
+    healthWaterEvents: waterEventsForChange(habit, date, habit.currentProgress?.[date] ?? 0, progress),
   };
 }

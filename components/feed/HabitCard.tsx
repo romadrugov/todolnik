@@ -66,11 +66,10 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         onProgress?.(habit.id, on, value);
     };
     /** Quick taps go one after another, even when the previous one has not come back from the store yet. */
-    const addProgress = (on: string, by: number) => {
+    const addProgress = (on: string, by: number, max = Infinity) => {
         const latest = latestValue.current;
         const current = latest.date === on && Date.now() - latest.at < 1000 ? latest.value : habitDay(habit, on, today).value;
-        const next = Math.max(0, current + by);
-        setProgress(on, habit.type === 'do' ? Math.min(habit.goalTarget!, next) : next);
+        setProgress(on, Math.min(max, Math.max(0, current + by)));
     };
     const toggle = (on: string) => {
         const state = habitDay(habit, on, today);
@@ -78,7 +77,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
             lastTap.current = Date.now();
             onToggle?.(habit.id, on, state.isDone ? -1 : 'increment');
             if (state.isDone && canOpen) showSnack('day cleared', async store => {
-                for (let i = 0; i < state.value; i++) await store.toggleHabitCompletion(habit.id, on, 'increment');
+                for (let i = 0; i < state.value; i++) await store.toggleHabitCompletion(habit.id, on, 'extra');
             });
             return;
         }
@@ -96,7 +95,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
         if (day.isCounted && !day.isGoal && day.isDone && canOpen) { if (Date.now() - lastTap.current > 600) setIsOpen(true); }
         else if (!day.isGoal) toggle(date);
         else if (day.isDone && habit.type === 'do' && canOpen) setIsOpen(true);
-        else if (habit.goalType === 'quantity' && day.target <= MAX_TAPS && !day.isDone) addProgress(date, 1);
+        else if (habit.goalType === 'quantity' && day.target <= MAX_TAPS && !day.isDone) addProgress(date, 1, habit.type === 'do' ? day.target : undefined);
         else setEditing({ date, back: false });
     };
     const tapDay = (back: boolean) => (on: string) => {
@@ -207,7 +206,7 @@ export default function HabitCard({ habit, display, date, isExpanded: isOpenCard
             onStep={!canMark ? undefined : by => {
                 if (day.isGoal) addProgress(date, by);
                 // Index 0 takes one repetition away.
-                else onToggle?.(habit.id, date, by > 0 ? 'increment' : 0);
+                else onToggle?.(habit.id, date, by > 0 ? 'extra' : 0);
             }}
             onDay={canMark ? tapDay(true) : undefined}
             onEdit={onEdit && (() => onEdit(habit))} onDelete={onDelete && (() => onDelete(habit.id))} />}

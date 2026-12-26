@@ -67,7 +67,7 @@ export function habitNote(habit: Habit, date: string, today = getToday()): strin
         if (day.isSlip) return `over the limit of ${formatAmount(day.target)} ${day.unit}`.trim();
         return day.value === day.target ? 'reached the limit' : `${left} left`;
     }
-    if (day.isDone) return 'done';
+    if (day.isDone) return day.value > day.target && !day.isAutomatic ? `done · ${formatAmount(day.value)} of ${formatAmount(day.target)} ${day.unit}`.trim() : 'done';
     if (day.isCounted) return `${left} to go`;
     return date === today ? 'not yet today' : 'not done';
 }
