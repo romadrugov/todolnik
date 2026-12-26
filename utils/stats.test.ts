@@ -22,14 +22,18 @@ describe('periods', () => {
 describe('statistics', () => {
     const habits = [habit({ completedOn: ['2026-12-20', '2026-12-21', '2026-12-23'] })];
     const tasks = [task('old', { dueDate: '2026-12-21', completedOn: ['2026-12-21'] }), task('open')];
-    // Yesterday still shows the task carried over to today, as its page does.
     it('count a missed habit, but not what is still open today or ahead', () => {
         const count = dayCounter(tasks, [list], habits);
         const week = periodDays('week', '2026-12-21').map(count);
-        expect(week.slice(0, 4).map(day => [day.done, day.total])).toEqual([[2, 2], [0, 2], [1, 2], [0, 0]]);
-        expect(sumDays(week)).toEqual({ done: 3, total: 5, active: 2, full: 1, bestRun: 1 });
-        expect(rate(sumDays(week))).toBe(60);
+        expect(week.slice(0, 4).map(day => [day.done, day.total])).toEqual([[2, 2], [0, 1], [1, 2], [0, 0]]);
+        expect(sumDays(week)).toEqual({ done: 3, total: 4, active: 2, full: 1, bestRun: 1 });
+        expect(rate(sumDays(week))).toBe(75);
         expect(count('2026-12-19')).toMatchObject({ total: 0 });
+    });
+    it('keep the run of full days when new tasks are set for today', () => {
+        const kept = [task('old', { dueDate: '2026-12-22', completedOn: ['2026-12-22'] }), task('new'), task('daily', { repeat: { type: 'weekly', days: ['M', 'T', 'W', 'Th', 'F', 'S', 'Su'] } as unknown as Task['repeat'] })];
+        expect(dayCounter(kept, [list], [])('2026-12-22')).toMatchObject({ done: 1, total: 1 });
+        expect(dayCounter([...kept, task('missed', { movedDays: { '2026-12-22': '2026-12-23' } })], [list], [])('2026-12-22')).toMatchObject({ done: 1, total: 2 });
     });
     it('keep a run over free days and end it with a missed one', () => {
         const day = (date: string, done: number, total: number) => ({ date, done, total });
