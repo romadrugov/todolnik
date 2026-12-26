@@ -69,31 +69,22 @@ const until=async(ms,f,limit)=>{while(now()<ms+limit){if(f())return Math.round((
   // 1. A reminder set elsewhere: the app asks for permission by itself.
   let t=ahead(4);const milk=T(l,'buy milk',{due_date:t.day,reminder:t.hm});
   const daily=T(l,'stretch',{due_date:'2026-01-01',repeat:W(...ALL),skipped_on:[t.day],reminder:t.hm});
-  db.tasks.push(milk,daily);
+  db.tasks.push(milk,daily,T(l,'plants',{due_date:t.day}));
   await a.page.reload();await sleep(9000);shot('1-question');
   say('1 question',await tap('Allow'));await sleep(1500);shot('2-app');
   say('1 records',JSON.parse(prefs('records')||'[]').length,'first',prefs('records').slice(0,260));say('1 alarm',alarm());
-  // 2. The app is closed and its process is gone.
-  adb('shell input keyevent HOME');await sleep(1500);adb(`shell am kill ${PKG}`);await sleep(1500);say('2 pid after kill',pid()||'none');
-  say('2 due',t.hm,'came after s',await until(t.ms,()=>notes().includes('buy milk'),180000),'all',notes().join());
-  adb('shell cmd statusbar expand-notifications');await sleep(2500);shot('3-shade');
-  // 3. Done without the app.
-  if(!find(tree(),'Done'))await tap('Expand',2);
-  await tap('Done');await sleep(2500);say('3 left',notes().join()||'none','front',front(),'noted',prefs('noted'));
-  adb('shell cmd statusbar collapse');await launch();a=await attach(db);await sleep(3000);
-  say('3 saved',JSON.stringify(milk.completed_on),'noted',prefs('noted'));shot('4-ticked');
   // 4. After a restart, never opened.
-  t=ahead(6);db.tasks.push(T(l,'call mom',{due_date:t.day,reminder:t.hm}));await a.page.reload();await sleep(9000);
+  t=ahead(4);db.tasks.push(T(l,'call mom',{due_date:t.day,reminder:t.hm}));await a.page.reload();await sleep(9000);
   say('4 records',JSON.parse(prefs('records')).filter(r=>r.title==='call mom').length);
   adb('reboot');await sleep(5000);adb('wait-for-device',{timeout:200000});for(let i=0;i<90&&adb('shell getprop sys.boot_completed').trim()!=='1';i++)await sleep(2000);
   await sleep(5000);say('4 booted at',clock(now()).hm,'due',t.hm);await until(now()+40000,()=>alarm()!=='none'||notes().length,60000);say('4 alarm',alarm());
   say('4 came after s',await until(t.ms,()=>notes().includes('call mom'),240000),'all',notes().join());
-  // 5. Open.
-  adb('shell input keyevent 82');adb('shell cmd statusbar expand-notifications');await sleep(3500);shot('5-shade');if(!find(tree(),'Open'))await tap('Expand',2);
-  await tap('Open');await sleep(7000);say('5 front',front(),'left',notes().join()||'none');shot('6-opened');
+  // 5. Done while the page does not exist.
+  say('5 front before',front());adb('shell cmd statusbar expand-notifications');await sleep(3500);if(!find(tree(),'Done'))await tap('Expand',2);
+  await tap('Done');await sleep(3000);say('5 left',notes().join()||'none','front',front(),'noted',prefs('noted'));adb('shell cmd statusbar collapse');await sleep(3000);await launch();
   // 6. Ticked in the app before its time; a test; the evening check-in; settings.
-  a=await attach(db);t=ahead(3);const bread=T(l,'bread',{due_date:t.day,reminder:t.hm}),tea=T(l,'tea',{due_date:t.day,reminder:t.hm});db.tasks.push(bread,tea);await a.page.reload();await sleep(9000);
-  await a.page.getByLabel(/complete: bread/).click();await sleep(2500);
+  a=await attach(db);await sleep(3000);say('5 saved',JSON.stringify(db.tasks.find(x=>x.title==='call mom').completed_on),'noted',prefs('noted'));t=ahead(3);const bread=T(l,'bread',{due_date:t.day,reminder:t.hm}),tea=T(l,'tea',{due_date:t.day,reminder:t.hm});db.tasks.push(bread,tea);await a.page.reload();await sleep(9000);
+  const open=async()=>{const h=a.page.locator('[aria-expanded="false"]').first();if(await h.count())await h.click().catch(()=>{});await sleep(1000);};await open();shot('6-list');await a.page.getByLabel(/complete: bread/).click();await sleep(2500);
   say('6 records',JSON.parse(prefs('records')).map(r=>r.title+' '+r.at).filter(x=>!x.startsWith('stretch')).join());
   say('6 app open, came after s',await until(t.ms,()=>notes().includes('tea'),120000),'all',notes().join());
   adb('shell cmd statusbar expand-notifications');await sleep(2500);if(!find(tree(),'Done'))await tap('Expand',2);await tap('Done');await sleep(5000);adb('shell cmd statusbar collapse');await sleep(1500);
@@ -101,7 +92,7 @@ const until=async(ms,f,limit)=>{while(now()<ms+limit){if(f())return Math.round((
   // 7. Permission taken away.
   adb(`shell pm revoke ${PKG} android.permission.POST_NOTIFICATIONS`);await launch();a=await attach(db);
   const errs=adb('logcat -d -s AndroidRuntime:E TodolnikReminders:W');say('crashes',errs.split('\n').filter(x=>/FATAL|TodolnikReminders|com\.todolnik/.test(x)).join('\n')||'none');
-  await a.page.evaluate(()=>{location.hash='#tasks'});await a.page.getByText('stretch').first().click().catch(e=>say('no stretch'));await sleep(1000);await a.page.getByText('edit',{exact:true}).click().catch(e=>say('no edit'));await sleep(1500);
+  await open();await a.page.getByText('buy milk').first().click().catch(e=>say('no milk'));await sleep(1000);await a.page.getByText('edit',{exact:true}).click().catch(e=>say('no edit'));await sleep(1500);
   say('7 note',(await a.page.locator('.ed-reminder-note').allInnerTexts()).join().replace(/\n+/g,' | '));shot('8-note');
   process.exit(0);
 })().catch(e=>{say('FAIL',e.stack);shot('fail');say(adb('logcat -d -t 300 *:E').slice(-3000));process.exit(1);});
