@@ -58,6 +58,14 @@ describe('time and deadline on the server', () => {
         const row = mapAppTaskToSupabaseTask(task({ reminder: '09:00' }));
         expect(row).not.toHaveProperty('due_time');
         expect(row).not.toHaveProperty('deadline');
+        expect(row).not.toHaveProperty('moved_days');
+    });
+    it('go together with the moves of a repeating task', () => {
+        const movedDays = { '2027-01-04': '2027-01-06' };
+        const row = normalizeTaskSyncPayload(mapAppTaskToSupabaseTask(task({ movedDays })));
+        expect(row).toMatchObject({ moved_days: movedDays });
+        expect(mapSupabaseTaskToAppTask(row as never)).toMatchObject({ movedDays });
+        expect(mapAppTaskToSupabaseTask(task({ movedDays: null }))).toMatchObject({ moved_days: null });
     });
 });
 

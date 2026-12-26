@@ -5,7 +5,7 @@
 
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { dueOfTicked, isSubtaskForDate } from '../../utils/dateUtils';
+import { dueOfTicked, isSubtaskOnDay } from '../../utils/dateUtils';
 import { updateTaskCompletionFromSubtasks } from '../../utils/subtaskCompletion';
 import type { Task, SubTask } from '../../types';
 import { logger } from '../../utils/logger';
@@ -76,7 +76,7 @@ export const useSubtasks = ({ tasks, setTasks, updateTask, getCurrentUserId }: U
 
       // CRITICAL FIX: Reorder subtasks BEFORE updating to avoid multiple updates
       const currentSubtasks = finalTask.subtasks || [];
-      const visibleSubtasks = currentSubtasks.filter((st) => isSubtaskForDate(st, finalTask.dueDate, date, finalTask.repeat));
+      const visibleSubtasks = currentSubtasks.filter((st) => isSubtaskOnDay(st, finalTask, date));
 
       if (visibleSubtasks.length > 0) {
         // Get the updated subtask (the one that was just toggled)
@@ -89,7 +89,7 @@ export const useSubtasks = ({ tasks, setTasks, updateTask, getCurrentUserId }: U
             const otherVisibleSubtasks = visibleSubtasks.filter((st) => st.id !== subtaskId);
             const sortedOtherVisible = [...otherVisibleSubtasks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
             const nonVisibleSubtasks = currentSubtasks
-              .filter((st) => !isSubtaskForDate(st, finalTask.dueDate, date, finalTask.repeat))
+              .filter((st) => !isSubtaskOnDay(st, finalTask, date))
               .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
             reorderedSubtasks = [...sortedOtherVisible, toggledSubtask, ...nonVisibleSubtasks];
@@ -98,7 +98,7 @@ export const useSubtasks = ({ tasks, setTasks, updateTask, getCurrentUserId }: U
             const uncompletedVisible = visibleSubtasks.filter((st) => st.id !== subtaskId && !st.completedOn.includes(date));
             const completedVisible = visibleSubtasks.filter((st) => st.id !== subtaskId && st.completedOn.includes(date));
             const nonVisibleSubtasks = currentSubtasks
-              .filter((st) => !isSubtaskForDate(st, finalTask.dueDate, date, finalTask.repeat))
+              .filter((st) => !isSubtaskOnDay(st, finalTask, date))
               .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
             const sortedUncompleted = [...uncompletedVisible].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));

@@ -712,7 +712,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         const setDate = (store: Pick<ReturnType<typeof useStore>, 'tasks' | 'updateTask' | 'updateSubtask'>, dueDate?: string, isUndo = false) => {
             const latest = store.tasks.find(item => item.id === task.id);
             if (!latest) return;
-            if (isOccurrence) return store.updateTask({ ...latest, ...(isUndo ? { dueDate: task.dueDate, skippedOn: task.skippedOn } : movedOccurrence(latest, currentDate, date)) });
+            if (isOccurrence) return store.updateTask({ ...latest, ...(isUndo ? { dueDate: task.dueDate, skippedOn: task.skippedOn ?? [], movedDays: task.movedDays ?? null } : movedOccurrence(latest, currentDate, date)) });
             if (!subtask) return store.updateTask(movedTo(latest, dueDate!));
             const latestSubtask = latest.subtasks?.find(item => item.id === subtask.id);
             return latestSubtask && store.updateSubtask(task.id, { ...latestSubtask, dueDate });

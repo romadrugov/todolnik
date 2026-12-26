@@ -20,7 +20,7 @@ import {
 } from '../services/taskSyncService';
 import { isRetryableError, retryWithBackoff } from '../../utils/retry';
 import { scheduleTaskReminder, cancelTaskReminder, cancelAllTaskReminders, followCompletion, updateAllTaskReminders } from '../../utils/notifications';
-import { doesDateMatchRepeatPattern, getToday, isSubtaskForDate } from '../../utils/dateUtils';
+import { doesDateMatchRepeatPattern, getToday, isSubtaskOnDay } from '../../utils/dateUtils';
 import { logger } from '../../utils/logger';
 import { addPendingDeletion } from '../services/pendingDeletionsRegistry';
 import type { Task, List, User } from '../../types';
@@ -698,7 +698,7 @@ export const useTasks = ({
         }
 
         updatedSubtasks = updatedSubtasks.map((st) => {
-          if (isSubtaskForDate(st, task.dueDate, date, task.repeat)) {
+          if (isSubtaskOnDay(st, task, date)) {
             return { ...st, completedOn: st.completedOn.filter((d) => d !== date) };
           }
           return st;
@@ -715,7 +715,7 @@ export const useTasks = ({
         newCompletedBy = { ...(task.completedBy || {}), [date]: ids.length === 1 ? ids[0] : ids };
 
         updatedSubtasks = updatedSubtasks.map((st) => {
-          if (isSubtaskForDate(st, task.dueDate, date, task.repeat) && !st.completedOn.includes(date)) {
+          if (isSubtaskOnDay(st, task, date) && !st.completedOn.includes(date)) {
             return { ...st, completedOn: [...st.completedOn, date] };
           }
           return st;
@@ -736,7 +736,7 @@ export const useTasks = ({
       const dateKey = date.slice(0, 10);
       // Ticked on a later day that shows only some of its subtasks: the open ones keep the task on its own day.
       const staysOnItsDay = dateKey > getToday() && task.dueDate < dateKey && updatedSubtasks.some(
-        (st) => !st.repeat && !st.completedOn.length && !isSubtaskForDate(st, task.dueDate, date, task.repeat)
+        (st) => !st.repeat && !st.completedOn.length && !isSubtaskOnDay(st, task, date)
       );
 
       const updatedTask: Task = {

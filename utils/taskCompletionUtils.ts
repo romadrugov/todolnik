@@ -4,7 +4,7 @@
  */
 
 import type { Task, List } from '../types';
-import { isSubtaskForDate } from './dateUtils';
+import { isSubtaskOnDay } from './dateUtils';
 
 const dateNorm = (s: string) => (s || '').slice(0, 10);
 
@@ -52,7 +52,7 @@ export function isTaskFullyCompletedForDate(
 ): boolean {
   if (!currentDate) return false;
   const subtasksForDate = (task.subtasks || []).filter((st) =>
-    isSubtaskForDate(st, task.dueDate, currentDate, task.repeat)
+    isSubtaskOnDay(st, task, currentDate)
   );
   const subtasksDone =
     subtasksForDate.length === 0 ||
