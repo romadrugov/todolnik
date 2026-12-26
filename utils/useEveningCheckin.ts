@@ -3,6 +3,7 @@ import type { Habit, List, Task } from '../types';
 import { getToday } from './dateUtils';
 import { getDayProgress } from './dayProgress';
 import { buildCheckins } from './eveningCheckin';
+import { nativeReminders } from './nativeReminders';
 import { replaceCheckins } from './notifications';
 import { useNotificationSettings } from './notificationSettings';
 
@@ -12,9 +13,9 @@ export function useEveningCheckin(tasks: Task[] | undefined, habits: Habit[] | u
     const active = enabled && checkin && !!userId;
     const scheduled = useRef(true);
     useEffect(() => {
-        if (!ready || !('serviceWorker' in navigator) || !('Notification' in window)) return;
+        if (!ready || (!nativeReminders && (!('serviceWorker' in navigator) || !('Notification' in window)))) return;
         const update = () => {
-            const on = active && Notification.permission === 'granted';
+            const on = active && (!!nativeReminders || Notification.permission === 'granted');
             if (!on && !scheduled.current) return;
             scheduled.current = on;
             void replaceCheckins(on ? buildCheckins(checkinTime, getDayProgress(tasks ?? [], lists ?? [], habits ?? [], getToday(), userId)) : []);

@@ -3,6 +3,7 @@ import { Chip } from './fields';
 import { useStore } from '../../context/AppContext';
 import { NOTIFICATION_HINTS, type NotificationAccess } from '../../screens/settings/NotificationsSection';
 import { logger } from '../../utils/logger';
+import { nativeReminders } from '../../utils/nativeReminders';
 import { updateAllTaskReminders } from '../../utils/notifications';
 import { saveNotificationSettings, useNotificationSettings } from '../../utils/notificationSettings';
 
@@ -22,5 +23,6 @@ export default function ReminderNote({ access, requestAccess }: { access: Notifi
     return <div className="ed-row is-padded ed-reminder-note" role="status">
         <p className="ed-hint">{canTurnOn ? 'the reminder will not come: notifications are off on this device.' : `the reminder will not come here: ${NOTIFICATION_HINTS[access]}.`}</p>
         {canTurnOn && <Chip isOn onClick={() => void turnOn()}>turn on notifications</Chip>}
+        {nativeReminders && access === 'denied' && <Chip isOn onClick={() => void nativeReminders!.openSettings()}>open phone settings</Chip>}
     </div>;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Task } from '../../types';
 import { logger } from '../../utils/logger';
+import { nativeReminders } from '../../utils/nativeReminders';
 import { forgetNotedCompletion, readNotedCompletions, type NotedCompletion } from '../../utils/notifications';
 
 const isSame = (a: NotedCompletion, b: NotedCompletion) => a.taskId === b.taskId && a.dueDate === b.dueDate;
@@ -12,23 +13,27 @@ export function useNotedCompletions(tasks: Task[], toggleTaskCompletion: (taskId
   const isSaving = useRef(false);
 
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
+    if (!nativeReminders && !('serviceWorker' in navigator)) return;
     let isGone = false;
     const add = (items: NotedCompletion[]) => {
       if (!isGone && items.length) setNoted(current => [...current, ...items.filter(item => !current.some(other => isSame(other, item)))]);
     };
-    const read = () => { if (!document.hidden) void readNotedCompletions().then(add); };
+    const readAll = () => { void readNotedCompletions().then(add).catch(error => logger.error('Failed to read ticks from notifications', error, 'useNotedCompletions')); };
+    const read = () => { if (!document.hidden) readAll(); };
     const onMessage = ({ data }: MessageEvent) => {
       // A service worker of an earlier version sends both and keeps nothing.
       if ((data?.type === 'TASK_COMPLETED_FROM_NOTIFICATION' || data?.type === 'MARK_TASK_COMPLETE') && data.taskId && data.dueDate)
         add([{ taskId: data.taskId, dueDate: data.dueDate }]);
     };
     read();
-    navigator.serviceWorker.addEventListener('message', onMessage);
+    // In the Android app a tick can be saved at once also while the page is in the background.
+    const stopNative = nativeReminders?.onNoted(readAll);
+    if (!nativeReminders) navigator.serviceWorker.addEventListener('message', onMessage);
     document.addEventListener('visibilitychange', read);
     return () => {
       isGone = true;
-      navigator.serviceWorker.removeEventListener('message', onMessage);
+      stopNative?.();
+      if (!nativeReminders) navigator.serviceWorker.removeEventListener('message', onMessage);
       document.removeEventListener('visibilitychange', read);
     };
   }, []);

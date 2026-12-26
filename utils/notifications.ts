@@ -3,6 +3,7 @@
 import type { Task } from '../types';
 import { isReminderDay, toLocalISOString, createLocalDateTimeFromDateAndTime } from './dateUtils';
 import { logger } from './logger';
+import { nativeReminders } from './nativeReminders';
 import { remindersAllowed } from './notificationSettings';
 import type { CheckinRecord } from './eveningCheckin';
 
@@ -32,6 +33,7 @@ export async function scheduleTaskReminder(
   listId?: string,
   listName?: string
 ): Promise<void> {
+  if (nativeReminders) return nativeReminders.add({ id: taskId, title: taskTitle, dueDate, reminder: reminderTime, listId, completedOn: [] }, dueDate, listName);
   logger.debug('scheduleTaskReminder called', { taskId, taskTitle, dueDate, reminderTime }, 'notifications');
   
   if (!remindersAllowed()) return;
@@ -227,6 +229,7 @@ export async function cancelTaskReminder(
   dueDate: string,
   reminderTime: string
 ): Promise<void> {
+  if (nativeReminders) return nativeReminders.cancel(taskId, dueDate);
   if (!('serviceWorker' in navigator)) {
     logger.warn('Service Worker not available for cancelling reminder', undefined, 'notifications');
     return;
@@ -296,6 +299,7 @@ export async function cancelTaskReminder(
  * не оставались «висячие» напоминания для старых дат/версий.
  */
 export async function cancelAllTaskReminders(taskId: string): Promise<void> {
+  if (nativeReminders) return nativeReminders.cancel(taskId);
   if (!('serviceWorker' in navigator)) {
     logger.warn('Service Worker not available for cancelling all reminders', undefined, 'notifications');
     return;
@@ -349,6 +353,7 @@ export async function updateListNameInScheduledNotifications(
   listId: string,
   newListName: string
 ): Promise<void> {
+  if (nativeReminders) return nativeReminders.renameList(listId, newListName);
   try {
     const db = await openNotificationDB();
     const all = await new Promise<any[]>((resolve, reject) => {
@@ -383,6 +388,7 @@ export async function updateListNameInScheduledNotifications(
  * Call when a list is deleted.
  */
 export async function cancelNotificationsForList(listId: string): Promise<void> {
+  if (nativeReminders) return nativeReminders.cancelList(listId);
   if (!('serviceWorker' in navigator)) return;
   try {
     const db = await openNotificationDB();
@@ -413,6 +419,7 @@ export async function updateAllTaskReminders(
   tasks: Array<Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'reminder' | 'repeat' | 'skippedOn' | 'listId'>>>,
   lists?: Array<{ id: string; name: string }>
 ): Promise<void> {
+  if (nativeReminders) return nativeReminders.replaceTasks(tasks, lists);
   logger.debug('updateAllTaskReminders called', { tasksCount: tasks.length }, 'notifications');
   
   if (!('Notification' in window)) {
@@ -511,7 +518,7 @@ export async function followCompletion(
   date: string,
   listName?: string
 ): Promise<void> {
-  if (!task.reminder || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!task.reminder || (!nativeReminders && (!('Notification' in window) || Notification.permission !== 'granted'))) return;
   if (task.completedOn.includes(date)) {
     // A one-off task done late may have been scheduled for another day.
     await (task.repeat ? cancelTaskReminder(task.id, date, task.reminder) : cancelAllTaskReminders(task.id));
@@ -523,6 +530,7 @@ export async function followCompletion(
 let checkinWrite: Promise<void> = Promise.resolve();
 /** Replaces the scheduled evening check-ins; an empty list turns them off. Calls run one after another. */
 export function replaceCheckins(records: CheckinRecord[]): Promise<void> {
+  if (nativeReminders) return nativeReminders.replaceCheckins(records);
   checkinWrite = checkinWrite.then(async () => {
     const db = await openNotificationDB();
     try {
@@ -546,6 +554,7 @@ export function replaceCheckins(records: CheckinRecord[]): Promise<void> {
 
 /** Shows a notification right away. Returns false when the browser cannot show it. */
 export async function showTestNotification(): Promise<boolean> {
+  if (nativeReminders) return nativeReminders.showTest();
   if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return false;
   try {
     const registration = await navigator.serviceWorker.getRegistration();
@@ -568,6 +577,7 @@ export type NotedCompletion = { taskId: string; dueDate: string };
 const NOTED_FOR = 7 * 24 * 60 * 60 * 1000;
 
 export async function readNotedCompletions(): Promise<NotedCompletion[]> {
+  if (nativeReminders) return nativeReminders.readNoted();
   if (!('indexedDB' in window) || !('serviceWorker' in navigator)) return [];
   try {
     const db = await openNotificationDB();
@@ -598,6 +608,7 @@ export async function readNotedCompletions(): Promise<NotedCompletion[]> {
 }
 
 export async function forgetNotedCompletion({ taskId, dueDate }: NotedCompletion): Promise<void> {
+  if (nativeReminders) return nativeReminders.forgetNoted(taskId, dueDate);
   try {
     const db = await openNotificationDB();
     try {

@@ -12,6 +12,7 @@ import { isNativeTodolnik, signInWithGoogleOnAndroid } from '../../utils/nativeO
 import { clearLocalData, preservePendingSyncForUser } from '../../db';
 import { mapSupabaseUserToAppUser } from '../services/mapperService';
 import { loadFromCache, clearCache, getLeftListIds } from '../services/cacheService';
+import { nativeReminders } from '../../utils/nativeReminders';
 import { updateAllTaskReminders } from '../../utils/notifications';
 import { logger } from '../../utils/logger';
 import type { User, Task, List, Habit } from '../../types';
@@ -164,6 +165,8 @@ export const useAuth = ({
     setDataState(null);
     setUiState(defaultUiState);
     setDefaultListIdState(null);
+    // The phone would go on showing the tasks of this account.
+    void nativeReminders?.replaceTasks([]);
     clearCache();
     dataLoadedRef.current = false;
     setIsFetching(false);
