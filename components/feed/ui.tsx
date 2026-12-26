@@ -1,5 +1,6 @@
+import { deadlineMark, deadlineText } from '../../utils/deadline';
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, MoreVertical, type LucideIcon } from 'lucide-react';
+import { Flag, ChevronDown, MoreVertical, type LucideIcon } from 'lucide-react';
 import type { Urgency } from '../../types';
 import { motionAllowed, useJustTurnedOn } from './motion';
 
@@ -22,6 +23,12 @@ export const Chevron = ({ open, size = 24 }: { open: boolean; size?: number }) =
     <span className={`fd-chevron ${open ? 'is-open' : ''}`} aria-hidden="true"><ChevronDown size={size} /></span>;
 
 /** Priority is the shape of the checkbox. */
+/** Until when the task has to be done. It stands out from its last day on. */
+export function DeadlineMark({ deadline, day, isDone }: { deadline: string; day?: string; isDone?: boolean }) {
+    const { text, isDue } = deadlineMark(deadline, day, isDone);
+    return <span className={`fd-due ${isDue ? 'is-due' : ''}`} title={deadlineText(deadline)}><Flag size={14} aria-label="deadline:" />{text}</span>;
+}
+
 export const URGENCY_SHAPE = { none: 'shape-circle', low: 'shape-flower', medium: 'shape-cookie', urgent: 'shape-burst' } as const;
 
 export function TaskCheck({ checked, urgency, label, onToggle }: { checked: boolean; urgency?: Urgency; label: string; onToggle?: () => void }) {

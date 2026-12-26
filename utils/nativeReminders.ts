@@ -3,6 +3,7 @@ import type { Task } from '../types';
 import { isReminderDay, toLocalISOString } from './dateUtils';
 import type { CheckinRecord } from './eveningCheckin';
 import { logger } from './logger';
+import { reminderMoment, taskTime } from './taskTime';
 import { remindersAllowed } from './notificationSettings';
 
 /** What the phone has to show and when, see native/android/reminders. It does so without the page. */
@@ -16,6 +17,8 @@ export interface NativeRecord {
     dueDate: string;
     taskId?: string;
     listId?: string;
+    /** HH:mm of the task, only when the reminder comes earlier. */
+    time?: string;
 }
 export type NativeAccess = 'granted' | 'denied' | 'default';
 export interface NativeNoted { taskId: string; dueDate: string; timestamp: number }
@@ -34,7 +37,7 @@ interface RemindersPlugin {
     addListener(event: 'noted', listener: () => void): Promise<PluginListenerHandle>;
 }
 
-type ReminderTask = Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'reminder' | 'repeat' | 'skippedOn' | 'listId'>>;
+type ReminderTask = Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'reminder' | 'time' | 'repeat' | 'skippedOn' | 'listId'>>;
 
 /** Longer than in the browser: the app plans anew only when it is opened. */
 const HORIZON_DAYS = 90;
@@ -42,11 +45,16 @@ const NOTED_FOR = 7 * 24 * 60 * 60 * 1000;
 const ASKED_KEY = 'todolnik.reminders.asked';
 
 const recordId = (taskId: string, date: string) => `${taskId}-${date}`;
-const bodyFor = (listName?: string) => listName ? `Don't forget to complete this task from «${listName}»` : "Don't forget to complete this task";
-const recordOf = (task: ReminderTask, date: string, listName?: string): NativeRecord => ({
-    id: recordId(task.id, date), group: 'task', title: task.title, body: bodyFor(listName),
-    at: `${date}T${task.reminder!.slice(0, 5).padStart(5, '0')}`, dueDate: date, taskId: task.id, listId: task.listId,
-});
+const bodyFor = (listName?: string, time?: string) => time ? `At ${time}${listName ? `, from «${listName}»` : ''}` : listName ? `Don't forget to complete this task from «${listName}»` : "Don't forget to complete this task";
+const localMinute = (moment: Date) => `${toLocalISOString(moment)}T${[moment.getHours(), moment.getMinutes()].map(part => String(part).padStart(2, '0')).join(':')}`;
+const recordOf = (task: ReminderTask, date: string, listName?: string): NativeRecord => {
+    const own = taskTime(task);
+    const time = own?.before ? own.time : undefined;
+    return {
+        id: recordId(task.id, date), group: 'task', title: task.title, body: bodyFor(listName, time),
+        at: localMinute(reminderMoment(task, date)), dueDate: date, taskId: task.id, listId: task.listId, ...(time && { time }),
+    };
+};
 
 export function planReminders(tasks: ReminderTask[], lists: Array<{ id: string; name: string }> = [], now = new Date()): NativeRecord[] {
     const days = Array.from({ length: HORIZON_DAYS }, (_, n) => toLocalISOString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 12)));
@@ -94,8 +102,7 @@ export function createNativeReminders(plugin: RemindersPlugin) {
         replaceCheckins: (checkins: CheckinRecord[]) => change(records => [
             ...records.filter(record => record.group !== 'checkin'),
             ...checkins.map(({ id, taskTitle, body, dueDate, scheduledFor }): NativeRecord => {
-                const at = new Date(scheduledFor);
-                return { id, group: 'checkin', title: taskTitle, body, dueDate, at: `${dueDate}T${[at.getHours(), at.getMinutes()].map(part => String(part).padStart(2, '0')).join(':')}` };
+                return { id, group: 'checkin', title: taskTitle, body, dueDate, at: localMinute(new Date(scheduledFor)) };
             }),
         ]),
         add: (task: ReminderTask, date: string, listName?: string) => change(records =>
@@ -106,7 +113,7 @@ export function createNativeReminders(plugin: RemindersPlugin) {
             if (date) await plugin.hide({ id: recordId(taskId, date) });
         },
         cancelList: (listId: string) => change(records => records.filter(record => record.group !== 'task' || record.listId !== listId)),
-        renameList: (listId: string, name: string) => change(records => records.map(record => record.listId === listId ? { ...record, body: bodyFor(name) } : record)),
+        renameList: (listId: string, name: string) => change(records => records.map(record => record.listId === listId ? { ...record, body: bodyFor(name, record.time) } : record)),
 
         showTest: async () => (await plugin.showTest()).isShown,
 

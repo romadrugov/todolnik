@@ -1,7 +1,8 @@
 // Utility functions for scheduling and managing task reminder notifications
 
 import type { Task } from '../types';
-import { isReminderDay, toLocalISOString, createLocalDateTimeFromDateAndTime } from './dateUtils';
+import { isReminderDay, toLocalISOString } from './dateUtils';
+import { reminderMoment, taskTime } from './taskTime';
 import { logger } from './logger';
 import { nativeReminders } from './nativeReminders';
 import { remindersAllowed } from './notificationSettings';
@@ -14,6 +15,8 @@ export interface NotificationData {
   reminderTime: string; // HH:mm format
   listId?: string;
   listName?: string;
+  /** 'HH:mm' of the task, only for a reminder that comes earlier. */
+  time?: string;
 }
 
 /**
@@ -24,6 +27,7 @@ export interface NotificationData {
  * @param reminderTime - Time in HH:mm format (e.g., "14:30")
  * @param listId - Optional ID of the list
  * @param listName - Optional name of the list
+ * @param time - Time of the task itself, which can be later than its reminder
  */
 export async function scheduleTaskReminder(
   taskId: string,
@@ -31,9 +35,10 @@ export async function scheduleTaskReminder(
   dueDate: string,
   reminderTime: string,
   listId?: string,
-  listName?: string
+  listName?: string,
+  time?: string | null
 ): Promise<void> {
-  if (nativeReminders) return nativeReminders.add({ id: taskId, title: taskTitle, dueDate, reminder: reminderTime, listId, completedOn: [] }, dueDate, listName);
+  if (nativeReminders) return nativeReminders.add({ id: taskId, title: taskTitle, dueDate, reminder: reminderTime, time, listId, completedOn: [] }, dueDate, listName);
   logger.debug('scheduleTaskReminder called', { taskId, taskTitle, dueDate, reminderTime }, 'notifications');
   
   if (!remindersAllowed()) return;
@@ -98,7 +103,7 @@ export async function scheduleTaskReminder(
     logger.debug('Due date (local)', { dueDate, dueDateStr }, 'notifications');
     
     // Create notification time for the due date in **local** timezone
-    const notificationDate = createLocalDateTimeFromDateAndTime(dueDateStr, reminderTime);
+    const notificationDate = reminderMoment({ reminder: reminderTime, time }, dueDateStr);
     logger.debug('Initial notification date', { 
       notificationDate: notificationDate.toISOString(),
       hours, 
@@ -130,6 +135,9 @@ export async function scheduleTaskReminder(
       // Continue to schedule - SW's checkAndShowNotifications will handle it
     }
 
+    const own = taskTime({ reminder: reminderTime, time });
+    const earlyFor = own?.before ? own.time : undefined;
+
     // Store notification data in IndexedDB for service worker to access
     const notificationData: NotificationData = {
       taskId,
@@ -138,6 +146,7 @@ export async function scheduleTaskReminder(
       reminderTime,
       listId,
       listName,
+      time: earlyFor,
     };
 
     // Use IndexedDB to store scheduled notifications
@@ -155,6 +164,7 @@ export async function scheduleTaskReminder(
         reminderTime,
         listId,
         listName,
+        time: earlyFor,
         scheduledFor: notificationDate.toISOString(),
         createdAt: new Date().toISOString(),
       };
@@ -416,7 +426,7 @@ export async function cancelNotificationsForList(listId: string): Promise<void> 
  * This should be called when tasks are loaded or updated
  */
 export async function updateAllTaskReminders(
-  tasks: Array<Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'reminder' | 'repeat' | 'skippedOn' | 'listId'>>>,
+  tasks: Array<Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'reminder' | 'time' | 'repeat' | 'skippedOn' | 'listId'>>>,
   lists?: Array<{ id: string; name: string }>
 ): Promise<void> {
   if (nativeReminders) return nativeReminders.replaceTasks(tasks, lists);
@@ -484,7 +494,7 @@ export async function updateAllTaskReminders(
 
       // Find list name if lists are provided
       const listName = lists && task.listId ? lists.find(l => l.id === task.listId)?.name : undefined;
-      await scheduleTaskReminder(task.id, task.title, dateStr, task.reminder, task.listId, listName);
+      await scheduleTaskReminder(task.id, task.title, dateStr, task.reminder, task.listId, listName, task.time);
       scheduledCount++;
       logger.debug('Scheduled notification for date', { taskId: task.id, dateStr, repeating: !!task.repeat }, 'notifications');
     }
@@ -514,7 +524,7 @@ export async function updateAllTaskReminders(
 
 /** After a tick: the reminder of a done day is taken off, that of a day opened again is put back unless its time has passed. */
 export async function followCompletion(
-  task: Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn' | 'skippedOn' | 'repeat' | 'reminder' | 'listId'>,
+  task: Pick<Task, 'id' | 'title' | 'dueDate' | 'completedOn' | 'skippedOn' | 'repeat' | 'reminder' | 'time' | 'listId'>,
   date: string,
   listName?: string
 ): Promise<void> {
@@ -522,8 +532,8 @@ export async function followCompletion(
   if (task.completedOn.includes(date)) {
     // A one-off task done late may have been scheduled for another day.
     await (task.repeat ? cancelTaskReminder(task.id, date, task.reminder) : cancelAllTaskReminders(task.id));
-  } else if (isReminderDay(task, date) && createLocalDateTimeFromDateAndTime(date, task.reminder).getTime() > Date.now()) {
-    await scheduleTaskReminder(task.id, task.title, date, task.reminder, task.listId, listName);
+  } else if (isReminderDay(task, date) && reminderMoment(task, date).getTime() > Date.now()) {
+    await scheduleTaskReminder(task.id, task.title, date, task.reminder, task.listId, listName, task.time);
   }
 }
 

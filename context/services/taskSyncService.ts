@@ -25,6 +25,8 @@ const TASK_SYNC_COLUMNS = new Set([
   'carry_over',
   'subtasks',
   'reminder',
+  'due_time',
+  'deadline',
   'urgency',
   'images',
 ]);
@@ -39,6 +41,7 @@ const TASK_CAMEL_TO_SNAKE: Record<string, string> = {
   skippedOn: 'skipped_on',
   userId: 'user_id',
   carryOver: 'carry_over',
+  time: 'due_time',
 };
 
 /**

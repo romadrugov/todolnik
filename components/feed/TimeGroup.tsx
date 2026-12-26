@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CloudSun, Infinity as AnyTime, Moon, Sun, type LucideIcon } from 'lucide-react';
 import type { List, ListRole, SubTask, Task } from '../../types';
 import { useStore } from '../../context/AppContext';
+import { taskTime } from '../../utils/taskTime';
 import TaskItem from '../TaskItem';
 import { DoneFooter, FeedGroup } from './ui';
 import { useLingering } from './motion';
@@ -15,13 +16,13 @@ const PARTS: { id: string; name: string; until: string; tone: string; icon: Luci
 ];
 export const TIME_GROUP_IDS = PARTS.map(part => part.id);
 
-/** Tasks of a day by the part of the day of their reminder. The order inside a list is kept. */
+/** Tasks of a day by the part of the day of their time. The order inside a list is kept. */
 export function groupByTime(items: TaskInList[]): { id: string; items: TaskInList[] }[] {
-    const partOf = ({ task }: TaskInList) => (task.reminder ? PARTS.find(part => part.until && task.reminder!.padStart(5, '0') < part.until) : undefined) ?? PARTS[PARTS.length - 1];
+    const partOf = ({ task }: TaskInList) => (taskTime(task) ? PARTS.find(part => part.until && taskTime(task)!.time < part.until) : undefined) ?? PARTS[PARTS.length - 1];
     return PARTS.map(part => ({
         id: part.id,
         items: items.filter(item => partOf(item) === part).sort((a, b) =>
-            (a.task.reminder ?? '').localeCompare(b.task.reminder ?? '') || a.list.position - b.list.position || (a.task.position ?? 0) - (b.task.position ?? 0)),
+            (taskTime(a.task)?.time ?? '').localeCompare(taskTime(b.task)?.time ?? '') || a.list.position - b.list.position || (a.task.position ?? 0) - (b.task.position ?? 0)),
     })).filter(group => group.items.length > 0);
 }
 

@@ -719,7 +719,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         if (date === before || (!subtask && task.repeat && date === currentDate)) return;
         const day = date === getToday() ? 'today' : date === getTomorrow() ? 'tomorrow' : getFormattedDate(date);
         Promise.resolve(setDate({ tasks, updateTask, updateSubtask }, date)).then(
-            () => showSnack(`moved to ${day}`, store => setDate(store, before)),
+            () => showSnack(`moved to ${day}${!subtask && !task.repeat && task.deadline && date > task.deadline ? ', after the deadline' : ''}`, store => setDate(store, before)),
             error => {
                 logger.error('Failed to move', error, 'TasksScreen');
                 showSnack(`could not move the ${subtask ? 'subtask' : 'task'}`);
@@ -828,7 +828,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
                     {unified && onAddHabit && <CreateItemMenu onAddTask={onAddTask} onAddHabit={() => onAddHabit()}/>}
                 </div>
                 {unified && <button type="button" aria-label="lists" onClick={() => navigateTo('lists')}
-                    className="dashboard-lists-button desktop-lists-button hidden rounded-2xl bg-surface-light dark:bg-surface-dark text-on-surface-light dark:text-on-surface-dark hover:bg-surface-container-light dark:hover:bg-surface-container-dark focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark">
+                    className="dashboard-lists-button desktop-lists-button hidden rounded-2xl text-on-surface-light dark:text-on-surface-dark focus-visible:ring-2 focus-visible:ring-primary-light dark:focus-visible:ring-primary-dark">
                     <ListIcon size={20} aria-hidden="true" />
                     <span className="text-label-large">lists</span>
                 </button>}
@@ -839,7 +839,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             {isCalendarOpen && <DateSheet title="choose a day" value={currentDate} onPick={handleDateSelect} onClose={() => setIsCalendarOpen(false)} />}
             {moving && <DateSheet title={moving.subtask ? 'move subtask' : 'move task'} note={(moving.subtask ?? moving.task).title} hasShortcuts
                 tone={feedTone(lists.find(list => list.id === moving.task.listId)?.color ?? '')}
-                value={moving.subtask?.dueDate ?? (moving.task.repeat ? currentDate : moving.task.dueDate)} onPick={moveTo} onClose={() => setMoving(null)} />}
+                deadline={moving.subtask || moving.task.repeat ? null : moving.task.deadline} value={moving.subtask?.dueDate ?? (moving.task.repeat ? currentDate : moving.task.dueDate)} onPick={moveTo} onClose={() => setMoving(null)} />}
 
             <div 
                 ref={scrollContainerRef}

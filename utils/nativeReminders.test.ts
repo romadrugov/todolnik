@@ -35,6 +35,17 @@ it('plans the days of a task in local time, three months ahead', () => {
     expect(daily[0].dueDate).toBe(day(1));
     expect(daily[1].dueDate).toBe(day(3));
 });
+it('comes before the time of the task, and says that time also after the list is renamed', async () => {
+    const { state, reminders } = phone();
+    const early = [task('doctor', { time: '10:00' }), task('train', { time: '00:05', reminder: '23:55' })];
+    await reminders.replaceTasks(early, lists);
+    expect(state.records.map(record => [record.at, record.dueDate, record.body])).toEqual([
+        [`${day(1)}T09:00`, day(1), 'At 10:00, from «home»'], [`${day(0)}T23:55`, day(1), 'At 00:05, from «home»']]);
+    await reminders.renameList('home', 'house');
+    expect(state.records[0].body).toBe('At 10:00, from «house»');
+    await reminders.add(early[0], day(1));
+    expect(state.records.at(-1)!.body).toBe('At 10:00');
+});
 it('keeps tasks and evening check-ins apart', async () => {
     const { state, reminders } = phone();
     const noon = new Date(); noon.setHours(12, 0, 0, 0);

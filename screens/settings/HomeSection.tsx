@@ -45,7 +45,7 @@ export default function HomeSection() {
         {settings.unified && <>
             <SettingsHeading>tasks in the feed</SettingsHeading>
             <SettingsChoice label="tasks in the feed" value={settings.group} options={GROUPS} onChange={value => setSetting('group', value)} />
-            <SettingsHint>{settings.group === 'time' ? 'tasks of all lists by their reminder: morning, afternoon, evening and any time.' : 'a card for every list.'}</SettingsHint>
+            <SettingsHint>{settings.group === 'time' ? 'tasks of all lists by their time: morning, afternoon, evening and any time.' : 'a card for every list.'}</SettingsHint>
         </>}
         <SettingsHeading>completed</SettingsHeading>
         <SettingsGroup>

@@ -96,6 +96,8 @@ export const mapSupabaseTaskToAppTask = (t: SupabaseTaskRow): Task => ({
   subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []) as SubTask[],
   updatedAt: t.updated_at || t.updatedAt || undefined,
   reminder: t.reminder ?? null,
+  time: t.due_time ?? null,
+  deadline: t.deadline ?? null,
   urgency: t.urgency ?? null,
   images: ((): TaskImage[] => {
     // Handle migration from old format (string[]) to new format (TaskImage[])
@@ -283,6 +285,10 @@ export const mapAppTaskToSupabaseTask = (
   if (t.reminder !== undefined) {
     baseTask.reminder = t.reminder;
   }
+
+  // Tasks cached before 0.20 have neither field: leaving them out keeps what the server has
+  if (t.time !== undefined) baseTask.due_time = t.time;
+  if (t.deadline !== undefined) baseTask.deadline = t.deadline;
 
   // Add urgency if set
   if (t.urgency !== undefined) {

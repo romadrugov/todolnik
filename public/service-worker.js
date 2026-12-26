@@ -3,7 +3,8 @@ const CACHE_NAME = 'todolnik-cache-v0-16-1'; // Версия обновляет�
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
-  '/icon-32.png',
+  '/favicon-32.png',
+  '/favicon-192.png',
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',
@@ -292,11 +293,11 @@ function openNotificationDBSW() {
 // Handle Web Alarms API events (if available)
 if ('alarms' in self) {
   self.addEventListener('alarm', event => {
-    const { taskId, taskTitle, dueDate, listName } = event.alarm.data || {};
+    const { taskId, taskTitle, dueDate, listName, time } = event.alarm.data || {};
     
     if (taskId && taskTitle) {
       // Show notification immediately when alarm fires
-      showNotification(taskId, taskTitle, dueDate, listName).catch(error => {
+      showNotification(taskId, taskTitle, dueDate, listName, time).catch(error => {
         console.error('Error showing notification from alarm:', error);
       });
       
@@ -348,7 +349,7 @@ self.addEventListener('message', event => {
 });
 
 async function scheduleNotification(data) {
-  const { taskId, taskTitle, dueDate, reminderTime, scheduledFor, listId, listName } = data;
+  const { taskId, taskTitle, dueDate, reminderTime, scheduledFor, listId, listName, time } = data;
   const notificationId = `${taskId}-${dueDate}-${reminderTime}`;
 
   try {
@@ -365,6 +366,7 @@ async function scheduleNotification(data) {
         reminderTime,
         listId,
         listName,
+        time,
         scheduledFor,
         createdAt: new Date().toISOString()
       });
@@ -390,7 +392,8 @@ async function scheduleNotification(data) {
               taskId,
               taskTitle,
               dueDate,
-              listName
+              listName,
+              time
             }
           });
         }
@@ -572,7 +575,7 @@ function handleTaskCompletionCheck(data) {
   }
 }
 
-async function showNotification(taskId, taskTitle, dueDate, listName) {
+async function showNotification(taskId, taskTitle, dueDate, listName, time) {
   // Check if task is completed before showing (with timeout to avoid blocking)
   let isCompleted = false;
   try {
@@ -597,7 +600,10 @@ async function showNotification(taskId, taskTitle, dueDate, listName) {
   
   // Формируем текст уведомления
   const notificationTitle = taskTitle;
-  const notificationBody = listName 
+  // An early reminder says when the task itself is
+  const notificationBody = time
+    ? `At ${time}${listName ? `, from «${listName}»` : ''}`
+    : listName 
     ? `Don't forget to complete this task from «${listName}»`
     : "Don't forget to complete this task";
   
@@ -792,7 +798,7 @@ async function checkAndShowNotifications() {
 
       try {
         if (notification.type === 'checkin') await showCheckin(notification);
-        else await showNotification(notification.taskId, notification.taskTitle, notification.dueDate, notification.listName);
+        else await showNotification(notification.taskId, notification.taskTitle, notification.dueDate, notification.listName, notification.time);
       } catch (showError) {
         console.error('[SW] Error showing notification:', showError);
         continue;
