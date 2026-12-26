@@ -1,0 +1,33 @@
+18:30:18 android 17
+18:30:18 bind 
+18:30:26 clock Tue Jan  5 18:10:02 UTC 2027
+18:31:27 tapped Allow all
+18:31:34 tapped Allow
+18:31:39 asked WidgetHost WRITE_STEPS: granted=true, flags=[ / READ_STEPS: granted=true, flags=[ 
+18:32:07 tapped walk
+18:32:17 after the choice  Allow Todolnik to access data in the background? | If you allow, this app can access Health Connect data when you're not using the app. | Don't allow | Allow
+18:32:22 tapped Allow
+18:32:32 then WidgetHabitActivity which habit? | walk
+18:32:45 tapped walk
+18:32:53 after the choice WidgetHost walk | &#128293; day 1/30 | of 10,000 steps | choose a habit | walk | &#128293; day 1/30
+18:33:11 background android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND / android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+18:33:22 steps permissions WRITE_STEPS: granted=true, flags=[ / READ_STEPS: granted=true, flags=[ 
+18:33:29 zero walk | &#128293; day 1/30 | of 10,000 steps | choose a habit | walk | &#128293; day 1/30
+18:33:29 walk alarm 1
+18:33:33 kill 
+18:33:42 counted     <string name="walked">{&quot;2027-01-05 steps&quot;:6342}</string>
+18:33:51 walked walk | &#128293; day 1/30 | of 10,000 steps | choose a habit | walk | &#128293; day 1/30
+18:34:09 goal     <string name="walked">{&quot;2027-01-05 steps&quot;:10342}</string> walk | &#128293; day 1/30 | of 10,000 steps | choose a habit | walk | &#128293; day 1/30
+18:34:30 tapped choose a habit
+18:34:34 tapped walk
+18:34:56 clock Tue Jan  5 18:50:02 UTC 2027
+18:35:05 by the alarm 01-05 18:12:09.346  2995  2995 I WidgetHost: configured 0 / 01-05 18:12:11.040  2995  2995 I WidgetHost: configuring 5 / 01-05 18:12:21.673  2995  2995 I WidgetHost: configured -1 / 01-05 18:13:04.922  2995  2995 I WidgetHost: walked 6342 / 01-05 18:13:27.526  7529  7529 I WidgetHost: walked 4000 / 
+18:35:32 page {"2027-01-05":10342}
+18:35:36 errors 01-05 18:11:32.761  2995  2995 I WidgetHost: configuring 3
+01-05 18:11:59.813  2995  2995 I WidgetHost: configured -1
+01-05 18:12:01.390  2995  2995 I WidgetHost: configuring 4
+01-05 18:12:09.346  2995  2995 I WidgetHost: configured 0
+01-05 18:12:11.040  2995  2995 I WidgetHost: configuring 5
+01-05 18:12:21.673  2995  2995 I WidgetHost: configured -1
+01-05 18:13:04.922  2995  2995 I WidgetHost: walked 6342
+01-05 18:13:27.526  7529  7529 I WidgetHost: walked 4000
