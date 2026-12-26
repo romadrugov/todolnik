@@ -31,6 +31,15 @@ describe('buildWidgetData', () => {
         expect(data.days[1].items).toEqual([{ id: 'open', isCarried: true }]);
     });
 
+    it('names what the phone counts by itself', () => {
+        const walk = (metric: 'steps' | 'distance' | 'water', goalUnit?: string) => build({ habits: [habit({
+            approach: 'goal', goalType: 'quantity', goalTarget: 5000, goalUnit, currentProgress: { '2026-12-26': 1200 }, healthConnect: { metric, sinceDate: '2026-12-01' },
+        } as Partial<Habit>)] }).habits[0];
+        expect(walk('steps')).toMatchObject({ metric: 'steps', unit: 'steps', tap: 'open', value: 1200 });
+        expect(walk('distance')).toMatchObject({ metric: 'distance', unit: 'km' });
+        expect(walk('water', 'glasses').metric).toBe(undefined);
+    });
+
     it('tells when a tick of mine leaves a shared task open', () => {
         const shared = list('home', 0, { isShared: true, sharedWithAvatars: [{ userId: 'you' }] } as Partial<List>);
         const [item] = build({ lists: [shared], tasks: [task('all', { completionMode: 'all', completedBy: { '2026-12-26': ['me'] } })] }).days[0].items;

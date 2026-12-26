@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        level: ['36', newest]
+        level: ['34', '36', newest]
     env:
       VITE_ANDROID_OAUTH_SCHEME: todolnik
       VITE_SUPABASE_URL: https://fake.supabase.co
@@ -104,9 +104,9 @@ jobs:
       - name: Choose the emulator image
         id: image
         run: |
-          sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-(3[6-9]|[4-9][0-9]|[A-Z])[^ ]*;google_apis[^ ]*;x86_64' | sort -uV | tee /tmp/images.txt
+          sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-(3[4-9]|[4-9][0-9]|[A-Z])[^ ]*;google_apis[^ ]*;x86_64' | sort -uV | tee /tmp/images.txt
           mkdir -p shots && cp /tmp/images.txt shots/images.txt
-          if [ "${{ matrix.level }}" = newest ]; then line=$(grep -E 'android-[0-9.]+(-ext[0-9]+)?;' /tmp/images.txt | tail -1); else line="system-images;android-36;google_apis;x86_64"; fi
+          if [ "${{ matrix.level }}" = newest ]; then line=$(grep -E 'android-[0-9.]+(-ext[0-9]+)?;' /tmp/images.txt | tail -1); else line="system-images;android-${{ matrix.level }};google_apis;x86_64"; fi
           echo "level=$(echo "$line" | cut -d';' -f2 | sed 's/^android-//')" >> $GITHUB_OUTPUT
           echo "target=$(echo "$line" | cut -d';' -f3)" >> $GITHUB_OUTPUT
           echo "$line" | tee -a shots/images.txt
@@ -120,7 +120,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
           disk-size: 8G
-          script: node scripts/check-empty.cjs
+          script: node scripts/check-more.cjs; node scripts/check-widgets.cjs
       - name: Push the pictures
         if: always()
         run: |

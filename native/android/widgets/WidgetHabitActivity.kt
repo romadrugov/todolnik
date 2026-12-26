@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams
@@ -20,11 +21,15 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** Asks which habit a widget is for: when it is put on the home screen, and later from its settings. */
 class WidgetHabitActivity : Activity() {
+    private val scope = MainScope()
     private var widget = AppWidgetManager.INVALID_APPWIDGET_ID
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,7 +48,8 @@ class WidgetHabitActivity : Activity() {
         }
         val palette = WidgetDrawing(this, LocalDateTime.now()).palette(isDark)
         val isSnake = kind == Widgets.Kind.SNAKE
-        val habits = state?.habits.orEmpty().filter { !isSnake || it.way != null }
+        val isWalk = kind == Widgets.Kind.WALK
+        val habits = state?.habits.orEmpty().filter { if (isSnake) it.way != null else !isWalk || it.metric != null }
 
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun text(text: String, size: Float, color: Int, isBold: Boolean = true) = TextView(this).apply {
@@ -55,6 +61,7 @@ class WidgetHabitActivity : Activity() {
         list.addView(text(if (isSnake) "which challenge?" else "which habit?", 28f, palette.onSurface).apply { setPadding(dp(8), dp(24), dp(8), dp(20)) })
         if (habits.isEmpty()) list.addView(text(when {
             state == null || state.isOutdated -> "open todolnik first, then add the widget again"
+            isWalk -> "none of your habits counts steps or distance"
             isSnake -> "none of your habits has a challenge"
             else -> "you have no habits yet"
         }, 16f, palette.primary.muted, false).apply { setPadding(dp(8), 0, dp(8), 0) })
@@ -79,7 +86,7 @@ class WidgetHabitActivity : Activity() {
                     WidgetStore.chooseHabit(this@WidgetHabitActivity, widget, habit.id)
                     Widgets.update(applicationContext, kind, intArrayOf(widget))
                     setResult(RESULT_OK, answer)
-                    finish()
+                    if (isWalk) askToCount(habit.metric) else finish()
                 }
             }, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(3) })
         }
@@ -105,6 +112,33 @@ class WidgetHabitActivity : Activity() {
             view.setPadding(bars.left + dp(16), bars.top, bars.right + dp(16), bars.bottom + dp(16))
             insets
         }
+    }
+
+    /** Without the permission the widget shows the steps that the app saw when it was last open. */
+    private fun askToCount(metric: String?) {
+        scope.launch {
+            if (WidgetWalk.needsPermission(applicationContext)) try {
+                return@launch startActivityForResult(
+                    Intent(this@WidgetHabitActivity, HealthConnectPermissionActivity::class.java).putExtra("metric", metric).putExtra("background", true), 0,
+                )
+            } catch (error: Exception) {
+                Log.w("TodolnikWidgets", "Health Connect did not open", error)
+            }
+            count()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) = count()
+
+    private fun count() {
+        WidgetWalk.count(applicationContext) {}
+        finish()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     private fun dp(size: Int) = (size * resources.displayMetrics.density).toInt()

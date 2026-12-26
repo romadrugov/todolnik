@@ -39,6 +39,14 @@ internal fun permissionFor(metric: String?): String? = when (metric) {
     else -> null
 }
 
+/** Steps or meters of one day. The system aggregate does not count overlapping records of a phone and a watch twice. */
+internal suspend fun dailyTotal(client: HealthConnectClient, metric: String, date: LocalDate): Number? {
+    val zone = ZoneId.systemDefault()
+    val range = TimeRangeFilter.between(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant())
+    return if (metric == "steps") client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), timeRangeFilter = range))[StepsRecord.COUNT_TOTAL]
+    else client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), timeRangeFilter = range))[DistanceRecord.DISTANCE_TOTAL]?.inMeters
+}
+
 @CapacitorPlugin(name = "TodolnikHealthConnect")
 class TodolnikHealthConnectPlugin : Plugin() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -126,17 +134,11 @@ class TodolnikHealthConnectPlugin : Plugin() {
     fun readDaily(call: PluginCall) = respond(call) {
         val metric = call.getString("metric") ?: throw IllegalArgumentException("Missing metric")
         require(metric == "steps" || metric == "distance")
-        val zone = ZoneId.systemDefault()
         val date = LocalDate.parse(call.getString("date"))
-        require(date <= LocalDate.now(zone))
+        require(date <= LocalDate.now())
         val client = HealthConnectClient.getOrCreate(context)
         require(permissionFor(metric) in client.permissionController.getGrantedPermissions())
-        val range = TimeRangeFilter.between(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant())
-        val value: Number? = if (metric == "steps") {
-            client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), timeRangeFilter = range))[StepsRecord.COUNT_TOTAL]
-        } else {
-            client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), timeRangeFilter = range))[DistanceRecord.DISTANCE_TOTAL]?.inMeters
-        }
+        val value = dailyTotal(client, metric, date)
         JSObject().apply { put("value", value ?: JSONObject.NULL) }
     }
 

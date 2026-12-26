@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.health.WRITE_STEPS" />
     <application>
         <activity android:name="com.todolnik.app.WidgetHost" android:exported="true" android:label="widgets" android:theme="@android:style/Theme.DeviceDefault.DayNight" android:taskAffinity="com.todolnik.host" android:launchMode="singleTask" />
     </application>

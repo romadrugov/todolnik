@@ -74,7 +74,7 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   const put=adb('install -r android/app/build/outputs/apk/debug/app-debug.apk').trim();say('install',put);if(put.startsWith('ERR'))process.exit(1);
   say('bind',adb(`shell appwidget grantbind --package ${PKG} --user 0`).trim());adb('root');await sleep(3000);adb('wait-for-device');
   adb('shell settings put global auto_time 0');adb('shell setprop persist.sys.timezone UTC');adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);adb('shell cmd uimode night no');
-  adb('logcat -c');const D='2026-12-27',D2='2026-12-28',D3='2026-12-29';
+  adb('shell settings put global hide_error_dialogs 1');adb('logcat -c');const D='2026-12-27',D2='2026-12-28',D3='2026-12-29';
   await setTime(D,'09:10');
   // 0. Nothing known yet.
   await page('time:TIME:364:176/day:DAY:364:300');shot('00-before');say('0 before',texts());

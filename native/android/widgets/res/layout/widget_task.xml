@@ -3,7 +3,10 @@
     <FrameLayout android:layout_width="match_parent" android:layout_height="54dp">
         <ImageView android:id="@+id/back" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_middle" android:importantForAccessibility="no" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical">
-            <ImageView android:id="@+id/check" android:layout_width="50dp" android:layout_height="match_parent" android:scaleType="center" />
+            <FrameLayout android:id="@+id/check" android:layout_width="50dp" android:layout_height="match_parent">
+                <ImageView android:id="@+id/check_back" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="center" android:importantForAccessibility="no" />
+                <ImageView android:id="@+id/check_tick" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="center" android:src="@drawable/widget_tick" android:importantForAccessibility="no" />
+            </FrameLayout>
             <TextView android:id="@+id/name" android:layout_width="0dp" android:layout_height="match_parent" android:textSize="16sp" android:includeFontPadding="false" android:fontFamily="sans-serif" android:singleLine="true" android:ellipsize="end" android:gravity="center_vertical" android:layout_weight="1" />
             <LinearLayout android:id="@+id/time_box" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginStart="8dp" android:layout_marginEnd="14dp">
                 <ImageView android:id="@+id/time_icon" android:layout_width="14dp" android:layout_height="14dp" android:layout_marginEnd="4dp" android:src="@drawable/widget_clock" android:importantForAccessibility="no" />

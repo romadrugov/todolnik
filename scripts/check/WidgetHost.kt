@@ -13,11 +13,21 @@ import android.widget.*
 /** Temporary: a home screen. `page` is "slot:kind:width:height" rows; "/" starts a new row, "," puts next to it. */
 class WidgetHost : Activity() {
     private lateinit var host: AppWidgetHost
-    override fun onCreate(saved: Bundle?) { super.onCreate(saved); host = AppWidgetHost(applicationContext, 7); draw() }
+    override fun onCreate(saved: Bundle?) { super.onCreate(saved); actionBar?.hide(); host = AppWidgetHost(applicationContext, 7); draw() }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); draw() }
     override fun onStart() { super.onStart(); host.startListening() }
     override fun onDestroy() { host.stopListening(); super.onDestroy() }
+    private fun walk(steps: Long) = kotlinx.coroutines.runBlocking {
+        val end = java.time.Instant.now(); val start = end.minusSeconds(60)
+        try {
+            androidx.health.connect.client.HealthConnectClient.getOrCreate(this@WidgetHost).insertRecords(listOf(androidx.health.connect.client.records.StepsRecord(
+                startTime = start, startZoneOffset = null, endTime = end, endZoneOffset = null, count = steps,
+                metadata = androidx.health.connect.client.records.metadata.Metadata.manualEntry())))
+            android.util.Log.i("WidgetHost", "walked $steps")
+        } catch (e: Exception) { android.util.Log.e("WidgetHost", "no steps", e) }
+    }
     private fun draw() {
+        intent.getStringExtra("steps")?.let { walk(it.toLong()); intent.removeExtra("steps") }
         val d = resources.displayMetrics.density
         val manager = AppWidgetManager.getInstance(this)
         val prefs = getSharedPreferences("host", 0)

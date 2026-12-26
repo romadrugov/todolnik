@@ -11,4 +11,6 @@
     <string name="widget_habit_about">one habit with its button</string>
     <string name="widget_snake">challenge</string>
     <string name="widget_snake_about">the way to the goal, day by day</string>
+    <string name="widget_walk">walk</string>
+    <string name="widget_walk_about">steps or kilometers on the way to the goal</string>
 </resources>

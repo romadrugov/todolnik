@@ -1,4 +1,4 @@
-// Adds the home screen widgets to the generated Android project. Runs after patch-android-reminders.mjs.
+// Adds the home screen widgets to the generated Android project. Runs after patch-android-reminders.mjs and patch-android-health-connect.mjs.
 import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const from = 'native/android/widgets';
@@ -33,6 +33,9 @@ function patch(file, done, marker, addition) {
 patch(`${java}/MainActivity.java`, 'TodolnikWidgetsPlugin', 'super.onCreate(savedInstanceState);',
   'registerPlugin(TodolnikWidgetsPlugin.class);\n        super.onCreate(savedInstanceState);');
 
+// For the steps in a widget while the app is closed. Asked for only when somebody puts that widget on the home screen.
+patch(`${main}/AndroidManifest.xml`, 'READ_HEALTH_DATA_IN_BACKGROUND', '<application',
+  '<uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />\n    <application');
 const provider = name => `    <receiver android:name=".Widget${name}Provider" android:exported="false" android:label="@string/widget_${name.toLowerCase()}">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -40,7 +43,7 @@ const provider = name => `    <receiver android:name=".Widget${name}Provider" an
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_${name.toLowerCase()}" />
         </receiver>
     `;
-patch(`${main}/AndroidManifest.xml`, 'TodolnikWidgetsReceiver', '</application>', `${['Day', 'Time', 'Habit', 'Snake'].map(provider).join('')}    <receiver android:name=".TodolnikWidgetsReceiver" android:exported="false">
+patch(`${main}/AndroidManifest.xml`, 'TodolnikWidgetsReceiver', '</application>', `${['Day', 'Time', 'Habit', 'Snake', 'Walk'].map(provider).join('')}    <receiver android:name=".TodolnikWidgetsReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />

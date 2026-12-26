@@ -87,6 +87,7 @@ object WidgetStore {
         val marks = marks(context)
         if (data == prefs(context).getString(DATA, null) && marks.none { it.optBoolean("sent") }) return false
         prefs(context).edit().putString(DATA, data).commit()
+        if (data == null) WidgetWalk.forget(context)
         keep(context, if (data == null) emptyList() else marks.filter { !it.optBoolean("sent") })
         return true
     }
@@ -96,7 +97,7 @@ object WidgetStore {
         val ticked = Reminders.noted(context).objects().map {
             JSONObject().put("task", it.getString("taskId")).put("date", it.getString("dueDate")).put("isDone", true)
         }
-        prefs(context).getString(DATA, null)?.let { WidgetState(JSONObject(it), ticked + marks(context), date) }
+        prefs(context).getString(DATA, null)?.let { WidgetState(JSONObject(it), ticked + marks(context), date, WidgetWalk.known(context)) }
     } catch (error: Exception) {
         Log.e(TAG, "Unreadable data", error)
         null
@@ -112,6 +113,7 @@ object WidgetStore {
 /** Draws the widgets. */
 object Widgets {
     const val ACTION_REFRESH = "com.todolnik.app.WIDGET_REFRESH"
+    const val ACTION_WALK = "com.todolnik.app.WIDGET_WALK"
     const val ACTION_MARK = "com.todolnik.app.WIDGET_MARK"
     private const val ACTION_OPEN = "com.todolnik.app.WIDGET_OPEN"
     const val EXTRA_TARGET = "widgetTarget"
@@ -128,6 +130,7 @@ object Widgets {
     enum class Kind(val provider: Class<out AppWidgetProvider>, val width: Float, val height: Float) {
         DAY(WidgetDayProvider::class.java, 330f, 380f), TIME(WidgetTimeProvider::class.java, 330f, 180f),
         HABIT(WidgetHabitProvider::class.java, 160f, 180f), SNAKE(WidgetSnakeProvider::class.java, 330f, 180f),
+        WALK(WidgetWalkProvider::class.java, 330f, 180f),
     }
 
     private val fresh = mutableSetOf<String>()
@@ -135,6 +138,9 @@ object Widgets {
     /** Grows with every drawing. */
     @Volatile var drawings = 0
         private set
+
+    private fun placed(context: Context, kind: Kind): IntArray =
+        AppWidgetManager.getInstance(context)?.getAppWidgetIds(ComponentName(context, kind.provider)) ?: IntArray(0)
 
     fun kindOf(context: Context, id: Int): Kind? {
         val provider = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider ?: return null
@@ -144,8 +150,7 @@ object Widgets {
     /** Safe to call at any time. */
     fun refresh(context: Context) {
         // A phone without a launcher for widgets has no manager.
-        val manager = AppWidgetManager.getInstance(context) ?: return
-        val placed = Kind.entries.associateWith { manager.getAppWidgetIds(ComponentName(context, it.provider)) }.filterValues { it.isNotEmpty() }
+        val placed = Kind.entries.associateWith { placed(context, it) }.filterValues { it.isNotEmpty() }
         setAlarm(context, placed.isNotEmpty())
         placed.forEach { (kind, ids) -> update(context, kind, ids) }
     }
@@ -156,7 +161,8 @@ object Widgets {
         drawings++
         for (id in ids) try {
             manager.updateAppWidget(id, drawing.draw(kind, id, manager.getAppWidgetOptions(id)))
-            if (kind == Kind.DAY) {
+            // From Android 12 on the rows are a part of the widget.
+            if (kind == Kind.DAY && Build.VERSION.SDK_INT < 31) {
                 manager.notifyAppWidgetViewDataChanged(id, R.id.list_light)
                 manager.notifyAppWidgetViewDataChanged(id, R.id.list_dark)
             }
@@ -172,6 +178,7 @@ object Widgets {
             context, 0, Intent(context, TodolnikWidgetsReceiver::class.java).setAction(ACTION_REFRESH),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        setWalkAlarm(context, manager)
         if (!isNeeded) return manager.cancel(alarm)
         val now = LocalDateTime.now()
         val next = now.toLocalDate().atStartOfDay().plusHours(DayPart.at(now.toLocalTime()).until.toLong())
@@ -182,6 +189,17 @@ object Widgets {
             Log.w(TAG, "Exact alarms are not allowed", error)
         }
         manager.set(AlarmManager.RTC, at, alarm)
+    }
+
+    /** Counts the steps again from time to time. It does not wake the phone, so it comes when the phone is picked up. */
+    private fun setWalkAlarm(context: Context, manager: AlarmManager) {
+        val alarm = PendingIntent.getBroadcast(
+            context, 0, Intent(context, TodolnikWidgetsReceiver::class.java).setAction(ACTION_WALK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        if (placed(context, Kind.WALK).isEmpty()) return manager.cancel(alarm)
+        val every = AlarmManager.INTERVAL_FIFTEEN_MINUTES
+        manager.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + every, every, alarm)
     }
 
     /** Does what a tap on a mark asks for. `whenDone` comes after the last change on the screen. */
@@ -226,6 +244,7 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
     private val art = WidgetArt(context)
     private val state = WidgetStore.state(context, now.toLocalDate())
     private val today = now.toLocalDate().toString()
+    private var rowLimit = ROWS / 2
 
     fun palette(isDark: Boolean) = Palette(context, state?.accent ?: "violet", state?.isCalm == true, isDark)
     private fun views(layout: Int) = RemoteViews(context.packageName, layout)
@@ -239,7 +258,11 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
     fun draw(kind: Widgets.Kind, id: Int, options: Bundle): RemoteViews {
         @Suppress("DEPRECATION")
         val sizes = if (Build.VERSION.SDK_INT >= 31) options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().distinct() else emptyList()
-        if (sizes.isNotEmpty() && Build.VERSION.SDK_INT >= 31) return RemoteViews(sizes.take(4).associateWith { root(kind, id, it.width, it.height) })
+        if (sizes.isNotEmpty() && Build.VERSION.SDK_INT >= 31) {
+            val shown = sizes.take(4)
+            rowLimit = ROWS / shown.size
+            return RemoteViews(shown.associateWith { root(kind, id, it.width, it.height) })
+        }
         fun size(key: String, other: Float) = options.getInt(key).takeIf { it > 0 }?.toFloat() ?: other
         return RemoteViews(
             root(kind, id, size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, kind.width), size(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, kind.height)),
@@ -265,15 +288,16 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         val palette = palette(isDark)
         if (state == null || state.isOutdated) return message("open todolnik to see your day", palette.primary, Widgets.open(context, "today"))
         return when (kind) {
-            Widgets.Kind.DAY -> day(state, id, width, isDark, palette)
+            Widgets.Kind.DAY -> day(state, id, width, height, isDark, palette)
             Widgets.Kind.TIME -> time(state, width, height, palette)
-            Widgets.Kind.HABIT, Widgets.Kind.SNAKE -> {
+            Widgets.Kind.HABIT, Widgets.Kind.SNAKE, Widgets.Kind.WALK -> {
                 val habit = state.habits.find { it.id == WidgetStore.habit(context, id) }
                 val choose = PendingIntent.getActivity(
                     context, id, WidgetHabitActivity.intent(context, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
                 if (habit == null) message("choose a habit", palette.primary, choose)
                 else if (kind == Widgets.Kind.HABIT) habit(habit, width, height, palette)
+                else if (kind == Widgets.Kind.WALK) walk(habit, width, height, palette)
                 else if (habit.way == null) message("no challenge in ${habit.title}", palette.tone(habit.tone), choose)
                 else snake(habit, habit.way, width, height, palette)
             }
@@ -292,9 +316,20 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         setOnClickPendingIntent(R.id.add, Widgets.open(context, "new"))
     }
 
-    private fun day(state: WidgetState, id: Int, width: Float, isDark: Boolean, palette: Palette) = views(R.layout.widget_day).apply {
+    /** Says that there is nothing to do, and what comes next. */
+    private fun free(layout: Int, text: String, note: String, height: Float, tone: Tone) = views(layout).apply {
+        paint(R.id.back, tone.item)
+        show(R.id.picture, height >= 150)
+        if (height >= 150) setImageViewBitmap(R.id.picture, art.rest(tone))
+        write(R.id.text, text, tone.on)
+        write(R.id.note, note, tone.muted)
+        show(R.id.note, note.isNotEmpty())
+        setOnClickPendingIntent(R.id.open, Widgets.open(context, "today"))
+    }
+
+    private fun day(state: WidgetState, id: Int, width: Float, height: Float, isDark: Boolean, palette: Palette) = views(R.layout.widget_day).apply {
         val tone = palette.primary
-        val number = art.number(state.done, tone.on)
+        val number = art.number(state.done.toString(), tone.on)
         val room = width - 18 - 14 - 48 - 14 - 14 - number.width / context.resources.displayMetrics.density
         val left = state.total - state.done
         val text = when {
@@ -317,11 +352,16 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         show(R.id.list_dark, isDark && !isEmpty)
         show(R.id.empty, isEmpty)
         if (isEmpty) {
-            paint(R.id.empty_back, tone.item)
-            write(R.id.empty_text, "no tasks today", tone.muted)
-            setOnClickPendingIntent(R.id.empty, Widgets.open(context, "today"))
+            val note = listOf(habitsLeft(state), state.next(null)).filter { it.isNotEmpty() }.joinToString(" · ")
+            removeAllViews(R.id.empty)
+            addView(R.id.empty, free(R.layout.widget_free, if (state.total == 0) "free day" else "no tasks today", note, height - 86, tone))
         }
-        setRemoteAdapter(list, Intent(context, WidgetListService::class.java).putExtra(Widgets.EXTRA_IS_DARK, isDark)
+        // The system would ask WidgetListService itself, but on Android 17 it then mixed up the pictures and kept the old progress.
+        if (Build.VERSION.SDK_INT >= 31) setRemoteAdapter(list, RemoteViews.RemoteCollectionItems.Builder().apply {
+            rows(isDark, rowLimit).forEachIndexed { i, row -> addItem(i.toLong(), row) }
+            setViewTypeCount(ROW_TYPES)
+        }.build())
+        else @Suppress("DEPRECATION") setRemoteAdapter(list, Intent(context, WidgetListService::class.java).putExtra(Widgets.EXTRA_IS_DARK, isDark)
             .setData(Uri.parse("todolnik-widget://list/$id/$isDark")))
         // The rows add their own extras to it.
         setPendingIntentTemplate(list, PendingIntent.getActivity(
@@ -330,11 +370,36 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         ))
     }
 
-    /** The rows of the list in the widget of the whole day. */
-    fun rows(isDark: Boolean): List<RemoteViews> {
+    private fun habitsLeft(state: WidgetState) =
+        if (state.habitsLeft == 0) "" else if (state.habitsLeft == 1) "1 habit to go" else "${state.habitsLeft} habits to go"
+
+    /** The rows of the list in the widget of the whole day. Without pictures of their own: they all travel in one message
+     * of a limited size. */
+    fun rows(isDark: Boolean, limit: Int = 200): List<RemoteViews> {
         if (state == null || state.isOutdated) return emptyList()
         val palette = palette(isDark)
-        return state.groups.flatMap { group ->
+        val finish = if (state.groups.isEmpty() || state.groups.any { it.done < it.tasks.size }) emptyList() else listOf(views(R.layout.widget_finish).apply {
+            val tone = palette.primary
+            val habits = habitsLeft(state)
+            paint(R.id.back, tone.item)
+            paint(R.id.check_back, tone.accent)
+            paint(R.id.check_tick, tone.onAccent)
+            write(R.id.text, if (habits.isEmpty()) "all done for today" else "all tasks are done", tone.on)
+            val note = listOf(habits, state.next(null)).filter { it.isNotEmpty() }.joinToString(" · ")
+            write(R.id.note, note, tone.muted)
+            show(R.id.note, note.isNotEmpty())
+            setOnClickFillInIntent(R.id.open, Intent().putExtra(Widgets.EXTRA_TARGET, "today"))
+        })
+        val rows = finish + groupRows(state, palette)
+        if (rows.size <= limit) return rows
+        return rows.take(limit - 1) + views(R.layout.widget_more).apply {
+            write(R.id.text, "more in todolnik", palette.primary.on)
+            setOnClickFillInIntent(R.id.text, Intent().putExtra(Widgets.EXTRA_TARGET, "today"))
+        }
+    }
+
+    private fun groupRows(state: WidgetState, palette: Palette) =
+        state.groups.flatMap { group ->
             val tone = palette.tone(group.tone)
             listOf(views(R.layout.widget_group).apply {
                 paint(R.id.back, tone.card)
@@ -351,7 +416,6 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
                 }
             }
         }
-    }
 
     private fun pixels(size: Int) = (size * context.resources.displayMetrics.density).toInt()
     private fun count(done: Int, total: Int) = if (done == total) "all done" else "$done of $total"
@@ -360,7 +424,10 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         val back = if (task.isDone) tone.card else tone.item
         setImageViewResource(R.id.back, if (isLast) R.drawable.widget_bottom else R.drawable.widget_middle)
         paint(R.id.back, back)
-        setImageViewBitmap(R.id.check, art.check(task.isDone, task.isUrgent, tone, palette.urgent))
+        setImageViewResource(R.id.check_back, if (task.isDone) R.drawable.widget_done else if (task.isUrgent) R.drawable.widget_urgent else R.drawable.widget_open)
+        paint(R.id.check_back, if (task.isDone) tone.accent else if (task.isUrgent) palette.urgent else tone.muted)
+        show(R.id.check_tick, task.isDone)
+        paint(R.id.check_tick, tone.onAccent)
         setContentDescription(R.id.check, if (task.isReadOnly) task.title else if (task.isDone) "undo: ${task.title}" else "complete: ${task.title}")
         write(R.id.name, task.title, if (task.isDone) mix(tone.on, back, .72f) else tone.on)
         setInt(R.id.name, "setPaintFlags", Paint.ANTI_ALIAS_FLAG or if (task.isDone) Paint.STRIKE_THRU_TEXT_FLAG else 0)
@@ -398,10 +465,12 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
                 setOnClickPendingIntent(R.id.check, if (task.isReadOnly) open else Widgets.marking(context, Widgets.EXTRA_TASK, task.id, today, !task.isDone))
             })
         }
+        if (tasks.isEmpty()) return@apply slot(free(R.layout.widget_free_bottom, "free ${part.part.title}", state.next(now.toLocalTime()), height - 60, tone))
+        val next = if (part.done == part.tasks.size) state.next(now.toLocalTime()) else ""
         // An empty tile keeps the rest of the place, so the rows are always of one height.
         for (i in tasks.size until room) slot(views(if (i == room - 1) R.layout.widget_rest else R.layout.widget_rest_middle).apply {
             paint(R.id.back, tone.item)
-            write(R.id.text, if (i == 0) "free ${part.part.title}" else "", tone.muted)
+            write(R.id.text, if (i == tasks.size) next else "", tone.muted)
             setOnClickPendingIntent(R.id.open, Widgets.open(context, "today"))
         })
     }
@@ -443,6 +512,30 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         setContentDescription(R.id.open, "${habit.title}, ${habit.fire}")
         setOnClickPendingIntent(R.id.open, Widgets.open(context, "habit:${habit.id}"))
     }
+
+    private fun walk(habit: HabitView, width: Float, height: Float, palette: Palette) = views(R.layout.widget_walk).apply {
+        val tone = palette.tone(habit.tone)
+        val isNarrow = width < 260
+        val unit = if (isNarrow) "" else " ${habit.unit}"
+        paint(R.id.back, tone.card)
+        write(R.id.name, habit.title, tone.on)
+        fire(habit, tone)
+        if (isNarrow) show(R.id.fire_box, false)
+        setImageViewBitmap(R.id.number, art.number(WidgetArt.full(habit.value), tone.on, if (isNarrow) 26f else 36f))
+        write(R.id.text, if (habit.isScheduled) "of ${WidgetArt.full(habit.target)}$unit" else "${habit.unit} · rest day", tone.on)
+        val room = height - 14 - 28 - 42 - 12
+        show(R.id.way, room >= 34)
+        // Smaller together with its height, so it keeps to the whole width.
+        if (room >= 34) setImageViewBitmap(R.id.way, art.walk(habit, tone, (width - 32) * maxOf(1f, WidgetArt.WALK_HEIGHT / room)))
+        setContentDescription(R.id.open, "${habit.title}, ${WidgetArt.full(habit.value)} of ${WidgetArt.full(habit.target)} ${habit.unit}")
+        setOnClickPendingIntent(R.id.open, Widgets.open(context, "habit:${habit.id}"))
+    }
+
+    private companion object {
+        /** Together with their copies for the other theme and size they fit into one message. */
+        const val ROWS = 80
+        const val ROW_TYPES = 4
+    }
 }
 
 abstract class WidgetProvider(private val kind: () -> Widgets.Kind) : AppWidgetProvider() {
@@ -466,12 +559,20 @@ class WidgetDayProvider : WidgetProvider({ Widgets.Kind.DAY })
 class WidgetTimeProvider : WidgetProvider({ Widgets.Kind.TIME })
 class WidgetHabitProvider : WidgetProvider({ Widgets.Kind.HABIT })
 class WidgetSnakeProvider : WidgetProvider({ Widgets.Kind.SNAKE })
+class WidgetWalkProvider : WidgetProvider({ Widgets.Kind.WALK }) {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        super.onUpdate(context, manager, ids)
+        val work = goAsync()
+        WidgetWalk.count(context) { work.finish() }
+    }
+}
 
 /** Taps on marks, the change of the part of the day, another clock and an update of the app. */
 class TodolnikWidgetsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Widgets.ACTION_MARK) return Widgets.refresh(context)
+        if (intent.action != Widgets.ACTION_MARK && intent.action != Widgets.ACTION_WALK) return Widgets.refresh(context)
         val work = goAsync()
+        if (intent.action == Widgets.ACTION_WALK) return WidgetWalk.count(context) { work.finish() }
         Widgets.mark(context, intent.extras ?: Bundle()) { work.finish() }
     }
 }
@@ -487,6 +588,7 @@ class WidgetTapActivity : Activity() {
     }
 }
 
+/** For Android up to 11, see WidgetDrawing.day. */
 class WidgetListService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent) = object : RemoteViewsFactory {
         private var rows = emptyList<RemoteViews>()
@@ -507,7 +609,7 @@ class WidgetListService : RemoteViewsService() {
         override fun getViewAt(position: Int): RemoteViews? = rows.getOrNull(position)
         // Nothing instead of the word "Loading".
         override fun getLoadingView() = RemoteViews(packageName, R.layout.widget_root)
-        override fun getViewTypeCount() = 3
+        override fun getViewTypeCount() = 5
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = false
     }
