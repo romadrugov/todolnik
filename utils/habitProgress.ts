@@ -1,13 +1,14 @@
 import type { Habit, SyncOperation } from '../types';
 
-/** An increment is an intent, never a checkbox index captured by an old render. */
-export type HabitCompletionAction = number | 'increment';
+/** An increment is an intent, never a checkbox index captured by an old render. `extra` is one that may go over the daily count. */
+export type HabitCompletionAction = number | 'increment' | 'extra';
 
 export function nextHabitCompletions(habit: Habit, date: string, action?: HabitCompletionAction): string[] {
   const previous = habit.completedOn;
   const count = previous.filter(d => d === date).length;
   if (habit.type === 'do' && (habit.dailyCount ?? 1) > 1 && action !== undefined) {
     if (action === -1) return previous.filter(d => d !== date);
+    if (action === 'extra') return [...previous, date];
     if (action === 'increment') return count >= habit.dailyCount! ? previous : [...previous, date];
     if (action < count) {
       const first = previous.indexOf(date);

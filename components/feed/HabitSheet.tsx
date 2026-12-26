@@ -53,7 +53,7 @@ export default function HabitSheet({ habit, date, tone, display, challenge, won,
             {day.isAutomatic && day.isGoal ? <HabitWalk habit={habit} date={date} /> : <div className="fd-stepper">
                 {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`minus ${step}`} disabled={!day.canEdit || day.value <= 0} onClick={() => onStep(-step)}><Minus size={26} aria-hidden="true" /></button>}
                 <HabitDrop habit={habit} date={date} size="is-big" challenge={underway} onTap={tap} />
-                {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`plus ${step}`} disabled={!day.canEdit || day.isDone} onClick={() => onStep(step)}><Plus size={26} aria-hidden="true" /></button>}
+                {day.isCounted && onStep && <button type="button" className="fd-round" aria-label={`plus ${step}`} disabled={!day.canEdit} onClick={() => onStep(step)}><Plus size={26} aria-hidden="true" /></button>}
             </div>}
             {day.canEdit && tap && (day.isGoal || isAvoidToggle) && <div className="flex justify-center">
                 {isAvoidToggle ? <SlipButton habit={habit} isSlip={day.isSlip} isBig onTap={tap} />

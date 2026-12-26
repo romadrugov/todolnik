@@ -431,7 +431,7 @@ describe('isTaskForDate (repeating tasks)', () => {
 });
 
 describe('isTaskShownOnRelativeTomorrowView', () => {
-  it('hides repeating task from tomorrow tab while it is still on today, even if tomorrow is a pattern day', () => {
+  it('shows an overdue repeating task on tomorrow too when tomorrow is its own day', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-14T12:00:00')); // Thursday
     try {
@@ -451,7 +451,7 @@ describe('isTaskShownOnRelativeTomorrowView', () => {
       expect(isTaskForDate(task, '2026-05-15')).toBe(true);
       expect(
         isTaskShownOnRelativeTomorrowView(task, '2026-05-15', '2026-05-14')
-      ).toBe(false);
+      ).toBe(true);
     } finally {
       vi.useRealTimers();
     }

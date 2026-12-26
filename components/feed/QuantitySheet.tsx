@@ -21,7 +21,7 @@ export default function QuantitySheet({ habit, date, tone, onSave, onClose }: {
             <p className="fd-note user-text">{habitNote(preview, date)}</p>
         </div>
         <div className="fd-stepper"><HabitDrop habit={preview} date={date} size="is-big" /></div>
-        <NumberField label={`${habit.goalUnit || 'amount'} on this day`} value={value} max={isDo ? target : undefined} step={goalStep(habit)} hasFocus
+        <NumberField label={`${habit.goalUnit || 'amount'} on this day`} value={value} step={goalStep(habit)} hasFocus
             onChange={setValue} onEnter={() => close(() => onSave(value))} />
         {isDo && value < target && <div className="flex justify-center">
             <button type="button" className="fd-pill" onClick={() => setValue(target)}>all {formatAmount(target)}</button>

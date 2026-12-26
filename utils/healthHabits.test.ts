@@ -52,11 +52,12 @@ describe('Health Connect habits', () => {
     expect(achieved.completedOn).toContain(date);
     expect(withGoalProgress(achieved, date, 4999).completedOn).toEqual([previous]);
   });
-  it('caps linked water quantity and preserves automatic daily totals in queue snapshots', () => {
+  it('keeps linked water over the goal and preserves automatic daily totals in queue snapshots', () => {
     const quantity = {...base, approach: 'goal' as const, goalType: 'quantity' as const, goalTarget: 5};
     const next = withGoalProgress(quantity, date, 7);
-    expect(next.currentProgress?.[date]).toBe(5);
-    expect(withHabitCompletion(base, next).currentProgress?.[date]).toBe(5);
+    expect(next.currentProgress?.[date]).toBe(7);
+    expect(next.completedOn).toContain(date);
+    expect(withHabitCompletion(base, next).currentProgress?.[date]).toBe(7);
     expect(isHabitCompletionOperation({id:'op', table:'habits', type:'update', timestamp:1, retries:0,
       data:{id:'water', user_id:'u', completed_on:next.completedOn, current_progress:next.currentProgress, health_water_events:next.healthWaterEvents}})).toBe(true);
   });

@@ -158,7 +158,7 @@ export const MonthGrid: React.FC<{
 };
 
 /** Today, tomorrow or a day from the calendar. */
-export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (date: string) => void }) {
+export function DateField({ label, value, min, onChange }: { label: string; value: string; min?: string; onChange: (date: string) => void }) {
     const [isOpen, setIsOpen] = useState(false);
     const ref = useRevealed(isOpen);
     const today = getToday();
@@ -171,7 +171,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
                 { value: 'other', label: <><CalendarDays size={18} aria-hidden="true" />{isOther ? shortDate(value) : 'other'}</> }]}
             onChange={day => day === 'other' ? setIsOpen(!isOpen) : pick(day === 'today' ? today : tomorrow)} />
         {/* A new date from outside opens its own month. */}
-        <Fold open={isOpen}><div className="pt-2"><MonthGrid key={`${value} ${isOpen}`} value={value} onChange={pick} /></div></Fold>
+        <Fold open={isOpen}><div className="pt-2"><MonthGrid key={`${value} ${isOpen}`} value={value} min={min} onChange={pick} /></div></Fold>
     </div>;
 }
 

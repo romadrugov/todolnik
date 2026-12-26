@@ -5,8 +5,8 @@
 
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { toLocalISOString } from '../../utils/dateUtils';
 import { dueOfTicked, isSubtaskForDate } from '../../utils/dateUtils';
+import { updateTaskCompletionFromSubtasks } from '../../utils/subtaskCompletion';
 import type { Task, SubTask } from '../../types';
 import { logger } from '../../utils/logger';
 
@@ -39,55 +39,6 @@ interface UseSubtasksReturn {
   /** Toggle subtask completion for a specific date */
   toggleSubtaskCompletion: (taskId: string, subtaskId: string, date: string) => Promise<void>;
 }
-
-/**
- * Helper function to update task completion status based on subtasks
- * Checks all relevant dates and updates task.completedOn accordingly
- * 
- * Earlier days keep what was recorded for them: a subtask that was not there yet, or was hidden, must not undo them.
- *
- * @param task - Task with subtasks to check
- * @param changedDate - The day whose subtask was ticked, when it can be an earlier one
- * @returns Task with updated completedOn array
- */
-const updateTaskCompletionFromSubtasks = (task: Task, changedDate?: string): Task => {
-  // Collect all relevant dates: from task.completedOn and all subtask.completedOn
-  const allDates = new Set<string>(task.completedOn || []);
-  (task.subtasks || []).forEach((subtask) => {
-    (subtask.completedOn || []).forEach((date) => allDates.add(date));
-  });
-
-  // Also check common dates (today, tomorrow) if not already included
-  const today = toLocalISOString(new Date());
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = toLocalISOString(tomorrow);
-  allDates.add(today);
-  if (changedDate) allDates.add(changedDate);
-  allDates.add(tomorrowStr);
-
-  // Determine which dates should have the task marked as completed
-  const newCompletedOn: string[] = [];
-
-  for (const date of allDates) {
-    const subtasksForDate = (task.subtasks || []).filter((st) => isSubtaskForDate(st, task.dueDate, date, task.repeat));
-
-    // If there are no subtasks for this date, preserve the original task completion status
-    if (subtasksForDate.length === 0 || (date < today && date !== changedDate)) {
-      if (task.completedOn.includes(date)) {
-        newCompletedOn.push(date);
-      }
-    } else {
-      // If there are subtasks, task is completed if all subtasks are completed for this date
-      const allSubtasksCompleted = subtasksForDate.every((st) => st.completedOn.includes(date));
-      if (allSubtasksCompleted) {
-        newCompletedOn.push(date);
-      }
-    }
-  }
-
-  return { ...task, completedOn: newCompletedOn };
-};
 
 /**
  * Hook for managing subtask CRUD operations

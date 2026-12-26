@@ -51,6 +51,8 @@ export function HabitDrop({ habit, date, size = '', challenge = null, onTap }: {
     const isFull = isAvoid ? !day.isGoal && day.isScheduled && date <= getToday() && !day.isSlip : day.isDone;
     const shape = day.isSlip ? 'shape-circle' : isFull ? (isAvoid ? 'shape-sunny' : 'shape-burst') : day.fraction > 0 ? 'shape-cookie' : 'shape-circle';
     const streak = isAvoid && !day.isGoal ? habitStreak(habit, date) : 0;
+    /** The sheets show how much more than the goal was done, the cards only that it is done. */
+    const isOver = size === 'is-big' && day.isCounted && day.value > day.target;
     const icon = size === 'is-big' ? 52 : size === 'is-mini' ? 22 : 32;
     const action = tapLabel(habit, day);
     const amount = size === 'is-big' ? formatAmount : shortAmount;
@@ -61,7 +63,7 @@ export function HabitDrop({ habit, date, size = '', challenge = null, onTap }: {
         <span className="fd-liquid" style={{ top: `${104 - day.fraction * 96}%` }} />
         {!day.isScheduled ? <Moon size={icon - 6} aria-hidden="true" />
             : isAvoid && !day.isGoal ? size === 'is-mini' ? <span>{streak}</span> : <FlameCount streak={streak} challenge={challenge} />
-                : isFull ? <Check size={icon} strokeWidth={2.5} aria-hidden="true" />
+                : isFull && !isOver ? <Check size={icon} strokeWidth={2.5} aria-hidden="true" />
                     : day.isCounted ? <span>{amount(day.value)}{size !== 'is-mini' && <small>of {amount(day.target)}{day.unit === 'min' ? ' min' : ''}</small>}</span>
                         : <Check size={icon} strokeWidth={2.5} aria-hidden="true" className="fd-open-mark" />}
     </button>;
