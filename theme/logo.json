@@ -89,6 +89,21 @@
         "#EADDFF"
       ]
     },
+    "onAny": {
+      "main": [
+        "#A583EA",
+        "#8462D2"
+      ],
+      "tail": [
+        "#6F4FC0",
+        "#A98BEA"
+      ],
+      "lower": [
+        "#6F4FC0",
+        "#7F60CC",
+        "#A98BEA"
+      ]
+    },
     "onLight": {
       "main": [
         "#8A6AD6",
