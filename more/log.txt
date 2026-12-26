@@ -1,0 +1,41 @@
+18:19:17 android 16
+18:19:19 bind 
+18:19:27 clock Tue Jan  5 18:10:02 UTC 2027
+18:19:40 FAIL TypeError: Cannot read properties of undefined (reading 'setDefaultTimeout')
+    at attach (/home/runner/work/todolnik/todolnik/scripts/check-more.cjs:35:8)
+    at async /home/runner/work/todolnik/todolnik/scripts/check-more.cjs:88:24
+18:19:41    1.8% 533/surfaceflinger: 1.8% user + 0% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:   6.5% 1216/com.android.phone: 4.3% user + 2.1% kernel / faults: 451 minor
+01-05 18:10:15.387   624  3034 E ActivityManager:     2.1% 1216/m.android.phone: 0% user + 2.1% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:     2.1% 1222/HeapTaskDaemon: 2.1% user + 0% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:     2.1% 1223/ReferenceQueueD: 2.1% user + 0% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:   8.5% 2557/com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0: 8.5% user + 0% kernel / faults: 900 minor 1 major
+01-05 18:10:15.387   624  3034 E ActivityManager:     8.5% 2624/CrRendererMain: 5.6% user + 2.8% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:   2.8% 43/kswapd0: 0% user + 2.8% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:   2.8% 81/kworker/1:10H-kverityd: 0% user + 2.8% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:   3.9% 1035/com.android.systemui: 3.9% user + 0% kernel / faults: 558 minor
+01-05 18:10:15.387   624  3034 E ActivityManager:     1.9% 1049/HeapTaskDaemon: 1.9% user + 0% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:   1.6% 219/logd: 1.6% user + 0% kernel / faults: 4 minor
+01-05 18:10:15.387   624  3034 E ActivityManager:   1.8% 600/logcat: 0% user + 1.8% kernel
+01-05 18:10:15.387   624  3034 E ActivityManager:   1.9% 648/kworker/0:3H-kblockd: 0% user + 1.9% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:   2.3% 1294/com.google.android.apps.nexuslauncher: 0% user + 2.3% kernel / faults: 292 minor
+01-05 18:10:15.388   624  3034 E ActivityManager:     2.3% 1344/launcher-loader: 2.3% user + 0% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:   2.5% 1396/com.google.android.gms.persistent: 2.5% user + 0% kernel / faults: 110 minor 1 major
+01-05 18:10:15.388   624  3034 E ActivityManager:     2.5% 1396/.gms.persistent: 0% user + 2.5% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:     2.5% 1401/HeapTaskDaemon: 2.5% user + 0% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:     2.5% 2850/highpool[8]: 2.5% user + 0% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:   2.8% 1515/com.google.android.inputmethod.latin: 2.8% user + 0% kernel / faults: 35 minor 18 major
+01-05 18:10:15.388   624  3034 E ActivityManager:     2.8% 1515/putmethod.latin: 0% user + 2.8% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:   2.6% 1541/com.google.android.apps.wellbeing: 2.6% user + 0% kernel / faults: 35 minor 1 major
+01-05 18:10:15.388   624  3034 E ActivityManager:     2.6% 1549/HeapTaskDaemon: 0% user + 2.6% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:   2.6% 1599/android.process.acore: 2.6% user + 0% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:   2.6% 1699/com.google.android.googlequicksearchbox:search: 2.6% user + 0% kernel / faults: 265 minor 5 major
+01-05 18:10:15.388   624  3034 E ActivityManager:     2.6% 1704/Jit thread pool: 2.6% user + 0% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager:   2.6% 1764/com.google.android.gms: 2.6% user + 0% kernel / faults: 61 minor
+01-05 18:10:15.388   624  3034 E ActivityManager:     2.6% 2939/tion.NEW_MODULE: 2.6% user + 0% kernel
+01-05 18:10:15.388   624  3034 E ActivityManager: 98% TOTAL: 66% user + 31% kernel + 0.7% irq
+01-05 18:10:15.449  1216  1441 E SatelliteController: registerForSatelliteCommunicationAccessStateChanged: SatelliteManager is null
+01-05 18:10:15.603   624   695 E IPCThreadState: Binder transaction failure. id: 86317, BR_*: 29189, error: -3 (No such process)
+01-05 18:10:16.005  1764  2333 E constellation: [intent_handler] c11n room database connot be created.
+01-05 18:10:16.114   533  1384 E HwcComposer: getLuts failed Status(-8, EX_SERVICE_SPECIFIC): '8: '
+01-05 18:10:16.114   533  1384 E HWComposer: getLuts: getLuts failed for display 4619827259835644672: UNSUPPORTED (8)
