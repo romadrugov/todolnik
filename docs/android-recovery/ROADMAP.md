@@ -87,15 +87,16 @@ Build a distributable Android app **without requiring Android Studio or local bu
 
 ### M5 — Native notifications and device hardening
 
-- [ ] Replace web Service Worker-only scheduling on Android with native local notifications.
-- [ ] Handle permission prompts, future reminders, repeats, exact alarms if justified, boot/restart.
+- [x] Replace web Service Worker-only scheduling on Android with native local notifications.
+- [x] Handle permission prompts, future reminders, repeats, exact alarms if justified, boot/restart.
 - [ ] Test app background/killed, device reboot, timezone/date changes, notification taps.
-- [ ] Avoid duplicate notifications between native and PWA implementations.
+- [x] Avoid duplicate notifications between native and PWA implementations.
 - [ ] Add regression tests for critical offline sync, auth, and platform guards.
 
 ### M6 — Play release readiness (0.6.0-rc.1 → 0.6.0)
 
 - [ ] Review Google Play policy requirements current at release time: target SDK, 16KB pages, billing SDK, ads/consent, Data safety.
+- [ ] `USE_EXACT_ALARM` (reminders to the minute) needs a declaration in Google Play. If it is refused, `SCHEDULE_EXACT_ALARM` alone works, but the user has to allow it in the settings of the phone.
 - [ ] Confirm original Google Play app entry, correct production app ID, Play App Signing and versionCode continuity.
 - [ ] Configure **deliberate** release workflow for signing and AAB artifact (no signing keys in Git).
 - [ ] Prepare privacy policy, account deletion path if required, Data safety questionnaire, screenshots/listing.
@@ -351,3 +352,11 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.19.4: [CI #51868548212](https://github.com/romadrugov/todolnik/actions/runs/51868548212) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6025). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.19.4-build.71.1). Physical-device check by the owner remains pending.
+
+### Android 0.19.5 — reminders of its own
+
+- The phone shows task reminders and evening check-ins by itself (`native/android/reminders`): also with the app closed and after a restart. "Done" works without opening the app; the tick is saved to the server at once if the page is alive, otherwise when the app is opened.
+- Only the nearest reminder has an alarm. The page plans 90 days ahead (`utils/nativeReminders.ts`) each time tasks load or change, so a change made on another device counts here once the app is opened.
+- The web part is 0.19.4 plus the adapter. versionName 0.19.5, versionCode 6026. Requested by the owner.
+- Checked on an Android 14 emulator with a made-up server: the permission question, a reminder in the background, after a restart without opening the app, both buttons, a task ticked before its time.
+- Not verified: anything on a physical device, phones that stop background work to save power.

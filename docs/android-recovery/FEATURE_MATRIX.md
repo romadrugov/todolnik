@@ -10,7 +10,7 @@
 | Habits, streaks, goals and stats | Current code in `screens/HabitsScreen.tsx` etc. | Older bundled implementation | Use current web code | Date/timezone/weekly stats |
 | Offline local-first storage | Dexie/IndexedDB and sync queue | Older embedded web bundle | Use current data layer | Offline create, reconnect and conflict |
 | Supabase authentication | Current web OAuth handler | Native Google Sign-In plugin present | Platform-specific auth adapter | Web OAuth unchanged; Android native login |
-| Reminder notifications | PWA Service Worker notifications | Capacitor Local Notifications plugin present | Native Android adapter | Background, reboot, repeat tests |
+| Reminder notifications | PWA Service Worker notifications | Capacitor Local Notifications plugin present | Own plugin, `native/android/reminders` and `utils/nativeReminders.ts` (0.19.5) | Emulator: closed app, restart, buttons. Phone: pending |
 | AdMob banners | Not found in reviewed current web integration | Google Mobile Ads classes present in APK | Native Android only | Test unit first, UMP/consent, layout |
 | Premium purchase | Not in current package dependencies / checked core screens | Play Billing classes + lifetime SKU in APK | Native Play Billing with backend entitlement | Test track, restore, refund |
 | Premium controls ad visibility | No native banner in current web | Historic code reportedly available | Native ad state from verified entitlement | Web remains stable |
