@@ -489,7 +489,7 @@ export const movedTo = (task: Task, dueDate: string): Task => task.repeat ? { ..
  * (off-pattern) day. The next actual pattern date starts a new occurrence.
  * Check before subtasks and every carry-over branch.
  */
-export function isRepeatCycleSkipped(task: Task, date: string): boolean {
+export function isRepeatCycleSkipped(task: Partial<Pick<Task, 'repeat' | 'skippedOn'>>, date: string): boolean {
     if (!task.repeat) return false;
     const lastSkip = (task.skippedOn ?? []).filter(day => day <= date).sort().pop();
     if (!lastSkip) return false;
@@ -503,6 +503,19 @@ export function isRepeatCycleSkipped(task: Task, date: string): boolean {
  */
 const isDoneAheadOfPattern = (task: Task, dueDate: string, patternDay: string): boolean =>
     !doesDateMatchRepeatPattern(dueDate, task.repeat) && getNextDay(dueDate) === patternDay && task.completedOn.includes(dueDate);
+
+/**
+ * Whether the reminder of a task belongs to `date`. It has to hold ahead of time, for a day weeks away,
+ * so unlike `isTaskForDate` it knows nothing about today and about missed days carried to it.
+ */
+export const isReminderDay = (task: Pick<Task, 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'skippedOn' | 'repeat'>>, date: string): boolean => {
+    const due = (task.dueDate || '').slice(0, 10);
+    if (!due || date < due || task.completedOn.includes(date) || task.skippedOn?.includes(date)) return false;
+    if (isRepeatCycleSkipped(task, date)) return false;
+    if (date === due) return true;
+    // Moved to the day right before its pattern day, a task has taken the place of that day.
+    return doesDateMatchRepeatPattern(date, task.repeat) && (doesDateMatchRepeatPattern(due, task.repeat) || getNextDay(due) !== date);
+};
 
 // --- TASK FILTERING LOGIC ---
 export const isTaskForDate = (task: Task, date: string): boolean => {

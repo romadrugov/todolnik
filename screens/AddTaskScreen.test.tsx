@@ -128,3 +128,26 @@ it('brings a finished task back instead of adding a second one, unless a new one
     expect(store.current.addTask).not.toHaveBeenCalled();
     expect(store.current.updateTask).toHaveBeenCalledWith(expect.objectContaining({ id: 'old', title: 'buy milk', details: 'oat', dueDate: '2026-12-24', completedOn: ['2026-12-01'] }));
 });
+it('asks for notifications when a reminder is set, and says when it will not come', async () => {
+    const note = () => host.querySelector('.ed-reminder-note')?.textContent;
+    await render();
+    await click('12:00');
+    expect(note()).toContain('this browser cannot show notifications');
+
+    const NotificationMock = { permission: 'default', requestPermission: vi.fn(async () => 'default') };
+    vi.stubGlobal('Notification', NotificationMock);
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { serviceWorker: { ready: new Promise(() => {}) } }));
+    try {
+        act(() => root.unmount()); root = createRoot(host);
+        await render();
+        expect(note()).toBeUndefined();
+        await click('12:00');
+        expect(NotificationMock.requestPermission).toHaveBeenCalledOnce();
+        expect(note()).toContain('notifications are off');
+        await click('15:00');
+        expect(NotificationMock.requestPermission).toHaveBeenCalledOnce();
+        NotificationMock.requestPermission.mockImplementation(async () => NotificationMock.permission = 'granted');
+        await click('turn on notifications');
+        expect(note()).toBeUndefined();
+    } finally { vi.unstubAllGlobals(); }
+});

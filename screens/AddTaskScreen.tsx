@@ -6,6 +6,7 @@ import type { List, ListRole, SubTask, Task, Urgency } from '../types';
 import EditorFrame, { savedPause, useEditorClose, type SaveState } from '../components/editor/EditorFrame';
 import { Chip, Chips, DateField, Group, NameFields, RepeatField, Row, Segments, SwitchRow } from '../components/editor/fields';
 import { isEveryDay, repeatText } from '../components/editor/format';
+import ReminderNote from '../components/editor/ReminderNote';
 import PhotoField from '../components/editor/PhotoField';
 import { taskFormOf, taskOfForm, type TaskForm } from '../components/editor/taskForm';
 import { Chevron, Fold, URGENCY_SHAPE } from '../components/feed/ui';
@@ -15,6 +16,7 @@ import { getAppSettings } from '../utils/appSettings';
 import { accentListColor, feedTone } from '../utils/listColors';
 import { logger } from '../utils/logger';
 import TitleHints from '../components/TitleHints';
+import { useNotificationAccess } from './settings/NotificationsSection';
 import { broughtBack, subtaskHints, taskHints } from '../utils/titleHints';
 
 interface AddTaskScreenProps {
@@ -83,6 +85,12 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
     const [initial] = useState(() => taskFormOf(task, currentDate));
     const [form, setForm] = useState<TaskForm>(() => ({ ...initial, ...draft }));
     const set = (change: Partial<TaskForm>) => setForm(current => ({ ...current, ...change }));
+    const [access, requestAccess] = useNotificationAccess();
+    const setReminder = (reminder: string | null) => {
+        // The browser asks for permission only right after a tap, so not later, on save.
+        if (reminder && !form.reminder) void requestAccess();
+        set({ reminder });
+    };
 
     const [open, setOpen] = useState<'list' | 'repeat' | 'reminder' | null>(null);
     const toggle = (row: typeof open) => setOpen(open === row ? null : row);
@@ -265,9 +273,10 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
                 <RepeatField isOptional value={form.repeat} date={form.dueDate} onChange={repeat => set({ repeat })} />
             </Row>
             <Row icon={Bell} name="remind me" value={form.reminder ?? 'off'} isSet={!!form.reminder} isOpen={open === 'reminder'} onToggle={() => toggle('reminder')}>
-                <Chips label="reminder" value={form.reminder ?? 'off'} onChange={time => set({ reminder: time === 'off' ? null : time })} options={['off', ...REMINDERS].map(value => ({ value, label: value }))} />
-                <TimeInputs value={form.reminder ?? '09:00'} onChange={reminder => set({ reminder })} />
+                <Chips label="reminder" value={form.reminder ?? 'off'} onChange={time => setReminder(time === 'off' ? null : time)} options={['off', ...REMINDERS].map(value => ({ value, label: value }))} />
+                <TimeInputs value={form.reminder ?? '09:00'} onChange={setReminder} />
             </Row>
+            {form.reminder && <ReminderNote access={access} requestAccess={requestAccess} />}
             <SwitchRow icon={ArrowRightToLine} name="move to the next day" note={isDaily ? 'not needed, the task repeats every day' : 'stays on your list until it is done'}
                 isOn={form.carryOver && !isDaily} isDisabled={isDaily} onChange={carryOver => set({ carryOver })} />
         </Group>
