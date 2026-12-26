@@ -54,7 +54,7 @@ describe('habit completion burst', () => {
         h.id === server.id ? mergeServerHabit(h, server, pending) : h));
       toggle = useHabits({
         habits, habitsRef, pendingHabitCompletions: pending, syncPendingOperations: mocks.sync,
-        setHabits, isOnline: true, isMutating: true, setIsMutating: vi.fn(),
+        setHabits, isOnline: true, setIsMutating: vi.fn(),
         updateLastSyncSuccessAt: vi.fn(), getCurrentUserId: () => 'user',
         userRef: { current: { id: 'user' } as User },
       }).toggleHabitCompletion;

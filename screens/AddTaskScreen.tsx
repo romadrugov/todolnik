@@ -14,12 +14,13 @@ import ImagePreview from '../components/ImagePreview';
 import { useStore } from '../context/AppContext';
 import { getAppSettings } from '../utils/appSettings';
 import { accentListColor, feedTone } from '../utils/listColors';
-import { getToday, toLocalISOString } from '../utils/dateUtils';
+import { getToday, isSubtaskForDate, toLocalISOString } from '../utils/dateUtils';
 import { deadlineText } from '../utils/deadline';
 import { REMIND_OPTIONS, remindText } from '../utils/taskTime';
 import { logger } from '../utils/logger';
 import TitleHints from '../components/TitleHints';
 import { useNotificationAccess } from './settings/NotificationsSection';
+import { withSubtasksOfForm } from '../utils/subtaskCompletion';
 import { broughtBack, subtaskHints, taskHints } from '../utils/titleHints';
 
 interface AddTaskScreenProps {
@@ -144,6 +145,9 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
     };
     const setSubtask = (id: string, change: Partial<SubTask>) =>
         setForm(current => ({ ...current, subtasks: current.subtasks.map(item => item.id === id ? { ...item, ...change } : item) }));
+    /** The day a tick is recorded for: the open day when the subtask is on it, as on the home screen. */
+    const tickDay = (subtask: SubTask) => !isNew && task.dueDate && currentDate && form.dueDate === initial.dueDate &&
+        isSubtaskForDate(subtask, task.dueDate, currentDate, form.repeat) ? currentDate : subtask.dueDate || form.dueDate;
     const removeSubtask = (id: string) => setForm(current => ({ ...current, subtasks: current.subtasks.filter(item => item.id !== id) }));
 
     const bringBack = (id: string) => {
@@ -194,7 +198,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
             const data = taskOfForm({ ...form, subtasks: withNewSubtask(form.subtasks) }, finalListId, initial, task);
             if (returning) await latestStore.current.updateTask({ ...broughtBack(returning, data.dueDate), ...data });
             else if (isNew) await latestStore.current.addTask(data);
-            else await latestStore.current.updateTask({ ...task, ...data } as Task);
+            else await latestStore.current.updateTask(withSubtasksOfForm(task as Task, { ...task, ...data } as Task));
             setProgress('saved');
             await savedPause();
             close.leave();
@@ -253,7 +257,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
         </div>
         <Group title="subtasks">
             {[...form.subtasks].sort((a, b) => a.position - b.position).map(item => {
-                const date = item.dueDate || form.dueDate;
+                const date = tickDay(item);
                 const isDone = item.completedOn.includes(date);
                 return <div key={item.id} className="ed-row ed-subtask">
                     <button type="button" className={`fd-subcheck ${isDone ? 'is-on' : ''}`} aria-label={`done: ${item.title}`} aria-pressed={isDone}
@@ -283,7 +287,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
                 options={[{ value: 'any', label: 'any one person' }, { value: 'all', label: 'everyone' }]} />
         </div></Group>}
         <Group title="when">
-            <div className="ed-row is-padded"><DateField label="date" value={form.dueDate} onChange={dueDate => set({ dueDate })} /></div>
+            <div className="ed-row is-padded"><DateField label="date" value={form.dueDate} min={form.repeat ? undefined : getToday()} onChange={dueDate => set({ dueDate })} /></div>
             <Row icon={Clock} name="time" value={form.time ?? 'any time'}
                 extra={form.time && <>{form.remindBefore === null ? <BellOff size={14} aria-hidden="true" /> : <Bell size={14} aria-hidden="true" />}{REMIND_OPTIONS.find(item => item.value === String(form.remindBefore ?? 'never'))!.label}</>} extraText={remindText(form.remindBefore)} isSet={!!form.time} isOpen={open === 'time'} onToggle={() => toggle('time')}>
                 <Chips label="time" value={form.time ?? 'any time'} onChange={time => setTime(time === 'any time' ? null : time)} options={['any time', ...TIMES].map(value => ({ value, label: value }))} />

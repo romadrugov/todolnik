@@ -4,6 +4,7 @@ import { useAppSettings } from './utils/appSettings';
 import { useEveningCheckin } from './utils/useEveningCheckin';
 import { normalizeHomeView, persistentView, readLocationView, readRestorableView, resolveStartupView, viewUrl } from './utils/navigation';
 import { useDesktopLayout } from './utils/useDesktopLayout';
+import { isSeenMidnight, readOpenDay, saveOpenDay } from './utils/openDay';
 import { useToday } from './utils/useToday';
 import type { HabitCompletionAction } from './utils/habitProgress';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -102,24 +103,19 @@ function App() {
     useEffect(() => { if (!isEditorView(view)) setDrafts({}); }, [view]);
     /** Tracks which task id was hydrated from store (CR-6 — avoid overwriting in-flight edits). */
     const taskToEditHydratedIdRef = useRef<string | null>(null);
-    const [habitsCurrentDate, setHabitsCurrentDate] = useState<string>(() => {
-        const saved = localStorage.getItem('habitsCurrentDate');
-        return saved || getToday();
-    });
+    const [habitsCurrentDate, setHabitsCurrentDate] = useState(() => readOpenDay('habitsCurrentDate'));
 
-    // A page left open on "today" goes on to the new day at midnight, other pages stay.
+    // A new day begins with today. Only a midnight that comes while another day is being looked at leaves that day open.
     const today = useToday();
     const shownToday = useRef(today);
     useEffect(() => {
         const before = shownToday.current;
         if (before === today) return;
         shownToday.current = today;
-        const next = (date: string) => date === before ? today : date;
+        const isSeen = isSeenMidnight();
+        const next = (date: string) => isSeen && date !== before ? date : today;
         setCurrentDate(next);
         setHabitsCurrentDate(next);
-        for (const key of ['tasksCurrentDate', 'habitsCurrentDate']) {
-            if (localStorage.getItem(key) === before) localStorage.setItem(key, today);
-        }
     }, [today]);
 
     // Hydrate taskToEdit once after page refresh (stub with id only).
@@ -160,19 +156,10 @@ function App() {
     const [listDetailId, setListDetailId] = useState<string | null>(null);
     const [listIdToEditOnLists, setListIdToEditOnLists] = useState<string | null>(null);
     const handleConsumedEditListId = React.useCallback(() => setListIdToEditOnLists(null), []);
-    // Initialize currentDate from localStorage or default to today
     const [currentDate, setCurrentDate] = useState(() => {
-        const savedDate = localStorage.getItem('tasksCurrentDate');
-        if (savedDate) {
-            // Validate that saved date is still relevant
-            const today = getToday();
-            // If saved date is today or in the future, use it
-            // Otherwise use today
-            if (savedDate >= today) {
-                return savedDate;
-            }
-        }
-        return getToday();
+        const [saved, now] = [readOpenDay('tasksCurrentDate'), getToday()];
+        // A past day is not kept over a reload.
+        return saved >= now ? saved : now;
     });
     const previousUserRef = useRef(user);
     const isNavigatingRef = useRef(false); // Prevent infinite loops
@@ -1053,7 +1040,7 @@ function App() {
                             currentDate={unified ? currentDate : habitsCurrentDate}
                             setCurrentDate={unified ? undefined : (date: string) => {
                                 setHabitsCurrentDate(date);
-                                localStorage.setItem('habitsCurrentDate', date);
+                                saveOpenDay('habitsCurrentDate', date);
                             }}
                         />
     );
@@ -1136,8 +1123,7 @@ function App() {
                         <>
                         <TasksScreen onEditTask={handleEditTask} onEditSubtask={handleEditSubtask} currentDate={currentDate} setCurrentDate={(date: string) => {
                         setCurrentDate(date);
-                        // Save to localStorage whenever date changes
-                        localStorage.setItem('tasksCurrentDate', date);
+                        saveOpenDay('tasksCurrentDate', date);
                     }} onAddTask={() => handleAddTask(currentDate)}
                         onAddHabit={unified ? idea => handleAddHabit(currentDate, idea) : undefined}
                         renderHabits={unified ? renderHabitSection : undefined}

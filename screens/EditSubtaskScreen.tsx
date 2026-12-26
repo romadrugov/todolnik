@@ -87,7 +87,7 @@ const EditSubtaskScreen: React.FC<EditSubtaskScreenProps> = ({ onDone, subtask, 
                 <div className="ed-row is-padded">
                     <Segments label="date" value={form.dueDate ? 'own' : 'task'} options={[{ value: 'task', label: 'with the task' }, { value: 'own', label: 'on its own day' }]}
                         onChange={value => set({ dueDate: value === 'task' ? null : form.dueDate ?? (task?.repeat || taskDate < today ? today : taskDate) })} />
-                    {form.dueDate ? <DateField label="own day" value={form.dueDate} onChange={dueDate => set({ dueDate })} />
+                    {form.dueDate ? <DateField label="own day" value={form.dueDate} min={form.repeat ? undefined : today} onChange={dueDate => set({ dueDate })} />
                         : <p className="ed-hint">{task?.repeat ? `the task repeats: ${repeatText(task.repeat)}` : `the task is set for ${dateText(taskDate)}`}</p>}
                 </div>
                 <Row icon={Repeat} name="repeat" value={repeatText(form.repeat)} isSet={!!form.repeat} isOpen={isRepeatOpen} onToggle={() => setIsRepeatOpen(!isRepeatOpen)}>
