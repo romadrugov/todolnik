@@ -128,6 +128,17 @@ it('brings a finished task back instead of adding a second one, unless a new one
     expect(store.current.addTask).not.toHaveBeenCalled();
     expect(store.current.updateTask).toHaveBeenCalledWith(expect.objectContaining({ id: 'old', title: 'buy milk', details: 'oat', dueDate: '2026-12-24', completedOn: ['2026-12-01'] }));
 });
+it('saves an early reminder and a deadline, and offers a way out when the day is after it', async () => {
+    await render({ taskToEdit: { id: 't', title: 'visa', listId: 'home', dueDate: '2026-12-24', deadline: '2026-12-22', reminder: '12:00', repeat: null, completedOn: [] } });
+    expect(button('time: 12:00, reminder on time')).toBeDefined();
+    await click('1 hour before');
+    expect(button('time: 12:00, reminder 1 hour before')).toBeDefined();
+    expect(host.textContent).toContain('after its deadline');
+    await click('in a week');
+    expect(host.textContent).not.toContain('after its deadline');
+    await click('save task');
+    expect(store.current.updateTask).toHaveBeenCalledWith(expect.objectContaining({ time: '12:00', reminder: '11:00', deadline: '2026-12-31', dueDate: '2026-12-24' }));
+});
 it('asks for notifications when a reminder is set, and says when it will not come', async () => {
     const note = () => host.querySelector('.ed-reminder-note')?.textContent;
     await render();

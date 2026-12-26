@@ -46,15 +46,17 @@ function useRevealed(isOpen: boolean) {
 }
 
 /** A row with its value on the right. The controls unfold under it. */
-export function Row({ icon: Icon, name, note, value, isSet, isOpen, isDisabled, onToggle, children }: {
-    icon: LucideIcon; name: string; note?: string; isDisabled?: boolean; value: string; isSet: boolean; isOpen: boolean; onToggle: () => void; children: React.ReactNode;
+export function Row({ icon: Icon, name, note, value, extra, extraText, isSet, isOpen, isDisabled, onToggle, children }: {
+    icon: LucideIcon; name: string; note?: string; isDisabled?: boolean;
+    /** A small line under the value, and the same in words for a screen reader. */
+    extra?: React.ReactNode; extraText?: string; value: string; isSet: boolean; isOpen: boolean; onToggle: () => void; children: React.ReactNode;
 }) {
     const ref = useRevealed(isOpen);
     return <div ref={ref} className={`ed-row ${isOpen ? 'is-open' : ''}`}>
-        <button type="button" className="ed-line" aria-label={`${name}: ${value}`} aria-expanded={isOpen} disabled={isDisabled} onClick={onToggle}>
+        <button type="button" className="ed-line" aria-label={`${name}: ${value}${extra ? `, ${extraText}` : ''}`} aria-expanded={isOpen} disabled={isDisabled} onClick={onToggle}>
             <Icon size={22} aria-hidden="true" />
             <span className="is-grow">{name}{note && <span className="ed-hint">{note}</span>}</span>
-            <span className={`ed-value ${isSet ? 'is-set' : ''}`}>{value}</span>
+            <span className={`ed-value ${isSet ? 'is-set' : ''}`}>{value}{extra && <small>{extra}</small>}</span>
             {!isDisabled && <Chevron open={isOpen} size={20} />}
         </button>
         <Fold open={isOpen}><div className="ed-body">{children}</div></Fold>

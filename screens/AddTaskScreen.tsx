@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRightToLine, Check, Clock, Flag, Plus, Repeat, X, RotateCcw } from 'lucide-react';
+import { ArrowRightToLine, Bell, BellOff, Check, Clock, Flag, Plus, Repeat, X, RotateCcw } from 'lucide-react';
 import { isEqual } from 'lodash-es';
 import { v4 as uuidv4 } from 'uuid';
 import type { List, ListRole, SubTask, Task, Urgency } from '../types';
@@ -15,7 +15,8 @@ import { useStore } from '../context/AppContext';
 import { getAppSettings } from '../utils/appSettings';
 import { accentListColor, feedTone } from '../utils/listColors';
 import { getToday, toLocalISOString } from '../utils/dateUtils';
-import { deadlineText, REMIND_OPTIONS, remindText } from '../utils/deadline';
+import { deadlineText } from '../utils/deadline';
+import { REMIND_OPTIONS, remindText } from '../utils/taskTime';
 import { logger } from '../utils/logger';
 import TitleHints from '../components/TitleHints';
 import { useNotificationAccess } from './settings/NotificationsSection';
@@ -283,7 +284,8 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
         </div></Group>}
         <Group title="when">
             <div className="ed-row is-padded"><DateField label="date" value={form.dueDate} onChange={dueDate => set({ dueDate })} /></div>
-            <Row icon={Clock} name="time" note={form.time ? remindText(form.remindBefore) : undefined} value={form.time ?? 'any time'} isSet={!!form.time} isOpen={open === 'time'} onToggle={() => toggle('time')}>
+            <Row icon={Clock} name="time" value={form.time ?? 'any time'}
+                extra={form.time && <>{form.remindBefore === null ? <BellOff size={14} aria-hidden="true" /> : <Bell size={14} aria-hidden="true" />}{REMIND_OPTIONS.find(item => item.value === String(form.remindBefore ?? 'never'))!.label}</>} extraText={remindText(form.remindBefore)} isSet={!!form.time} isOpen={open === 'time'} onToggle={() => toggle('time')}>
                 <Chips label="time" value={form.time ?? 'any time'} onChange={time => setTime(time === 'any time' ? null : time)} options={['any time', ...TIMES].map(value => ({ value, label: value }))} />
                 <TimeInputs value={form.time ?? ':'} onChange={setTime} />
                 {form.time && <><h3>remind me</h3>

@@ -719,7 +719,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
         if (date === before || (!subtask && task.repeat && date === currentDate)) return;
         const day = date === getToday() ? 'today' : date === getTomorrow() ? 'tomorrow' : getFormattedDate(date);
         Promise.resolve(setDate({ tasks, updateTask, updateSubtask }, date)).then(
-            () => showSnack(`moved to ${day}${!subtask && task.deadline && date > task.deadline ? ', after the deadline' : ''}`, store => setDate(store, before)),
+            () => showSnack(`moved to ${day}${!subtask && !task.repeat && task.deadline && date > task.deadline ? ', after the deadline' : ''}`, store => setDate(store, before)),
             error => {
                 logger.error('Failed to move', error, 'TasksScreen');
                 showSnack(`could not move the ${subtask ? 'subtask' : 'task'}`);
@@ -839,7 +839,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             {isCalendarOpen && <DateSheet title="choose a day" value={currentDate} onPick={handleDateSelect} onClose={() => setIsCalendarOpen(false)} />}
             {moving && <DateSheet title={moving.subtask ? 'move subtask' : 'move task'} note={(moving.subtask ?? moving.task).title} hasShortcuts
                 tone={feedTone(lists.find(list => list.id === moving.task.listId)?.color ?? '')}
-                deadline={moving.subtask ? null : moving.task.deadline} value={moving.subtask?.dueDate ?? (moving.task.repeat ? currentDate : moving.task.dueDate)} onPick={moveTo} onClose={() => setMoving(null)} />}
+                deadline={moving.subtask || moving.task.repeat ? null : moving.task.deadline} value={moving.subtask?.dueDate ?? (moving.task.repeat ? currentDate : moving.task.dueDate)} onPick={moveTo} onClose={() => setMoving(null)} />}
 
             <div 
                 ref={scrollContainerRef}

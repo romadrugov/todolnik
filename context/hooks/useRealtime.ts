@@ -188,6 +188,8 @@ export const useRealtime = ({
                   existing.dueDate !== updatedTask.dueDate ||
                   existing.listId !== updatedTask.listId ||
                   existing.reminder !== updatedTask.reminder ||
+                  existing.time !== updatedTask.time ||
+                  existing.deadline !== updatedTask.deadline ||
                   JSON.stringify(existing.repeat) !== JSON.stringify(updatedTask.repeat) ||
                   JSON.stringify([...(existing.completedOn || [])].sort()) !==
                     JSON.stringify([...(updatedTask.completedOn || [])].sort()) ||
@@ -223,6 +225,7 @@ export const useRealtime = ({
                 // Check if reminder-related fields changed
                 const reminderFieldsChanged =
                   existing.reminder !== updatedTask.reminder ||
+                  existing.time !== updatedTask.time ||
                   existing.dueDate !== updatedTask.dueDate ||
                   JSON.stringify(existing.repeat) !== JSON.stringify(updatedTask.repeat) ||
                   JSON.stringify([...(existing.skippedOn || [])].sort()) !==

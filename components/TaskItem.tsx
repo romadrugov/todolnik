@@ -13,7 +13,7 @@ import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { useStore } from '../context/AppContext';
 import { logger } from '../utils/logger';
 import { subtaskHints } from '../utils/titleHints';
-import { remindText } from '../utils/deadline';
+import { remindText, taskTime } from '../utils/taskTime';
 import { getToday } from '../utils/dateUtils';
 
 interface TaskItemProps {
@@ -116,6 +116,9 @@ const TaskItem: React.FC<TaskItemProps> = ({
   const acknowledgedArr = Array.isArray(acknowledgedForDate) ? acknowledgedForDate : acknowledgedForDate != null ? [acknowledgedForDate] : [];
 
   const isCompleted = isCompletedOverride ?? isTaskFullyCompletedForDate(task, list ?? null, currentDate ?? '', user?.id);
+
+  const time = taskTime(task);
+  const deadline = task.repeat ? null : task.deadline;
 
   // Shared list: the checkbox is mine, the avatars show who else has done it
   const isSharedList = !!list?.isShared;
@@ -400,9 +403,9 @@ const TaskItem: React.FC<TaskItemProps> = ({
             </span>
           )}
         </div>
-        {(task.time || task.repeat || task.deadline || !!task.images?.length) && (
-          <div className={`fd-marks ${task.deadline && (task.time || task.images?.length) ? 'is-stacked' : ''}`}>
-            {(task.time || task.repeat || !!task.images?.length) && <div className="fd-marks">
+        {(time || task.repeat || deadline || !!task.images?.length) && (
+          <div className={`fd-marks ${deadline && (time || task.images?.length) ? 'is-stacked' : ''}`}>
+            {(time || task.repeat || !!task.images?.length) && <div className="fd-marks">
             {!!task.images?.length && (
               <button
                 type="button"
@@ -412,10 +415,10 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 <ImageIcon size={16} aria-hidden="true" />{task.images.length}
               </button>
             )}
-            {task.time && <span title={remindText(task.remindBefore)}>{task.remindBefore == null ? <Clock size={16} aria-hidden="true" /> : <Bell size={16} aria-label="with a reminder" />}{task.time}</span>}
+            {time && <span title={remindText(time.before)}>{time.before === null ? <Clock size={16} aria-hidden="true" /> : <Bell size={16} aria-label="with a reminder" />}{time.time}</span>}
             {task.repeat && <span title="repeats"><Repeat size={16} aria-label="repeats" /></span>}
             </div>}
-            {task.deadline && <DeadlineMark deadline={task.deadline} day={currentDate} isDone={isCompleted} />}
+            {deadline && <DeadlineMark deadline={deadline} day={currentDate} isDone={isCompleted} />}
           </div>
         )}
         <People people={people} title="completed by" />

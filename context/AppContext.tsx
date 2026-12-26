@@ -39,6 +39,7 @@ import {
 } from '../utils/dateUtils';
 import { getTasksForDate } from '../utils/dayProgress';
 import { isRetryableError } from '../utils/retry';
+import { reminderMoment } from '../utils/taskTime';
 import { scheduleTaskReminder } from '../utils/notifications';
 import { logger } from '../utils/logger';
 // Debounce больше не используется - все операции синхронизируются мгновенно
@@ -1193,9 +1194,10 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
                         checkDate.setDate(checkDate.getDate() + i);
                         const checkDateStr = toLocalISOString(checkDate);
                         
-                        if (isReminderDay(task, checkDateStr)) {
+                        // A reminder before midnight belongs to the next day, and it may be the one that was just shown.
+                        if (isReminderDay(task, checkDateStr) && reminderMoment(task, checkDateStr).getTime() > Date.now()) {
                             const listName = listsRef.current?.find(list => list.id === task.listId)?.name;
-                            await scheduleTaskReminder(task.id, task.title, checkDateStr, task.reminder, task.listId, listName);
+                            await scheduleTaskReminder(task.id, task.title, checkDateStr, task.reminder, task.listId, listName, task.time);
                             logger.debug('Scheduled next notification for repeating task', { taskId, nextDate: checkDateStr }, 'AppContext');
                             break;
                         }

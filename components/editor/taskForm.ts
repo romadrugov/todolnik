@@ -1,6 +1,7 @@
 import type { RepeatConfig, SubTask, Task, TaskImage, Urgency } from '../../types';
 import { getAppSettings } from '../../utils/appSettings';
 import { getToday, movedTo } from '../../utils/dateUtils';
+import { reminderFor, taskTime } from '../../utils/taskTime';
 import { isEveryDay } from './format';
 
 export interface TaskForm {
@@ -41,6 +42,7 @@ export function readImages(value: unknown): TaskImage[] {
 /** `currentDate` is the day on the screen: a repeating task shows it instead of its first day. */
 export function taskFormOf(task: Partial<Task> | null | undefined, currentDate?: string): TaskForm {
     const isNew = !task?.id;
+    const time = isNew ? null : taskTime(task);
     return {
         title: (!isNew && task.title) || '',
         details: (!isNew && task.details) || '',
@@ -51,10 +53,10 @@ export function taskFormOf(task: Partial<Task> | null | undefined, currentDate?:
         // A task that comes every day is saved as not carried over: with the repeat turned off the setting applies again.
         carryOver: isNew || isEveryDay(task.repeat ?? null) ? getAppSettings().carryForward : task.carryOver ?? true,
         subtasks: !isNew && Array.isArray(task.subtasks) ? task.subtasks : [],
-        time: (!isNew && task.time) || null,
+        time: time?.time ?? null,
         // The first time that is picked comes with a reminder at that moment.
-        remindBefore: !isNew && task.time ? task.remindBefore ?? null : 0,
-        deadline: (!isNew && task.deadline) || null,
+        remindBefore: time ? time.before : 0,
+        deadline: (!isNew && !task.repeat && task.deadline) || null,
         urgency: (!isNew && task.urgency) || null,
         completionMode: (!isNew && task.completionMode) || 'any',
         images: isNew ? [] : readImages(task.images),
@@ -77,7 +79,7 @@ export function taskOfForm(form: TaskForm, listId: string, initial: TaskForm, ta
         carryOver: form.carryOver && !isEveryDay(form.repeat),
         subtasks: isMoved ? movedTo({ ...task, subtasks: form.subtasks } as Task, form.dueDate).subtasks : form.subtasks,
         time: form.time,
-        remindBefore: form.time ? form.remindBefore : null,
+        reminder: reminderFor(form.time, form.remindBefore),
         deadline: form.repeat ? null : form.deadline,
         urgency: form.urgency,
         completionMode: form.completionMode,

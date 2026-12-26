@@ -14,9 +14,3 @@ export function deadlineMark(deadline: string, day = getToday(), isDone = false)
     return { text: left === 0 ? 'last day' : isToday ? `${daysText(-left)} late` : 'after deadline', isDue: true };
 }
 export const deadlineText = (deadline: string) => `by ${dateText(deadline)}`;
-
-export const REMIND_OPTIONS = [
-    { value: 'never', label: 'never' }, { value: '0', label: 'on time' }, { value: '10', label: '10 min before' }, { value: '60', label: '1 hour before' },
-];
-export const remindText = (before: number | null | undefined) =>
-    before == null ? 'no reminder' : before === 0 ? 'reminder on time' : `reminder ${REMIND_OPTIONS.find(item => item.value === String(before))?.label ?? `${before} min before`}`;
