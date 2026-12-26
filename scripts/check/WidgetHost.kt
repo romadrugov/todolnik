@@ -27,6 +27,7 @@ class WidgetHost : Activity() {
         } catch (e: Exception) { android.util.Log.e("WidgetHost", "no steps", e) }
     }
     private fun draw() {
+        if (intent.getBooleanExtra("ask", false)) { intent.removeExtra("ask"); requestPermissions(arrayOf("android.permission.health.WRITE_STEPS", "android.permission.health.READ_STEPS"), 5) }
         intent.getStringExtra("steps")?.let { walk(it.toLong()); intent.removeExtra("steps") }
         val d = resources.displayMetrics.density
         val manager = AppWidgetManager.getInstance(this)

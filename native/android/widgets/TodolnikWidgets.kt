@@ -255,6 +255,10 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
     }
     private fun RemoteViews.show(id: Int, isShown: Boolean) = setViewVisibility(id, if (isShown) View.VISIBLE else View.GONE)
 
+    /** After a new drawing the views stay the same ones: a list stays where it was scrolled to, and a tap is not lost. */
+    private fun RemoteViews.put(parent: Int, content: RemoteViews, id: Int) =
+        if (Build.VERSION.SDK_INT >= 31) addStableView(parent, content, id) else addView(parent, content)
+
     fun draw(kind: Widgets.Kind, id: Int, options: Bundle): RemoteViews {
         @Suppress("DEPRECATION")
         val sizes = if (Build.VERSION.SDK_INT >= 31) options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().distinct() else emptyList()
@@ -279,8 +283,7 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
             if (state?.theme == "light" || state?.theme == "dark") show(slot, isChosen)
             if (state?.theme == "light" || state?.theme == "dark") if (!isChosen) continue
             val content = content(kind, id, width, height, isDark)
-            // The views stay the same ones, so a list stays where it was scrolled to.
-            if (Build.VERSION.SDK_INT >= 31) addStableView(slot, content, content.layoutId) else addView(slot, content)
+            put(slot, content, content.layoutId)
         }
     }
 
@@ -354,7 +357,7 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         if (isEmpty) {
             val note = listOf(habitsLeft(state), state.next(null)).filter { it.isNotEmpty() }.joinToString(" · ")
             removeAllViews(R.id.empty)
-            addView(R.id.empty, free(R.layout.widget_free, if (state.total == 0) "free day" else "no tasks today", note, height - 86, tone))
+            put(R.id.empty, free(R.layout.widget_free, if (state.total == 0) "free day" else "no tasks today", note, height - 86, tone), 0)
         }
         // The system would ask WidgetListService itself, but on Android 17 it then mixed up the pictures and kept the old progress.
         if (Build.VERSION.SDK_INT >= 31) setRemoteAdapter(list, RemoteViews.RemoteCollectionItems.Builder().apply {
@@ -456,8 +459,12 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
 
         val room = ((height - 60) / 48).toInt().coerceIn(1, 8)
         val tasks = part.tasks.take(room)
+        var slots = 0
         removeAllViews(R.id.rows)
-        fun slot(content: RemoteViews) = addView(R.id.rows, views(R.layout.widget_slot).apply { addView(R.id.slot, content) })
+        fun slot(content: RemoteViews) = put(R.id.rows, views(R.layout.widget_slot).apply {
+            removeAllViews(R.id.slot)
+            put(R.id.slot, content, content.layoutId)
+        }, slots++)
         tasks.forEachIndexed { i, task ->
             slot(row(task, tone, palette, i == room - 1, R.layout.widget_task_tall).apply {
                 val open = Widgets.open(context, "task:${task.id}")

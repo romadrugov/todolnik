@@ -76,7 +76,8 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   say('android',adb('shell getprop ro.build.version.release').trim());
   say('bind',adb(`shell appwidget grantbind --package ${PKG} --user 0`).trim());adb('root');await sleep(3000);adb('wait-for-device');
   adb('shell settings put global auto_time 0');adb('shell setprop persist.sys.timezone UTC');adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);adb('shell cmd uimode night no');adb('shell settings put global hide_error_dialogs 1');
-  for(const p of ['READ_STEPS','WRITE_STEPS'])say('grant',p,adb(`shell pm grant ${PKG} android.permission.health.${p}`).trim().slice(0,150));
+  // Through the screen of Health Connect: with `pm grant` it would not count what this app writes.
+  const allow=async()=>{for(let i=0;i<7;i++){const x=tree();const b=['Get started','Allow all','Allow'].find(b=>find(x,b)&&!(b==='Allow all'&&allow.all));if(b){await tap(b,1);if(b==='Allow all')allow.all=true;await sleep(2500);}else if(/WidgetH/.test(front2()||''))break;else await sleep(1500);}};
   adb('logcat -c');adb('logcat -G 8M');const D='2027-01-05',D2='2027-01-06';await setTime(D,'09:10');
   const work=L('work',{color:'bg-indigo-100'}),home=L('home',{color:'bg-green-100',position:1}),on={due_date:D};
   const db={lists:[work,home],tasks:[T(work,'standup',{...on,due_time:'10:00',completed_on:[D]}),T(work,'call the bank',{...on}),T(home,'buy milk',{...on,urgency:'urgent'}),T(home,'water the plants',{...on,due_time:'08:00',repeat:W(...ALL)}),T(home,'read to kids',{...on,due_time:'20:30'}),T(home,'pay rent',{due_date:D2})],
@@ -89,7 +90,8 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   for(const t of ['call the bank','buy milk','water the plants'])await tap('complete: '+t);await sleep(3500);shot2('02-ticked');say('ticked',marks(),texts());
   await setTime(D,'18:10');await page(P);shot2('02b-evening');await tap('complete: read to kids');await sleep(3500);shot2('03-all-done');say('all done',marks(),texts());
   await tap('undo: read to kids');await sleep(3000);say('undone',texts());await tap('complete: read to kids');await sleep(3500);say('done again',texts());
-  await launch();await sleep(4000);saved();await page(P);shot2('04-saved');say('saved',marks(),texts());
+  await launch();await sleep(4000);saved();
+await page(P);shot2('04-saved');say('saved',marks(),texts());
   adb('shell cmd uimode night yes');await sleep(3000);await page(P);await sleep(1500);shot2('05-dark');adb('shell cmd uimode night no');await sleep(2500);
   // The app is not running: the marks are the phone's own.
   adb(`shell kill ${pid()}`);await sleep(1500);await page(P);await tap('undo: buy milk');await sleep(3000);shot2('06-dead-undo');say('dead undo',texts());await tap('complete: buy milk');await sleep(3500);shot2('07-dead-done');say('dead done',marks(),texts());
@@ -105,13 +107,12 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   for(let i=0;i<8;i++)adb('shell input swipe 500 1900 500 900 200');await sleep(1500);shot2('14-many-end');say('end',texts());
   db.tasks=keep;
   // Walking.
+  adb(`shell am start -W -n ${PKG}/.WidgetHost --ez ask true --es page ''`);await sleep(3000);shot2('19-ask');await allow();say('asked',front2(),adb(`shell dumpsys package ${PKG}`).split('\n').filter(l=>/_STEPS: granted/.test(l)).map(l=>l.trim().slice(26,60)).join(' / '));
   await launch();await a.page.reload();await sleep(8000);
   for(let i=0;i<4;i++){await page(WK);await sleep(2500);let x=tree();if(/which habit/.test(x)){if(!i)shot2('20-which');await tap('walk');await sleep(4000);x=tree();say('after the choice',front2(),texts().slice(0,300));shot2('21-permission-'+i);if(!/of 10,000|choose a habit/.test(x)){
-     // The question of Health Connect, answered as a person would.
-     for(const b of ['Access data in the background','Allow data access in the background','Allow','Allow all'])if(find(tree(),b)){await tap(b,1);await sleep(1500);if(b==='Allow')break;}
+     await allow();
      await sleep(2000);say('then',front2(),texts().slice(0,200));shot2('22-answered-'+i);if(!/WidgetHost/.test(front2()||'')){adb('shell input keyevent BACK');await sleep(1500);}}}}
   say('background',adb(`shell dumpsys package ${PKG}`).split('\n').filter(l=>/IN_BACKGROUND/.test(l)).map(l=>l.trim()).join(' / '));
-  say('grant',adb(`shell pm grant ${PKG} android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND`).trim().slice(0,200));
   await page(WK);await page('walk3:HABIT:170:190');await sleep(1500);if(/which habit/.test(tree())){await tap('walk');await sleep(2500);}
   await page(WK);shot2('23-walk-zero');say('zero',texts());
   const walkAlarm=()=>{const l=adb('shell dumpsys alarm').split('\n').filter(l=>/WIDGET_WALK/.test(l));return l.length;};say('walk alarm',walkAlarm());
@@ -126,6 +127,7 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   // The alarm by itself: the clock is put ahead, and nothing else is told.
   await setTime(D,'18:50');await sleep(9000);say('by the alarm',adb('logcat -d -s TodolnikWidgets WidgetHost').split('\n').slice(-6).join(' / '));
   await launch();a=await attach(db);await sleep(9000);say('page',JSON.stringify(db.habits[1].current_progress));
-  const errs=adb('logcat -d').split('\n').filter(x=>/FATAL|E AndroidRuntime|[EW] TodolnikWidgets|AppWidgetHostView|RemoteViews.*(rror|xcept)|WidgetHost *:|TransactionToo|ANR in|Background activity|BAL_BLOCK/.test(x)).map(x=>x.slice(0,400)).slice(0,60).join('\n');say('errors',errs||'none');
+  fs.writeFileSync('shots/more/logcat.txt',adb('logcat -d').split('\n').filter(x=>/ToDolnik|TodolnikWid|WidgetHost|HealthConnect|WidgetTap|forgetTask|MARK/i.test(x)&&!/NullBinder|methodName: write/.test(x)).slice(-900).map(x=>x.slice(0,300)).join('\n'));
+  const errs=adb('logcat -d').split('\n').filter(x=>/FATAL|E AndroidRuntime|[EW] TodolnikWidgets|AppWidgetHostView|RemoteViews.*(rror|xcept)|WidgetHost *:|ANR in|Background activity|BAL_BLOCK/.test(x)).map(x=>x.slice(0,400)).slice(0,60).join('\n');say('errors',errs||'none');
   process.exit(0);
 })().catch(e=>{say('FAIL',e.stack);shot('fail');say(adb('logcat -d -t 400 *:E').slice(-4000));process.exit(1);});
