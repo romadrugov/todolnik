@@ -18,7 +18,7 @@ class WidgetHost : Activity() {
     override fun onStart() { super.onStart(); host.startListening() }
     override fun onDestroy() { host.stopListening(); super.onDestroy() }
     private fun walk(steps: Long) = kotlinx.coroutines.runBlocking {
-        val end = java.time.Instant.now(); val start = end.minusSeconds(60)
+        val end = java.time.Instant.now().minusSeconds(if (steps == 4000L) 1200 else 0); val start = end.minusSeconds(60)
         try {
             androidx.health.connect.client.HealthConnectClient.getOrCreate(this@WidgetHost).insertRecords(listOf(androidx.health.connect.client.records.StepsRecord(
                 startTime = start, startZoneOffset = null, endTime = end, endZoneOffset = null, count = steps,

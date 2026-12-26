@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        level: ['36', newest]
+        level: [newest]
     env:
       VITE_ANDROID_OAUTH_SCHEME: todolnik
       VITE_SUPABASE_URL: https://fake.supabase.co

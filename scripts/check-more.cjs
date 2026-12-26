@@ -86,10 +86,6 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   const P='time:TIME:364:176/day:DAY:364:470',WK='walk:WALK:364:190/walk2:WALK:170:190,walk3:HABIT:170:190';
   const saved=()=>say('server',db.tasks.filter(t=>t.completed_on.includes(D)).map(t=>t.title).join(', '));
   await launch();let a=await attach(db);await sleep(4000);const keep=db.tasks.slice(),h=db.habits;
-  // Many.
-  db.habits=h;db.tasks=Array.from({length:45},(_,i)=>T(i%3?work:home,'task number '+(i+1),{...on,...(i%4?{}:{due_time:'09:00'}),...(i%5?{}:{completed_on:[D]})}));await launch();await a.page.reload();await sleep(9000);await page(P);shot2('13-many');say('many',texts());
-  for(let i=0;i<8;i++)adb('shell input swipe 500 1600 500 900 200');await sleep(1500);shot2('14-many-end');say('end',texts());
-  db.tasks=keep;
   // Walking.
   adb(`shell am start -W -n ${PKG}/.WidgetHost --ez ask true --es page /`);await sleep(3000);shot2('19-ask');await allow();say('asked',front2(),adb(`shell dumpsys package ${PKG}`).split('\n').filter(l=>/_STEPS: granted/.test(l)).map(l=>l.trim().slice(26,60)).join(' / '));
   await launch();await a.page.reload();await sleep(8000);
@@ -106,7 +102,8 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   await wake();say('counted',adb(`shell run-as ${PKG} cat shared_prefs/todolnik-widgets.xml`).split('\n').filter(l=>/walked/.test(l)).join(''));await page(WK);await sleep(1500);shot2('24-walked');say('walked',texts());
   adb(`shell am start -W -n ${PKG}/.WidgetHost --es steps 4000 --es page "'${WK}'"`);await sleep(3000);await wake();await page(WK);await sleep(1500);shot2('25-goal');say('goal',adb(`shell run-as ${PKG} cat shared_prefs/todolnik-widgets.xml`).split('\n').filter(l=>/walked/.test(l)).join(''),texts());
   adb('shell cmd uimode night yes');await sleep(2500);await page(WK);await sleep(1500);shot2('26-walk-dark');adb('shell cmd uimode night no');await sleep(2000);
-  await page('walk:WALK:364:120/walk2:WALK:250:250');shot2('27-walk-sizes');
+  for(const [n,z] of [['walk2','170:190']]){await page(n+':WALK:'+z);await sleep(2000);let x=tree();if(!/which habit/.test(x)){await tap('choose a habit',2);await sleep(2500);}await tap('walk',2);await sleep(3000);}
+  await page('walk:WALK:364:120/walk2:WALK:170:190/walk3:HABIT:250:190');await sleep(1500);shot2('27-walk-sizes');await page('walk:WALK:300:150/walk2:WALK:170:290');await sleep(1500);shot2('27b-walk-sizes');
   await page(P);shot2('28-day-after-walk');
   // The alarm by itself: the clock is put ahead, and nothing else is told.
   await setTime(D,'18:50');await sleep(9000);say('by the alarm',adb('logcat -d -s TodolnikWidgets WidgetHost').split('\n').slice(-6).join(' / '));

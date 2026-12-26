@@ -525,15 +525,18 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         val isNarrow = width < 260
         val unit = if (isNarrow) "" else " ${habit.unit}"
         paint(R.id.back, tone.card)
-        write(R.id.name, habit.title, tone.on)
+        // In a low widget the number stands next to the name, so that there is a place to walk.
+        val isLow = height < 150
+        val value = WidgetArt.full(habit.value)
+        write(R.id.name, if (isLow) "${habit.title} · $value" else habit.title, tone.on)
         fire(habit, tone)
         if (isNarrow) show(R.id.fire_box, false)
-        setImageViewBitmap(R.id.number, art.number(WidgetArt.full(habit.value), tone.on, if (isNarrow) 26f else 36f))
+        show(R.id.amount, !isLow)
+        setImageViewBitmap(R.id.number, art.number(value, tone.on, if (isNarrow) 26f else 36f))
         write(R.id.text, if (habit.isScheduled) "of ${WidgetArt.full(habit.target)}$unit" else "${habit.unit} · rest day", tone.on)
-        val room = height - 14 - 28 - 42 - 12
-        show(R.id.way, room >= 34)
+        val room = (height - 14 - 28 - 12 - if (isLow) 0 else 42).coerceAtLeast(20f)
         // Smaller together with its height, so it keeps to the whole width.
-        if (room >= 34) setImageViewBitmap(R.id.way, art.walk(habit, tone, (width - 32) * maxOf(1f, WidgetArt.WALK_HEIGHT / room)))
+        setImageViewBitmap(R.id.way, art.walk(habit, tone, (width - 32) * maxOf(1f, WidgetArt.WALK_HEIGHT / room)))
         setContentDescription(R.id.open, "${habit.title}, ${WidgetArt.full(habit.value)} of ${WidgetArt.full(habit.target)} ${habit.unit}")
         setOnClickPendingIntent(R.id.open, Widgets.open(context, "habit:${habit.id}"))
     }
