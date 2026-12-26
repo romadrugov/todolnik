@@ -362,3 +362,10 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device, phones that stop background work to save power.
 
 - Signed production 0.19.5: [CI #51874761571](https://github.com/romadrugov/todolnik/actions/runs/51874761571) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6026). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.19.5-build.73.1). Physical-device check by the owner remains pending.
+
+### Android 0.20.0 — time and deadline of a task
+
+- Web 0.20.0 is merged: a task has a time, a reminder on time, 10 minutes or 1 hour before it, and a deadline. Also the dark theme fix of web 0.19.6.
+- The phone gets the moment of the reminder from `reminderMoment` (`utils/taskTime.ts`): one before midnight belongs to a task of the next day. An early reminder says the time of the task.
+- The native code is unchanged, so the emulator check of 0.19.5 was not repeated. versionName 0.20.0, versionCode 6027. Requested by the owner.
+- Not verified: anything on a physical device.
