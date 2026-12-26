@@ -10,8 +10,9 @@ const isSame = (a: NotedCompletion, b: NotedCompletion) => a.taskId === b.taskId
 const isSaved = (task: Task, { dueDate, isDone }: NotedCompletion) => isDone === false ? !task.completedOn.includes(dueDate)
   : task.completedOn.some(day => (task.repeat ? day === dueDate : day >= dueDate));
 
-/** Saves the ticks made by the button of a notification and in the widgets of the phone, also those made while the app was closed. */
-export function useNotedCompletions(tasks: Task[], toggleTaskCompletion: (taskId: string, date: string) => Promise<void>) {
+/** Saves the ticks made by the button of a notification and in the widgets of the phone, also those made while the app was closed.
+ * Not before `isLoaded`: tasks of an answer that was on its way would put the old ones back. */
+export function useNotedCompletions(tasks: Task[], toggleTaskCompletion: (taskId: string, date: string) => Promise<void>, isLoaded: boolean) {
   const [noted, setNoted] = useState<NotedCompletion[]>([]);
   const isSaving = useRef(false);
 
@@ -45,7 +46,7 @@ export function useNotedCompletions(tasks: Task[], toggleTaskCompletion: (taskId
 
   // One at a time: the next one needs the tasks as the previous one has left them. Those of tasks not loaded yet wait.
   useEffect(() => {
-    if (isSaving.current) return;
+    if (isSaving.current || !isLoaded) return;
     const item = noted.find(({ taskId }) => tasks.some(task => task.id === taskId));
     if (!item) return;
     isSaving.current = true;
@@ -62,5 +63,5 @@ export function useNotedCompletions(tasks: Task[], toggleTaskCompletion: (taskId
       }
     };
     void save();
-  }, [noted, tasks, toggleTaskCompletion]);
+  }, [noted, tasks, toggleTaskCompletion, isLoaded]);
 }

@@ -33,7 +33,14 @@ class WidgetHost : Activity() {
                     id = host.allocateAppWidgetId()
                     if (!manager.bindAppWidgetIdIfAllowed(id, ComponentName(this, provider.provider))) { android.util.Log.e("WidgetHost", "not allowed"); continue }
                     prefs.edit().putInt(slot, id).commit()
-                    if (manager.getAppWidgetInfo(id).configure != null) { host.startAppWidgetConfigureActivityForResult(this, id, 0, 1, null); return }
+                    if (manager.getAppWidgetInfo(id).configure != null) {
+                        val target = id
+                        window.decorView.postDelayed({
+                            android.util.Log.i("WidgetHost", "configuring $target")
+                            host.startAppWidgetConfigureActivityForResult(this, target, 0, 1, android.app.ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle())
+                        }, 1500)
+                        return
+                    }
                 }
                 val view = host.createView(applicationContext, id, manager.getAppWidgetInfo(id))
                 view.setPadding(0, 0, 0, 0)

@@ -30,14 +30,14 @@ let root: ReturnType<typeof createRoot>;
 let worker: EventTarget;
 let tasks: Task[], setTasks: (tasks: Task[]) => void;
 const toggle = vi.fn();
-function Harness({ initial }: { initial: Task[] }) {
+function Harness({ initial, isLoaded = true }: { initial: Task[]; isLoaded?: boolean }) {
   const [state, setState] = useState(initial);
   [tasks, setTasks] = [state, setState];
   // From the tasks of this render, as in the store: a second tick at the same time would undo the first one.
   useNotedCompletions(state, async (id, date) => {
     await toggle(id, date);
     setState(state.map(item => item.id === id ? { ...item, completedOn: [...item.completedOn, date] } : item));
-  });
+  }, isLoaded);
   return null;
 }
 const settle = () => act(() => new Promise<void>(resolve => { setTimeout(resolve, 100); }));
@@ -65,6 +65,15 @@ it('saves the ticks made while the app was closed, once the tasks are loaded', a
   await settle();
   expect(tasks.map(item => item.completedOn)).toEqual([['2026-12-21'], ['2026-12-21'], []]);
   expect(await readNotedCompletions()).toEqual([]);
+});
+it('waits with the tasks of the last time on the screen until the server has answered', async () => {
+  await note('milk');
+  await act(async () => root.render(<Harness initial={[task('milk')]} isLoaded={false} />));
+  await settle();
+  expect(toggle).not.toHaveBeenCalled();
+  await act(async () => root.render(<Harness initial={[]} />));
+  await settle();
+  expect(tasks[0].completedOn).toEqual(['2026-12-21']);
 });
 it('does not take back a tick that is there already', async () => {
   await note('milk');

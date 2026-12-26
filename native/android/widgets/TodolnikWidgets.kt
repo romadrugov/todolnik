@@ -132,6 +132,10 @@ object Widgets {
 
     private val fresh = mutableSetOf<String>()
 
+    /** Grows with every drawing. */
+    @Volatile var drawings = 0
+        private set
+
     fun kindOf(context: Context, id: Int): Kind? {
         val provider = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider ?: return null
         return Kind.entries.find { it.provider.name == provider.className }
@@ -149,6 +153,7 @@ object Widgets {
     fun update(context: Context, kind: Kind, ids: IntArray) {
         val manager = AppWidgetManager.getInstance(context) ?: return
         val drawing = WidgetDrawing(context, LocalDateTime.now(), synchronized(fresh) { fresh.toSet() })
+        drawings++
         for (id in ids) try {
             manager.updateAppWidget(id, drawing.draw(kind, id, manager.getAppWidgetOptions(id)))
             if (kind == Kind.DAY) {
@@ -351,7 +356,7 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
     private fun pixels(size: Int) = (size * context.resources.displayMetrics.density).toInt()
     private fun count(done: Int, total: Int) = if (done == total) "all done" else "$done of $total"
 
-    private fun row(task: TaskView, tone: Tone, palette: Palette, isLast: Boolean) = views(R.layout.widget_task).apply {
+    private fun row(task: TaskView, tone: Tone, palette: Palette, isLast: Boolean, layout: Int = R.layout.widget_task) = views(layout).apply {
         val back = if (task.isDone) tone.card else tone.item
         setImageViewResource(R.id.back, if (isLast) R.drawable.widget_bottom else R.drawable.widget_middle)
         paint(R.id.back, back)
@@ -382,12 +387,12 @@ class WidgetDrawing(private val context: Context, private val now: LocalDateTime
         setOnClickPendingIntent(R.id.open, Widgets.open(context, "today"))
         add(tone)
 
-        val room = ((height - 60) / 52).toInt().coerceIn(1, 8)
+        val room = ((height - 60) / 48).toInt().coerceIn(1, 8)
         val tasks = part.tasks.take(room)
         removeAllViews(R.id.rows)
         fun slot(content: RemoteViews) = addView(R.id.rows, views(R.layout.widget_slot).apply { addView(R.id.slot, content) })
         tasks.forEachIndexed { i, task ->
-            slot(row(task, tone, palette, i == room - 1).apply {
+            slot(row(task, tone, palette, i == room - 1, R.layout.widget_task_tall).apply {
                 val open = Widgets.open(context, "task:${task.id}")
                 setOnClickPendingIntent(R.id.name, open)
                 setOnClickPendingIntent(R.id.check, if (task.isReadOnly) open else Widgets.marking(context, Widgets.EXTRA_TASK, task.id, today, !task.isDone))
@@ -485,13 +490,20 @@ class WidgetTapActivity : Activity() {
 class WidgetListService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent) = object : RemoteViewsFactory {
         private var rows = emptyList<RemoteViews>()
+        private var drawing = -1
 
         override fun onCreate() = Unit
         override fun onDestroy() = Unit
         override fun onDataSetChanged() {
+            drawing = Widgets.drawings
             rows = WidgetDrawing(applicationContext, LocalDateTime.now()).rows(intent.getBooleanExtra(Widgets.EXTRA_IS_DARK, false))
         }
-        override fun getCount() = rows.size
+        /** The first question of a home screen that shows the list. If this list was hidden till now, as the one of the other
+         * theme is, nobody has asked for its new rows. */
+        override fun getCount(): Int {
+            if (drawing != Widgets.drawings) onDataSetChanged()
+            return rows.size
+        }
         override fun getViewAt(position: Int): RemoteViews? = rows.getOrNull(position)
         // Nothing instead of the word "Loading".
         override fun getLoadingView() = RemoteViews(packageName, R.layout.widget_root)

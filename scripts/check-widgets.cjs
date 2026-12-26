@@ -92,7 +92,7 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   say('1 data',(prefs('data')||'').length,(prefs('data')||'').slice(0,300));
   // 1. The widgets and their question about the habit.
   await page(FULL);shot('02-day');say('1 day',texts());
-  for(const h of ['drink water','read 20 pages','no alcohol','run','no alcohol','stretch']){await page(HABITS);const x=tree();if(/which (habit|challenge)/.test(x)){if(h==='drink water')shot('03-which-habit');if(h==='stretch')shot('04-which-challenge');say('question',await tap(h));await sleep(2500);}else say('no question for',h,texts().slice(0,200));}
+  for(const h of ['drink water','read 20 pages','no alcohol','run','no alcohol','stretch']){await page(HABITS);await sleep(2500);let x=tree();if(!/which (habit|challenge)/.test(x)&&/choose a habit/.test(x)){say('by a tap',await tap('choose a habit'));await sleep(3000);x=tree();}if(/which (habit|challenge)/.test(x)){if(h==='drink water')shot('03-which-habit');if(h==='stretch')shot('04-which-challenge');say('question',await tap(h));await sleep(2500);}else say('no question for',h,texts().slice(0,200));}
   await sleep(1500);shot('05-habits');say('1 habits',texts());
   // 2. Ticks with the app closed.
   adb('shell input keyevent HOME');await sleep(1000);adb(`shell am kill ${PKG}`);await sleep(1500);const before=pid();say('2 pid after kill',before||'none');if(before){adb(`shell kill ${before}`);await sleep(1500);}
@@ -127,6 +127,6 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   // 9. A theme of the app's own, then signed out.
   await setTime(D2,'08:40');await launch();a=await attach(db);await a.page.evaluate(()=>localStorage.setItem('theme','dark'));await a.page.reload();await sleep(9000);await page(FULL);shot('26-app-dark');
   await launch();await a.page.evaluate(()=>{localStorage.removeItem('sb-todolnik-auth-token')});await a.page.reload();await sleep(9000);await page(FULL);shot('27-signed-out');say('9 out',texts(),'data',prefs('data').length);
-  const errs=adb('logcat -d').split('\n').filter(x=>/FATAL|AndroidRuntime|TodolnikWidgets|AppWidgetHostView|RemoteViews.*(rror|xcept)|WidgetHost/.test(x)).slice(0,60).join('\n');say('errors',errs||'none');
+  const errs=adb('logcat -d').split('\n').filter(x=>/FATAL|E AndroidRuntime|[EW] TodolnikWidgets|AppWidgetHostView|RemoteViews.*(rror|xcept)|I WidgetHost|START.*WidgetHabit|Background activity|BAL_BLOCK/.test(x)).map(x=>x.slice(0,400)).slice(0,60).join('\n');say('errors',errs||'none');
   process.exit(0);
 })().catch(e=>{say('FAIL',e.stack);shot('fail');say(adb('logcat -d -t 400 *:E').slice(-4000));process.exit(1);});
