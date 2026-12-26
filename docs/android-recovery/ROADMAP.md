@@ -349,3 +349,5 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Merged `main` (`e75b495`): reminders of web 0.19.4. The app still cannot show notifications (M5), so the task form now says under a reminder that it will not come here and works in the browser.
 - The regression tests and the Vite build passed locally. versionName 0.19.4, versionCode 6025. Signed build requested by the owner.
 - Not verified: anything on a physical device.
+
+- Signed production 0.19.4: [CI #51868548212](https://github.com/romadrugov/todolnik/actions/runs/51868548212) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6025). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.19.4-build.71.1). Physical-device check by the owner remains pending.
