@@ -484,20 +484,77 @@ export const movedTo = (task: Task, dueDate: string): Task => task.repeat ? { ..
             ? { ...subtask, dueDate: undefined } : subtask),
 };
 
+const movesOf = (task: Partial<Pick<Task, 'repeat' | 'movedDays'>>): [string, string][] =>
+    task.repeat ? Object.entries(task.movedDays ?? {}) : [];
+
+/** The task without its moved occurrences: for the rest of the series, each of them is skipped on the day it was on. */
+const withoutMoved = <T extends Partial<Pick<Task, 'skippedOn' | 'movedDays'>>>(task: T): T =>
+    ({ ...task, movedDays: null, skippedOn: [...(task.skippedOn ?? []), ...Object.keys(task.movedDays ?? {})] });
+
+/** The move whose occurrence is the current one on `date`: it lasts until the next one, moved or not. */
+const currentMove = (task: Pick<Task, 'repeat' | 'movedDays'>, date: string): [string, string] | undefined => {
+    const move = movesOf(task).filter(([, to]) => to <= date).sort((a, b) => a[1].localeCompare(b[1])).pop();
+    if (!move) return undefined;
+    for (let day = date; day > move[1]; day = getPreviousDay(day)) {
+        if (doesDateMatchRepeatPattern(day, task.repeat) && !task.movedDays?.[day]) return undefined;
+    }
+    return move;
+};
+
+/** Whether a moved occurrence is on the page of `date`: on its new day and, when missed there, on the days it is carried to. */
+const isMovedOccurrenceOn = (task: Task, date: string): boolean => {
+    if (task.skippedOn?.includes(date)) return false;
+    if (movesOf(task).some(([, to]) => to === date)) return true;
+    const move = currentMove(task, date);
+    return !!move && task.carryOver !== false && (date === getToday() || date === getYesterday()) &&
+        ![...(task.completedOn ?? []), ...(task.skippedOn ?? [])].some(day => day >= move[1] && day < date);
+};
+
+/** Whether a subtask is on the page of `date`, when its task is there. */
+export const isSubtaskOnDay = (subtask: SubTask, task: Pick<Task, 'dueDate' | 'repeat' | 'movedDays'>, date: string): boolean => {
+    const move = task.repeat ? currentMove(task, date) : undefined;
+    if (!move) return isSubtaskForDate(subtask, task.dueDate, date, task.repeat);
+    const [from, to] = move;
+    // The steps go with their occurrence: what was ticked since it came is done.
+    const patternDay = lastPatternDay(from, task.repeat!, '') ?? from;
+    const occurrence = task.dueDate <= from && task.dueDate > patternDay ? task.dueDate : patternDay;
+    const start = occurrence < to ? occurrence : to;
+    const isOpen = (date === to || subtask.carryOver !== false) && !subtask.completedOn.some(day => day >= start && day < date);
+    if (!subtask.repeat) return isOnOwnDay(subtask, date) || (!(subtask.dueDate && subtask.dueDate > date) && isOpen);
+    return isSubtaskForDate(subtask, task.dueDate, date) || (isOpen && !!lastPatternDay(from, subtask.repeat, occurrence));
+};
+
 /**
  * A repeating task moved from the day `from` to another one: the fields that change.
- * On a day when it comes anyway, the move only frees `from`. Any other day becomes its due day.
+ * On a day when it comes anyway, the move only frees `from`. For any other day it is kept in `movedDays`.
  */
-export const movedOccurrence = (task: Task, from: string, to: string): Pick<Task, 'dueDate' | 'skippedOn'> => {
-    const isOwnDay = doesDateMatchRepeatPattern(to, task.repeat);
-    const skippedOn = (task.skippedOn ?? []).filter(day => day !== to);
+export const movedOccurrence = (task: Task, from: string, to: string): Pick<Task, 'dueDate' | 'skippedOn' | 'movedDays'> => {
+    const skipped = new Set((task.skippedOn ?? []).filter(day => day !== to));
+    const current = isMovedOccurrenceOn(task, from) ? movesOf(task).filter(([, day]) => day === (currentMove(task, from)?.[1] ?? from)) : [];
+    const movedDays = Object.fromEntries(movesOf(task).filter(move => !current.some(([day]) => day === move[0])));
+    const days = current.map(([day]) => day);
+    // An occurrence of the series itself can be on the same day.
+    if (!days.length || isTaskForDate({ ...withoutMoved(task), subtasks: [] }, from)) days.push(from);
+
+    const isOwnDay = doesDateMatchRepeatPattern(to, task.repeat) && !movedDays[to];
+    for (const day of days) {
+        if (day === to) continue; // back where it was
+        if (isOwnDay) skipped.add(day); else movedDays[day] = to;
+    }
+    // A due day off the pattern is left from a move made before 0.22. It had taken the place of a pattern day right after it.
+    const isOldMove = !doesDateMatchRepeatPattern(task.dueDate, task.repeat);
+    if (isOldMove && !isOwnDay && from === task.dueDate && doesDateMatchRepeatPattern(getNextDay(from), task.repeat)) skipped.add(getNextDay(from));
     return {
-        // A due day off the pattern is left from an earlier move, which is over now.
-        dueDate: isOwnDay && doesDateMatchRepeatPattern(task.dueDate, task.repeat) ? task.dueDate : to,
-        // A skip lasts until the next day of the pattern, so before a due day off the pattern it would hide that day too.
-        skippedOn: (isOwnDay || to < from) && !skippedOn.includes(from) ? [...skippedOn, from] : skippedOn,
+        dueDate: isOldMove && isOwnDay ? to : task.dueDate,
+        skippedOn: [...skipped],
+        movedDays: Object.keys(movedDays).length ? movedDays : null,
     };
 };
+
+/** A task saved in its form with another start or repeat is a new series: moves of the old one mean nothing in it. */
+export const withMovesOfForm = (before: Task, after: Task): Task =>
+    before.movedDays && (before.dueDate !== after.dueDate || JSON.stringify(before.repeat) !== JSON.stringify(after.repeat))
+        ? { ...after, movedDays: null } : after;
 
 /**
  * A skip settles the current occurrence even when performed on a carried-over
@@ -523,7 +580,11 @@ const isDoneAheadOfPattern = (task: Task, dueDate: string, patternDay: string): 
  * Whether the reminder of a task belongs to `date`. It has to hold ahead of time, for a day weeks away,
  * so unlike `isTaskForDate` it knows nothing about today and about missed days carried to it.
  */
-export const isReminderDay = (task: Pick<Task, 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'skippedOn' | 'repeat'>>, date: string): boolean => {
+export const isReminderDay = (task: Pick<Task, 'dueDate' | 'completedOn'> & Partial<Pick<Task, 'skippedOn' | 'repeat' | 'movedDays'>>, date: string): boolean => {
+    if (movesOf(task).length) {
+        if (movesOf(task).some(([, to]) => to === date)) return !task.completedOn.includes(date) && !task.skippedOn?.includes(date);
+        return isReminderDay(withoutMoved(task), date);
+    }
     const due = (task.dueDate || '').slice(0, 10);
     if (!due || date < due || task.completedOn.includes(date) || task.skippedOn?.includes(date)) return false;
     if (isRepeatCycleSkipped(task, date)) return false;
@@ -534,6 +595,18 @@ export const isReminderDay = (task: Pick<Task, 'dueDate' | 'completedOn'> & Part
 
 // --- TASK FILTERING LOGIC ---
 export const isTaskForDate = (task: Task, date: string): boolean => {
+    if (movesOf(task).length) {
+        if (isMovedOccurrenceOn(task, date)) return true;
+        const isSkipped = !!task.skippedOn?.includes(date) || isRepeatCycleSkipped(task, date);
+        if (!isSkipped && !task.movedDays![date]) {
+            // A day in the history, or a subtask with a day of its own.
+            if (task.completedOn.includes(date) || task.subtasks?.some(subtask => subtask.dueDate === date || subtask.completedOn.includes(date))) return true;
+            // From the new day on, repeating subtasks come on their days again.
+            if (currentMove(task, date) && task.subtasks?.some(subtask => subtask.repeat && isSubtaskForDate(subtask, task.dueDate, date))) return true;
+        }
+        return isTaskForDate(withoutMoved(task), date);
+    }
+
     const today = toLocalISOString(new Date());
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
@@ -1212,7 +1285,7 @@ export function isTaskShownOnRelativeTomorrowView(
         return (task.dueDate || '').slice(0, 10) === viewDate;
     }
 
-    return doesDateMatchRepeatPattern(viewDate, task.repeat);
+    return doesDateMatchRepeatPattern(viewDate, task.repeat) || movesOf(task).some(([, to]) => to === viewDate);
 }
 
 /**

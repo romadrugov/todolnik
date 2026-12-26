@@ -1,5 +1,5 @@
 import type { SubTask, Task } from '../types';
-import { dueOfTicked, getToday, getTomorrow, isSubtaskForDate } from './dateUtils';
+import { dueOfTicked, getToday, getTomorrow, isSubtaskOnDay } from './dateUtils';
 
 /**
  * A step of a one-off task that is not on the page of `date`, though it had to be done by then:
@@ -23,7 +23,7 @@ export const updateTaskCompletionFromSubtasks = (task: Task, ...changedDates: st
     const today = getToday();
     const dates = new Set([...(task.completedOn || []), ...subtasks.flatMap(subtask => subtask.completedOn || []), today, ...changedDates, getTomorrow()]);
     const completedOn = [...dates].filter(date => {
-        const ofDay = subtasks.filter(subtask => isSubtaskForDate(subtask, task.dueDate, date, task.repeat));
+        const ofDay = subtasks.filter(subtask => isSubtaskOnDay(subtask, task, date));
         // Without subtasks on this day the task keeps its own tick.
         if (!ofDay.length || (date < today && !changedDates.includes(date))) return task.completedOn.includes(date);
         return ofDay.every(subtask => subtask.completedOn.includes(date)) && !subtasks.some(subtask => isStillOwed(subtask, task, date));

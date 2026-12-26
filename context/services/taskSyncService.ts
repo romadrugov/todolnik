@@ -27,6 +27,7 @@ const TASK_SYNC_COLUMNS = new Set([
   'reminder',
   'due_time',
   'deadline',
+  'moved_days',
   'urgency',
   'images',
 ]);
@@ -42,6 +43,7 @@ const TASK_CAMEL_TO_SNAKE: Record<string, string> = {
   userId: 'user_id',
   carryOver: 'carry_over',
   time: 'due_time',
+  movedDays: 'moved_days',
 };
 
 /**

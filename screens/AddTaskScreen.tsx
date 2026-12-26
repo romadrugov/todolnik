@@ -14,7 +14,7 @@ import ImagePreview from '../components/ImagePreview';
 import { useStore } from '../context/AppContext';
 import { getAppSettings } from '../utils/appSettings';
 import { accentListColor, feedTone } from '../utils/listColors';
-import { getToday, isSubtaskForDate, toLocalISOString } from '../utils/dateUtils';
+import { getToday, isSubtaskOnDay, toLocalISOString, withMovesOfForm } from '../utils/dateUtils';
 import { deadlineText } from '../utils/deadline';
 import { REMIND_OPTIONS, remindText } from '../utils/taskTime';
 import { logger } from '../utils/logger';
@@ -147,7 +147,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
         setForm(current => ({ ...current, subtasks: current.subtasks.map(item => item.id === id ? { ...item, ...change } : item) }));
     /** The day a tick is recorded for: the open day when the subtask is on it, as on the home screen. */
     const tickDay = (subtask: SubTask) => !isNew && task.dueDate && currentDate && form.dueDate === initial.dueDate &&
-        isSubtaskForDate(subtask, task.dueDate, currentDate, form.repeat) ? currentDate : subtask.dueDate || form.dueDate;
+        isSubtaskOnDay(subtask, { ...(task as Task), repeat: form.repeat }, currentDate) ? currentDate : subtask.dueDate || form.dueDate;
     const removeSubtask = (id: string) => setForm(current => ({ ...current, subtasks: current.subtasks.filter(item => item.id !== id) }));
 
     const bringBack = (id: string) => {
@@ -198,7 +198,7 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
             const data = taskOfForm({ ...form, subtasks: withNewSubtask(form.subtasks) }, finalListId, initial, task);
             if (returning) await latestStore.current.updateTask({ ...broughtBack(returning, data.dueDate), ...data });
             else if (isNew) await latestStore.current.addTask(data);
-            else await latestStore.current.updateTask(withSubtasksOfForm(task as Task, { ...task, ...data } as Task));
+            else await latestStore.current.updateTask(withSubtasksOfForm(task as Task, withMovesOfForm(task as Task, { ...task, ...data } as Task)));
             setProgress('saved');
             await savedPause();
             close.leave();
