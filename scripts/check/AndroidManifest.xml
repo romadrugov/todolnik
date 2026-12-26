@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <activity android:name="com.todolnik.app.WidgetHost" android:exported="true" android:label="widgets" android:theme="@android:style/Theme.DeviceDefault.DayNight" android:taskAffinity="host" android:launchMode="singleTask" />
+        <activity android:name="com.todolnik.app.WidgetHost" android:exported="true" android:label="widgets" android:theme="@android:style/Theme.DeviceDefault.DayNight" android:taskAffinity="com.todolnik.host" android:launchMode="singleTask" />
     </application>
 </manifest>
