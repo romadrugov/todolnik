@@ -15,13 +15,13 @@ const PARTS: { id: string; name: string; until: string; tone: string; icon: Luci
 ];
 export const TIME_GROUP_IDS = PARTS.map(part => part.id);
 
-/** Tasks of a day by the part of the day of their reminder. The order inside a list is kept. */
+/** Tasks of a day by the part of the day of their time. The order inside a list is kept. */
 export function groupByTime(items: TaskInList[]): { id: string; items: TaskInList[] }[] {
-    const partOf = ({ task }: TaskInList) => (task.reminder ? PARTS.find(part => part.until && task.reminder!.padStart(5, '0') < part.until) : undefined) ?? PARTS[PARTS.length - 1];
+    const partOf = ({ task }: TaskInList) => (task.time ? PARTS.find(part => part.until && task.time!.padStart(5, '0') < part.until) : undefined) ?? PARTS[PARTS.length - 1];
     return PARTS.map(part => ({
         id: part.id,
         items: items.filter(item => partOf(item) === part).sort((a, b) =>
-            (a.task.reminder ?? '').localeCompare(b.task.reminder ?? '') || a.list.position - b.list.position || (a.task.position ?? 0) - (b.task.position ?? 0)),
+            (a.task.time ?? '').localeCompare(b.task.time ?? '') || a.list.position - b.list.position || (a.task.position ?? 0) - (b.task.position ?? 0)),
     })).filter(group => group.items.length > 0);
 }
 

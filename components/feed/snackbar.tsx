@@ -15,6 +15,7 @@ const set = (next: Partial<typeof state>) => { state = { ...state, ...next }; li
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 export const showSnack = (text: string, undo?: Message['undo']) => set({ message: { id: nextId++, text, undo } });
+export const hideSnack = () => set({ message: null });
 /** A burst of shapes for a finished day or challenge. */
 export const showParty = (tone = 'tone-primary') => { if (motionAllowed()) set({ party: { id: nextId++, tone } }); };
 

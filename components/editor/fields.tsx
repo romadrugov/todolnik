@@ -46,16 +46,16 @@ function useRevealed(isOpen: boolean) {
 }
 
 /** A row with its value on the right. The controls unfold under it. */
-export function Row({ icon: Icon, name, value, isSet, isOpen, onToggle, children }: {
-    icon: LucideIcon; name: string; value: string; isSet: boolean; isOpen: boolean; onToggle: () => void; children: React.ReactNode;
+export function Row({ icon: Icon, name, note, value, isSet, isOpen, isDisabled, onToggle, children }: {
+    icon: LucideIcon; name: string; note?: string; isDisabled?: boolean; value: string; isSet: boolean; isOpen: boolean; onToggle: () => void; children: React.ReactNode;
 }) {
     const ref = useRevealed(isOpen);
     return <div ref={ref} className={`ed-row ${isOpen ? 'is-open' : ''}`}>
-        <button type="button" className="ed-line" aria-label={`${name}: ${value}`} aria-expanded={isOpen} onClick={onToggle}>
+        <button type="button" className="ed-line" aria-label={`${name}: ${value}`} aria-expanded={isOpen} disabled={isDisabled} onClick={onToggle}>
             <Icon size={22} aria-hidden="true" />
-            <span className="is-grow">{name}</span>
+            <span className="is-grow">{name}{note && <span className="ed-hint">{note}</span>}</span>
             <span className={`ed-value ${isSet ? 'is-set' : ''}`}>{value}</span>
-            <Chevron open={isOpen} size={20} />
+            {!isDisabled && <Chevron open={isOpen} size={20} />}
         </button>
         <Fold open={isOpen}><div className="ed-body">{children}</div></Fold>
     </div>;
@@ -119,8 +119,11 @@ export const ColorField = ({ value, isDisabled, onChange }: { value: string; isD
     </div>;
 
 /** One month. The week starts on the day chosen in settings. The caption opens the months of the year. */
-export const MonthGrid: React.FC<{ value: string; onChange: (date: string) => void }> = ({ value, onChange }) => {
-    const [month, setMonth] = useState(() => { const date = localDate(value); return new Date(date.getFullYear(), date.getMonth(), 1); });
+export const MonthGrid: React.FC<{
+    /** Empty: no day is chosen yet. */
+    value: string; onChange: (date: string) => void; min?: string; deadline?: string | null;
+}> = ({ value, onChange, min = '', deadline }) => {
+    const [month, setMonth] = useState(() => { const date = localDate(value || deadline || getToday()); return new Date(date.getFullYear(), date.getMonth(), 1); });
     const [isYear, setIsYear] = useState(false);
     const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by * (isYear ? 12 : 1), 1));
     const unit = isYear ? 'year' : 'month';
@@ -144,7 +147,7 @@ export const MonthGrid: React.FC<{ value: string; onChange: (date: string) => vo
             {Array.from({ length: count }, (_, i) => {
                 const date = toLocalISOString(new Date(month.getFullYear(), month.getMonth(), i + 1));
                 const isOn = date === value;
-                return <button key={date} type="button" aria-label={shortDate(date)} aria-pressed={isOn} aria-current={date === today ? 'date' : undefined}
+                return <button key={date} type="button" aria-label={date === deadline ? `${shortDate(date)}, deadline` : shortDate(date)} disabled={date < min} data-deadline={date === deadline || undefined} data-late={!!deadline && date > deadline || undefined} aria-pressed={isOn} aria-current={date === today ? 'date' : undefined}
                     className={`fd-shape ${isOn ? 'shape-cookie' : 'shape-circle'}`} style={i ? undefined : { gridColumnStart: daysSinceWeekStart(month) + 1 }}
                     onClick={() => onChange(date)}>{i + 1}</button>;
             })}

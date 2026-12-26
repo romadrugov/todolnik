@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRightToLine, Bell, Check, Plus, Repeat, X, RotateCcw } from 'lucide-react';
+import { ArrowRightToLine, Check, Clock, Flag, Plus, Repeat, X, RotateCcw } from 'lucide-react';
 import { isEqual } from 'lodash-es';
 import { v4 as uuidv4 } from 'uuid';
 import type { List, ListRole, SubTask, Task, Urgency } from '../types';
 import EditorFrame, { savedPause, useEditorClose, type SaveState } from '../components/editor/EditorFrame';
-import { Chip, Chips, DateField, Group, NameFields, RepeatField, Row, Segments, SwitchRow } from '../components/editor/fields';
-import { isEveryDay, repeatText } from '../components/editor/format';
+import { Chip, Chips, DateField, Group, MonthGrid, NameFields, RepeatField, Row, Segments, SwitchRow } from '../components/editor/fields';
+import { dateText, isEveryDay, localDate, repeatText } from '../components/editor/format';
 import ReminderNote from '../components/editor/ReminderNote';
 import PhotoField from '../components/editor/PhotoField';
 import { taskFormOf, taskOfForm, type TaskForm } from '../components/editor/taskForm';
@@ -14,6 +14,8 @@ import ImagePreview from '../components/ImagePreview';
 import { useStore } from '../context/AppContext';
 import { getAppSettings } from '../utils/appSettings';
 import { accentListColor, feedTone } from '../utils/listColors';
+import { getToday, toLocalISOString } from '../utils/dateUtils';
+import { deadlineText, REMIND_OPTIONS, remindText } from '../utils/deadline';
 import { logger } from '../utils/logger';
 import TitleHints from '../components/TitleHints';
 import { useNotificationAccess } from './settings/NotificationsSection';
@@ -30,9 +32,20 @@ interface AddTaskScreenProps {
     onSwitchKind?: (form: TaskForm) => void;
 }
 
-const REMINDERS = ['09:00', '12:00', '15:00', '18:00', '21:00'];
+const TIMES = ['09:00', '12:00', '15:00', '18:00', '21:00'];
 const PRIORITIES = (['none', 'low', 'medium', 'urgent'] as const).map(value =>
     ({ value, label: <>{value !== 'none' && <span className={`fd-shape ${URGENCY_SHAPE[value]}`} aria-hidden="true" />}{value}</> }));
+
+/** The nearest usual deadlines after the day of the task. */
+const deadlinePresets = (from: string) => {
+    const day = (change: (date: Date) => void) => { const date = localDate(from); change(date); return toLocalISOString(date); };
+    const all = [
+        { label: 'friday', value: day(date => date.setDate(date.getDate() + ((5 - date.getDay() + 7) % 7 || 7))) },
+        { label: 'in a week', value: day(date => date.setDate(date.getDate() + 7)) },
+        { label: 'end of month', value: day(date => date.setMonth(date.getMonth() + 1, 0)) },
+    ];
+    return all.filter((item, i) => item.value > from && all.findIndex(other => other.value === item.value) === i);
+};
 
 /** Hours and minutes typed by hand. They are taken when the field is left. */
 function TimeInputs({ value, onChange }: { value: string; onChange: (time: string) => void }) {
@@ -40,13 +53,14 @@ function TimeInputs({ value, onChange }: { value: string; onChange: (time: strin
     const parts = typed ?? value.split(':');
     const commit = () => {
         if (!typed) return;
+        if (typed.every(part => !part)) { setTyped(null); return; }
         onChange([23, 59].map((max, i) => String(Math.min(max, Number(typed[i]) || 0)).padStart(2, '0')).join(':'));
         setTyped(null);
     };
     return <div className="ed-time">
         {['hours', 'minutes'].map((name, i) => <React.Fragment key={name}>
             {i > 0 && <b aria-hidden="true">:</b>}
-            <input type="text" inputMode="numeric" aria-label={name} value={parts[i]} onFocus={event => event.target.select()} onBlur={commit}
+            <input type="text" inputMode="numeric" aria-label={name} placeholder="––" value={parts[i]} onFocus={event => event.target.select()} onBlur={commit}
                 onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
                 onChange={event => setTyped(parts.map((part, j) => j === i ? event.target.value.replace(/\D/g, '').slice(-2) : part))} />
         </React.Fragment>)}
@@ -86,13 +100,13 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
     const [form, setForm] = useState<TaskForm>(() => ({ ...initial, ...draft }));
     const set = (change: Partial<TaskForm>) => setForm(current => ({ ...current, ...change }));
     const [access, requestAccess] = useNotificationAccess();
-    const setReminder = (reminder: string | null) => {
+    const setTime = (time: string | null) => {
         // The browser asks for permission only right after a tap, so not later, on save.
-        if (reminder && !form.reminder) void requestAccess();
-        set({ reminder });
+        if (time && !form.time && form.remindBefore !== null) void requestAccess();
+        set({ time });
     };
 
-    const [open, setOpen] = useState<'list' | 'repeat' | 'reminder' | null>(null);
+    const [open, setOpen] = useState<'list' | 'repeat' | 'time' | 'deadline' | null>(null);
     const toggle = (row: typeof open) => setOpen(open === row ? null : row);
     const [newListName, setNewListName] = useState<string | null>(null);
     const [newSubtask, setNewSubtask] = useState('');
@@ -269,14 +283,26 @@ const TaskEditor: React.FC<AddTaskScreenProps> = ({ onDone, taskToEdit, currentD
         </div></Group>}
         <Group title="when">
             <div className="ed-row is-padded"><DateField label="date" value={form.dueDate} onChange={dueDate => set({ dueDate })} /></div>
+            <Row icon={Clock} name="time" note={form.time ? remindText(form.remindBefore) : undefined} value={form.time ?? 'any time'} isSet={!!form.time} isOpen={open === 'time'} onToggle={() => toggle('time')}>
+                <Chips label="time" value={form.time ?? 'any time'} onChange={time => setTime(time === 'any time' ? null : time)} options={['any time', ...TIMES].map(value => ({ value, label: value }))} />
+                <TimeInputs value={form.time ?? ':'} onChange={setTime} />
+                {form.time && <><h3>remind me</h3>
+                    <Chips label="remind me" value={form.remindBefore === null ? 'never' : String(form.remindBefore)} options={REMIND_OPTIONS}
+                        onChange={before => { if (before !== 'never') void requestAccess(); set({ remindBefore: before === 'never' ? null : Number(before) }); }} /></>}
+            </Row>
+            {form.time && form.remindBefore !== null && <ReminderNote access={access} requestAccess={requestAccess} />}
+            <Row icon={Flag} name="deadline" note={form.repeat ? 'not for tasks that repeat' : undefined} value={form.repeat ? '' : form.deadline ? deadlineText(form.deadline) : 'none'} isSet={!!form.deadline} isDisabled={!!form.repeat}
+                isOpen={open === 'deadline' && !form.repeat} onToggle={() => toggle('deadline')}>
+                <Chips label="deadline" value={form.deadline ?? 'none'} onChange={date => set({ deadline: date === 'none' ? null : date })} options={[{ value: 'none', label: 'none' }, ...deadlinePresets(form.dueDate)]} />
+                <MonthGrid key={form.deadline} value={form.deadline ?? ''} min={getToday()} onChange={deadline => set({ deadline })} />
+            </Row>
+            {!form.repeat && form.deadline && form.dueDate > form.deadline && <div className="ed-row is-padded ed-reminder-note" role="status">
+                <p className="ed-hint">the task is planned for {dateText(form.dueDate)}, after its deadline.</p>
+                {form.deadline >= getToday() && <Chip isOn onClick={() => set({ dueDate: form.deadline! })}>plan it for {dateText(form.deadline)}</Chip>}
+            </div>}
             <Row icon={Repeat} name="repeat" value={repeatText(form.repeat)} isSet={!!form.repeat} isOpen={open === 'repeat'} onToggle={() => toggle('repeat')}>
                 <RepeatField isOptional value={form.repeat} date={form.dueDate} onChange={repeat => set({ repeat })} />
             </Row>
-            <Row icon={Bell} name="remind me" value={form.reminder ?? 'off'} isSet={!!form.reminder} isOpen={open === 'reminder'} onToggle={() => toggle('reminder')}>
-                <Chips label="reminder" value={form.reminder ?? 'off'} onChange={time => setReminder(time === 'off' ? null : time)} options={['off', ...REMINDERS].map(value => ({ value, label: value }))} />
-                <TimeInputs value={form.reminder ?? '09:00'} onChange={setReminder} />
-            </Row>
-            {form.reminder && <ReminderNote access={access} requestAccess={requestAccess} />}
             <SwitchRow icon={ArrowRightToLine} name="move to the next day" note={isDaily ? 'not needed, the task repeats every day' : 'stays on your list until it is done'}
                 isOn={form.carryOver && !isDaily} isDisabled={isDaily} onChange={carryOver => set({ carryOver })} />
         </Group>

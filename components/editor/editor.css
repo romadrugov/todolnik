@@ -124,6 +124,11 @@ html[data-look="calm"] .ed.ed { --ed-control: var(--color-surface-container-high
 .ed-calendar > [aria-current] { color: var(--tone-accent); font-weight: 700; }
 .ed-calendar > [aria-pressed="true"] { background: var(--tone-accent); color: var(--tone-on-accent); font-weight: 700; }
 
+.ed-calendar > button:disabled { opacity: .35; }
+.ed-calendar > [data-late]:not([aria-pressed="true"]) { opacity: .5; }
+.ed-calendar > [data-deadline]:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--tone-accent) 22%, transparent); font-weight: 700; }
+.ed-body > h3 { margin: 6px 0 -4px; font-size: .9375rem; line-height: 1.25rem; font-weight: 600; color: var(--color-on-surface-variant); }
+
 .ed-time { display: flex; align-items: center; gap: 8px; }
 .ed-time > input { width: 84px; height: 64px; border-radius: 16px; background: var(--ed-control); text-align: center; font-size: 2.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ed-time > b { font-size: 1.875rem; }

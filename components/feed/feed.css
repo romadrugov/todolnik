@@ -78,6 +78,11 @@ html[data-look="calm"]:not(.dark) .desktop-shell > header, html[data-look="calm"
 .fd-marks { display: flex; align-items: center; flex: none; gap: 8px; margin: 0 6px; font-size: .8125rem; line-height: 1.125rem; font-variant-numeric: tabular-nums; color: var(--tone-muted); }
 .fd-marks > * { position: relative; display: inline-flex; align-items: center; gap: 4px; }
 .fd-marks > button::before { content: ""; position: absolute; inset: -14px -6px; }
+.fd-marks.is-stacked { flex-direction: column; align-items: flex-end; gap: 4px; padding: 10px 0; align-self: flex-start; }
+.fd-marks > .fd-marks { gap: 8px; margin: 0; }
+.fd-due { white-space: nowrap; }
+.fd-due.is-due { margin: -2px -4px -2px 0; padding: 2px 9px 2px 7px; border-radius: 11px; background: var(--tone-accent); color: var(--tone-on-accent); font-weight: 600; }
+.fd-sheet .fd-note .fd-due { display: inline-flex; align-items: center; gap: 4px; }
 .fd-detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; font-size: .8125rem; line-height: 1.125rem; color: var(--tone-muted); }
 .fd-more { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 32px; margin: 8px 2px; padding: 0 6px 0 12px; border-radius: 16px; background: var(--tone-track); color: var(--tone-on); font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .fd-more::before { content: ""; position: absolute; inset: -8px 0; }

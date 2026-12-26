@@ -1,18 +1,19 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Clock, Image as ImageIcon, Repeat } from 'lucide-react';
+import { Bell, Clock, Image as ImageIcon, Repeat } from 'lucide-react';
 import type { Task, SubTask, List } from '../types';
 import SubTaskItem from './SubTaskItem';
 import QuickAddTaskItem from './QuickAddTaskItem';
 import ImagePreview from './ImagePreview';
 import TaskSheet from './feed/TaskSheet';
 import SubTaskSheet from './feed/SubTaskSheet';
-import { Chevron, People, TaskCheck, setLiftedDragImage, type Person } from './feed/ui';
+import { Chevron, DeadlineMark, People, TaskCheck, setLiftedDragImage, type Person } from './feed/ui';
 import { feedTone } from '../utils/listColors';
 import { isSubtaskForDate } from '../utils/dateUtils';
 import { isTaskFullyCompletedForDate } from '../utils/taskCompletionUtils';
 import { useStore } from '../context/AppContext';
 import { logger } from '../utils/logger';
 import { subtaskHints } from '../utils/titleHints';
+import { remindText } from '../utils/deadline';
 import { getToday } from '../utils/dateUtils';
 
 interface TaskItemProps {
@@ -399,8 +400,9 @@ const TaskItem: React.FC<TaskItemProps> = ({
             </span>
           )}
         </div>
-        {(task.reminder || task.repeat || !!task.images?.length) && (
-          <div className="fd-marks">
+        {(task.time || task.repeat || task.deadline || !!task.images?.length) && (
+          <div className={`fd-marks ${task.deadline && (task.time || task.images?.length) ? 'is-stacked' : ''}`}>
+            {(task.time || task.repeat || !!task.images?.length) && <div className="fd-marks">
             {!!task.images?.length && (
               <button
                 type="button"
@@ -410,8 +412,10 @@ const TaskItem: React.FC<TaskItemProps> = ({
                 <ImageIcon size={16} aria-hidden="true" />{task.images.length}
               </button>
             )}
-            {task.reminder && <span title="reminder"><Clock size={16} aria-hidden="true" />{task.reminder}</span>}
+            {task.time && <span title={remindText(task.remindBefore)}>{task.remindBefore == null ? <Clock size={16} aria-hidden="true" /> : <Bell size={16} aria-label="with a reminder" />}{task.time}</span>}
             {task.repeat && <span title="repeats"><Repeat size={16} aria-label="repeats" /></span>}
+            </div>}
+            {task.deadline && <DeadlineMark deadline={task.deadline} day={currentDate} isDone={isCompleted} />}
           </div>
         )}
         <People people={people} title="completed by" />

@@ -61,6 +61,12 @@ export interface Task {
   subtasks?: SubTask[]; // Array of subtasks
   updatedAt?: string; // ISO timestamp for conflict resolution
   reminder?: string | null; // Time in format 'HH:mm' (e.g., '14:30') for daily reminder notification
+  /** 'HH:mm': when the task happens. It never changes the order of a list by itself. */
+  time?: string | null;
+  /** Minutes before `time` to remind at. null: no reminder. */
+  remindBefore?: number | null;
+  /** 'YYYY-MM-DD': the last day it still makes sense. Not for repeating tasks. Moving the task keeps it. */
+  deadline?: string | null;
   urgency?: Urgency; // Task urgency: 'urgent' (red), 'medium' (yellow), 'low' (green), or null
   images?: TaskImage[]; // Array of images with captions (max 5)
 }
