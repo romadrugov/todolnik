@@ -52,6 +52,8 @@ interface TaskItemProps {
   /** Position in a card or a list, for the corners. */
   isFirst?: boolean;
   isLast?: boolean;
+  /** Its sheet is open from the start. */
+  startsOpen?: boolean;
 }
 
 const TaskItem: React.FC<TaskItemProps> = ({
@@ -83,8 +85,9 @@ const TaskItem: React.FC<TaskItemProps> = ({
   showTaskMenu = true,
   isFirst = false,
   isLast = false,
+  startsOpen = false,
 }) => {
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(startsOpen);
   const [openSubtaskId, setOpenSubtaskId] = useState<string | null>(null);
   const [isAddingSubtask, setIsAddingSubtask] = useState(false);
   const [quickAddSubtaskKey, setQuickAddSubtaskKey] = useState(0);

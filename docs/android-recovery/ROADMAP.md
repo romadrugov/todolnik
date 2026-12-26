@@ -395,3 +395,11 @@ A previous conversation examined `Todolnik (0.4.85).apks` and reportedly detecte
 - Not verified: anything on a physical device.
 
 - Signed production 0.23.2: [CI #51960120914](https://github.com/romadrugov/todolnik/actions/runs/51960120914) succeeded (regression tests, Gradle assembly, certificate, alignment, production package/name/versionCode 6030). [APK](https://github.com/romadrugov/todolnik/releases/tag/v0.23.2-build.81.1). Physical-device check by the owner remains pending.
+
+### Android 0.24.0 — home screen widgets
+
+- Four widgets in `native/android/widgets`, added by `scripts/patch-android-widgets.mjs`: the whole day (4×4), the current part of the day (4×2), one habit (2×2) and the way of a challenge (4×2). The page gives them the next 14 days (`utils/widgetData.ts`), so they work with the app closed. Colors and the way of a challenge come from the files of the page.
+- A mark made in a widget waits on the phone until the page saves it: tasks go the way of the ticks in notifications (`useNotedCompletions`), habits through `utils/useWidgets.ts`. A task ticked in a widget no longer reminds.
+- Touched web features: saving of ticks made in notifications (now after the first answer of the server, which could put the old tasks back on the screen), and sheets of a task and a habit, which can be opened without their card. Outside Android nothing else changes.
+- Checked: the regression suite with new tests; the phone's own count of streaks, challenges and the day against the code of the page on 3000 random cases; the debug APK on an Android 14 emulator with a made-up server and a test home screen (all four widgets light and dark, ticks with the app closed and their saving, what each tap opens, 12:00 by the alarm, the next day, sign-out).
+- Not verified: anything on a physical device or in a real launcher, Android versions other than 14, fonts of a larger size. The phone learns of changes made elsewhere only when the app is opened. versionName 0.24.0, versionCode 6031. Requested by the owner.

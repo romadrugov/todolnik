@@ -5,6 +5,7 @@ import { isReminderDay, toLocalISOString } from './dateUtils';
 import { reminderMoment, taskTime } from './taskTime';
 import { logger } from './logger';
 import { nativeReminders } from './nativeReminders';
+import { nativeWidgets } from './nativeWidgets';
 import { remindersAllowed } from './notificationSettings';
 import type { CheckinRecord } from './eveningCheckin';
 
@@ -582,12 +583,16 @@ export async function showTestNotification(): Promise<boolean> {
   }
 }
 
-/** A task ticked by the button of its notification. The service worker keeps it until the app saves it. */
-export type NotedCompletion = { taskId: string; dueDate: string };
+/** A task ticked by the button of its notification, or in a widget of the Android app, where the tick can also be taken off.
+ * The service worker or the phone keeps it until the app saves it. */
+export type NotedCompletion = { taskId: string; dueDate: string; isDone?: boolean };
 const NOTED_FOR = 7 * 24 * 60 * 60 * 1000;
 
 export async function readNotedCompletions(): Promise<NotedCompletion[]> {
-  if (nativeReminders) return nativeReminders.readNoted();
+  if (nativeReminders) {
+    const { marks } = await nativeWidgets?.readTaskMarks() ?? { marks: [] };
+    return [...await nativeReminders.readNoted(), ...marks.map(({ taskId, dueDate, isDone }): NotedCompletion => ({ taskId, dueDate, ...(!isDone && { isDone }) }))];
+  }
   if (!('indexedDB' in window) || !('serviceWorker' in navigator)) return [];
   try {
     const db = await openNotificationDB();
@@ -617,8 +622,11 @@ export async function readNotedCompletions(): Promise<NotedCompletion[]> {
   }
 }
 
-export async function forgetNotedCompletion({ taskId, dueDate }: NotedCompletion): Promise<void> {
-  if (nativeReminders) return nativeReminders.forgetNoted(taskId, dueDate);
+export async function forgetNotedCompletion({ taskId, dueDate, isDone = true }: NotedCompletion): Promise<void> {
+  if (nativeReminders) {
+    if (isDone) await nativeReminders.forgetNoted(taskId, dueDate);
+    return nativeWidgets?.forgetTaskMark({ taskId, dueDate, isDone });
+  }
   try {
     const db = await openNotificationDB();
     try {

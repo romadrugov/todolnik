@@ -425,7 +425,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       onTasksSyncedToServer,
     });
 
-    useNotedCompletions(tasks, toggleTaskCompletion);
+    useNotedCompletions(tasks, toggleTaskCompletion, initialDataStatus !== 'loading');
 
     // Use habits hook
     const { addHabit, updateHabit, updateHabitOrder, deleteHabit, toggleHabitCompletion, updateGoalProgress, updateHealthProgress } = useHabits({

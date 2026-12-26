@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Every widget is there twice, once for each theme of the phone. 0 is visible, 2 is gone. -->
+    <integer name="widget_light">2</integer>
+    <integer name="widget_dark">0</integer>
+</resources>

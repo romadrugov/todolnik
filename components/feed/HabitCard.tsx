@@ -28,13 +28,15 @@ export type HabitHandlers = {
 /** Bigger goals are typed in: nobody taps 8000 steps. */
 const MAX_TAPS = 20;
 
-export default function HabitCard({ habit, display, date, isExpanded: isOpenCard = true, onToggleExpanded, onDisplay, onToggle, onProgress, onUpdate, onEdit, onDelete }: HabitHandlers & {
+export default function HabitCard({ habit, display, date, isExpanded: isOpenCard = true, startsOpen = false, onToggleExpanded, onDisplay, onToggle, onProgress, onUpdate, onEdit, onDelete }: HabitHandlers & {
     habit: Habit; display: HabitDisplay; date: string; isExpanded?: boolean; onToggleExpanded?: () => void;
+    /** Its sheet is open from the start. */
+    startsOpen?: boolean;
     /** Present where every habit has its own look. */
     onDisplay?: (display: HabitDisplay) => void;
 }) {
     const today = getToday();
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(startsOpen);
     /** A day whose goal is being edited, and whether to come back to the sheet. */
     const [editing, setEditing] = useState<{ date: string; back: boolean } | null>(null);
     const [challengeEdit, setChallengeEdit] = useState<{ kind: 'extend' | 'repeat'; back: boolean } | null>(null);

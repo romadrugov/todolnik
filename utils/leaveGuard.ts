@@ -9,6 +9,8 @@ export function guardBack(isHolding: () => boolean, onHeld: () => void): () => v
     guard = own;
     return () => { if (guard === own) guard = null; };
 }
+/** An editor with unsaved changes is open. */
+export const isHeld = (): boolean => !!guard?.isHolding();
 /** First thing on `popstate`: true means that the step back was undone and the app must not follow it. */
 export function holdsBack(): boolean {
     if (!guard?.isHolding()) return false;
