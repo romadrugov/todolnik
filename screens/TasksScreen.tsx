@@ -17,6 +17,7 @@ import { useLingering } from '../components/feed/motion';
 import { useToday } from '../utils/useToday';
 import { useDashboardLayout } from '../utils/useDesktopLayout';
 import { useSettings } from '../context/HomePreferencesContext';
+import StatsSheet from '../components/feed/StatsSheet';
 import DateSheet from '../components/feed/DateSheet';
 import { showSnack } from '../components/feed/snackbar';
 import { feedTone } from '../utils/listColors';
@@ -58,6 +59,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
     const [{ group, doneLast }] = useSettings();
     const byTime = unified && group === 'time';
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    const [isStatsOpen, setIsStatsOpen] = useState(false);
     /** What the date sheet is open for. */
     const [moving, setMoving] = useState<{ task: Task; subtask?: SubTask } | null>(null);
 
@@ -789,7 +791,8 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
 
     // Scrolls away with the feed, except on a desktop, where it stands beside it.
     const isDashboard = unified && isWide;
-    const dayProgress = (unified ? totalItemsCount > 0 : lists.length > 0) && <DayProgress day={currentDate} title={progressTitle}
+    // A free day has it as well: it is the way to the statistics.
+    const dayProgress = (totalItemsCount > 0 || (initialDataStatus === 'ready' && !isFirstRun && (unified || lists.length > 0))) && <DayProgress day={currentDate} title={progressTitle} onOpen={() => setIsStatsOpen(true)}
         done={doneItemsCount} total={totalItemsCount} value={totalItemsCount ? completedItemsCount / totalItemsCount : 0}
         details={[
             (!unified || totalTasksCount > 0) && `${completedTasksCount} / ${totalTasksCount} tasks`,
@@ -839,6 +842,7 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ onEditTask, onEditSubtask, cu
             )}
 
 
+            {isStatsOpen && <StatsSheet onDay={handleDateSelect} onClose={() => setIsStatsOpen(false)} />}
             {isCalendarOpen && <DateSheet title="choose a day" value={currentDate} onPick={handleDateSelect} onClose={() => setIsCalendarOpen(false)} />}
             {moving && <DateSheet min={today} title={moving.subtask ? 'move subtask' : 'move task'} note={(moving.subtask ?? moving.task).title} hasShortcuts
                 tone={feedTone(lists.find(list => list.id === moving.task.listId)?.color ?? '')}
