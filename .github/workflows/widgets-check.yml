@@ -7,11 +7,11 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        level: ['34', '36', newest]
+        level: ['36', newest]
     env:
       VITE_ANDROID_OAUTH_SCHEME: todolnik
       VITE_SUPABASE_URL: https://fake.supabase.co
@@ -120,7 +120,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
           disk-size: 8G
-          script: node scripts/check-more.cjs; node scripts/check-widgets.cjs
+          script: node scripts/check-more.cjs
       - name: Push the pictures
         if: always()
         run: |

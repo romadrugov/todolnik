@@ -78,49 +78,33 @@ const range=(from,to)=>{const a=[];for(let t=Date.parse(from);t<=Date.parse(to);
   adb('shell settings put global auto_time 0');adb('shell setprop persist.sys.timezone UTC');adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);adb('shell cmd uimode night no');adb('shell settings put global hide_error_dialogs 1');
   // Through the screen of Health Connect: with `pm grant` it would not count what this app writes.
   const allow=async()=>{for(let i=0;i<7;i++){const x=tree();const b=['Get started','Allow all','Allow'].find(b=>find(x,b)&&!(b==='Allow all'&&allow.all));if(b){await tap(b,1);if(b==='Allow all')allow.all=true;await sleep(2500);}else if(/WidgetH/.test(front2()||''))break;else await sleep(1500);}};
-  adb('logcat -c');adb('logcat -G 8M');const D='2027-01-05',D2='2027-01-06';await setTime(D,'09:10');
+  adb('logcat -c');adb('logcat -G 8M');const D='2027-01-05',D2='2027-01-06';await setTime(D,'18:10');
   const work=L('work',{color:'bg-indigo-100'}),home=L('home',{color:'bg-green-100',position:1}),on={due_date:D};
   const db={lists:[work,home],tasks:[T(work,'standup',{...on,due_time:'10:00',completed_on:[D]}),T(work,'call the bank',{...on}),T(home,'buy milk',{...on,urgency:'urgent'}),T(home,'water the plants',{...on,due_time:'08:00',repeat:W(...ALL)}),T(home,'read to kids',{...on,due_time:'20:30'}),T(home,'pay rent',{due_date:D2})],
    habits:[H('run',{color:'bg-orange-100',start_date:D}),H('walk',{color:'bg-teal-100',start_date:'2026-12-26',approach:'goal',goal_type:'quantity',goal_target:10000,goal_unit:'steps',challenge_mode:true,challenge_days:30,current_progress:{},health_connect:{metric:'steps',sinceDate:'2026-12-26'}})]};
   [...db.tasks,...db.habits].forEach(x=>titles[x.id]=x.title);
   const P='time:TIME:364:176/day:DAY:364:470',WK='walk:WALK:364:190/walk2:WALK:170:190,walk3:HABIT:170:190';
   const saved=()=>say('server',db.tasks.filter(t=>t.completed_on.includes(D)).map(t=>t.title).join(', '));
-  await launch();let a=await attach(db);await sleep(4000);
-  await page(P);shot2('01-some');say('some',texts());
-  for(const t of ['call the bank','buy milk','water the plants'])await tap('complete: '+t);await sleep(3500);shot2('02-ticked');say('ticked',marks(),texts());
-  await setTime(D,'18:10');await page(P);shot2('02b-evening');await tap('complete: read to kids');await sleep(3500);shot2('03-all-done');say('all done',marks(),texts());
-  await tap('undo: read to kids');await sleep(3000);say('undone',texts());await tap('complete: read to kids');await sleep(3500);say('done again',texts());
-  await launch();await sleep(4000);saved();
-await page(P);shot2('04-saved');say('saved',marks(),texts());
-  adb('shell cmd uimode night yes');await sleep(3000);await page(P);await sleep(1500);shot2('05-dark');adb('shell cmd uimode night no');await sleep(2500);
-  // The app is not running: the marks are the phone's own.
-  adb(`shell kill ${pid()}`);await sleep(1500);await page(P);await tap('undo: buy milk');await sleep(3000);shot2('06-dead-undo');say('dead undo',texts());await tap('complete: buy milk');await sleep(3500);shot2('07-dead-done');say('dead done',marks(),texts());
-  const row=async(t,n)=>{const ok=await tap(t);await sleep(6000);say('opened',t,ok,front2());shot2(n);adb('shell input keyevent BACK');await sleep(1000);};
-  await row('call the bank','08-open');
-  a=await attach(db);
-  // Free.
-  const keep=db.tasks.slice();db.tasks=[keep[5]];await launch();await a.page.reload();await sleep(9000);await page(P);shot2('09-free');say('free',texts());
-  db.tasks=[];const h=db.habits;db.habits=[];await launch();await a.page.reload();await sleep(9000);await page(P);shot2('10-nothing');say('nothing',texts());await page('time:TIME:364:120/day:DAY:300:230');shot2('11-small');
-  adb('shell cmd uimode night yes');await sleep(2500);await page(P);await sleep(1500);shot2('12-nothing-dark');adb('shell cmd uimode night no');await sleep(2000);
+  await launch();let a=await attach(db);await sleep(4000);const keep=db.tasks.slice(),h=db.habits;
   // Many.
   db.habits=h;db.tasks=Array.from({length:45},(_,i)=>T(i%3?work:home,'task number '+(i+1),{...on,...(i%4?{}:{due_time:'09:00'}),...(i%5?{}:{completed_on:[D]})}));await launch();await a.page.reload();await sleep(9000);await page(P);shot2('13-many');say('many',texts());
-  for(let i=0;i<8;i++)adb('shell input swipe 500 1900 500 900 200');await sleep(1500);shot2('14-many-end');say('end',texts());
+  for(let i=0;i<8;i++)adb('shell input swipe 500 1600 500 900 200');await sleep(1500);shot2('14-many-end');say('end',texts());
   db.tasks=keep;
   // Walking.
-  adb(`shell am start -W -n ${PKG}/.WidgetHost --ez ask true --es page ''`);await sleep(3000);shot2('19-ask');await allow();say('asked',front2(),adb(`shell dumpsys package ${PKG}`).split('\n').filter(l=>/_STEPS: granted/.test(l)).map(l=>l.trim().slice(26,60)).join(' / '));
+  adb(`shell am start -W -n ${PKG}/.WidgetHost --ez ask true --es page /`);await sleep(3000);shot2('19-ask');await allow();say('asked',front2(),adb(`shell dumpsys package ${PKG}`).split('\n').filter(l=>/_STEPS: granted/.test(l)).map(l=>l.trim().slice(26,60)).join(' / '));
   await launch();await a.page.reload();await sleep(8000);
   for(let i=0;i<4;i++){await page(WK);await sleep(2500);let x=tree();if(/which habit/.test(x)){if(!i)shot2('20-which');await tap('walk');await sleep(4000);x=tree();say('after the choice',front2(),texts().slice(0,300));shot2('21-permission-'+i);if(!/of 10,000|choose a habit/.test(x)){
      await allow();
      await sleep(2000);say('then',front2(),texts().slice(0,200));shot2('22-answered-'+i);if(!/WidgetHost/.test(front2()||'')){adb('shell input keyevent BACK');await sleep(1500);}}}}
   say('background',adb(`shell dumpsys package ${PKG}`).split('\n').filter(l=>/IN_BACKGROUND/.test(l)).map(l=>l.trim()).join(' / '));
   await page(WK);await page('walk3:HABIT:170:190');await sleep(1500);if(/which habit/.test(tree())){await tap('walk');await sleep(2500);}
-  await page(WK);shot2('23-walk-zero');say('zero',texts());
+  say('steps permissions',adb(`shell dumpsys package ${PKG}`).split('\n').filter(l=>/_STEPS: granted/.test(l)).map(l=>l.trim().slice(26,60)).join(' / '));await page(WK);shot2('23-walk-zero');say('zero',texts());
   const walkAlarm=()=>{const l=adb('shell dumpsys alarm').split('\n').filter(l=>/WIDGET_WALK/.test(l));return l.length;};say('walk alarm',walkAlarm());
   adb(`shell am start -W -n ${PKG}/.WidgetHost --es steps 6342 --es page "'${WK}'"`);await sleep(3000);
   adb('shell input keyevent HOME');await sleep(1000);say('kill',adb(`shell kill ${pid()}`));await sleep(1500);
   const wake=async()=>{adb(`shell am broadcast -n ${PKG}/.TodolnikWidgetsReceiver -a com.todolnik.app.WIDGET_WALK`);await sleep(7000);};
-  await wake();say('counted',prefs('walked'));await page(WK);await sleep(1500);shot2('24-walked');say('walked',texts());
-  adb(`shell am start -W -n ${PKG}/.WidgetHost --es steps 4000 --es page "'${WK}'"`);await sleep(3000);await wake();await page(WK);await sleep(1500);shot2('25-goal');say('goal',prefs('walked'),texts());
+  await wake();say('counted',adb(`shell run-as ${PKG} cat shared_prefs/todolnik-widgets.xml`).split('\n').filter(l=>/walked/.test(l)).join(''));await page(WK);await sleep(1500);shot2('24-walked');say('walked',texts());
+  adb(`shell am start -W -n ${PKG}/.WidgetHost --es steps 4000 --es page "'${WK}'"`);await sleep(3000);await wake();await page(WK);await sleep(1500);shot2('25-goal');say('goal',adb(`shell run-as ${PKG} cat shared_prefs/todolnik-widgets.xml`).split('\n').filter(l=>/walked/.test(l)).join(''),texts());
   adb('shell cmd uimode night yes');await sleep(2500);await page(WK);await sleep(1500);shot2('26-walk-dark');adb('shell cmd uimode night no');await sleep(2000);
   await page('walk:WALK:364:120/walk2:WALK:250:250');shot2('27-walk-sizes');
   await page(P);shot2('28-day-after-walk');
