@@ -225,6 +225,8 @@ export const useRealtime = ({
                   existing.reminder !== updatedTask.reminder ||
                   existing.dueDate !== updatedTask.dueDate ||
                   JSON.stringify(existing.repeat) !== JSON.stringify(updatedTask.repeat) ||
+                  JSON.stringify([...(existing.skippedOn || [])].sort()) !==
+                    JSON.stringify([...(updatedTask.skippedOn || [])].sort()) ||
                   JSON.stringify([...(existing.completedOn || [])].sort()) !==
                     JSON.stringify([...(updatedTask.completedOn || [])].sort());
 

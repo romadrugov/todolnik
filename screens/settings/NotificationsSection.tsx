@@ -36,8 +36,9 @@ export const notificationsStatus = (access: NotificationAccess, settings: Notifi
         : access === 'denied' ? 'blocked in the browser'
             : access === 'granted' && settings.enabled ? 'on' : 'off on this device';
 
-const HINTS: Record<NotificationAccess, string> = {
-    unsupported: 'this browser cannot show them. on iphone, add todolnik to the home screen first',
+/** Also shown in the task form, see ReminderNote. */
+export const NOTIFICATION_HINTS: Record<NotificationAccess, string> = {
+    unsupported: 'this browser cannot show notifications. on iphone, add todolnik to the home screen first',
     denied: 'blocked. allow notifications for this site in the browser settings',
     default: 'the browser will ask for permission',
     granted: 'nothing will be shown',
@@ -68,7 +69,7 @@ export default function NotificationsSection() {
     return <>
         <SettingsTitle>notifications</SettingsTitle>
         <div className="set-master">
-            <span className="set-text"><span>on this device</span><span className="set-sub">{on ? 'allowed in the browser' : HINTS[access]}</span></span>
+            <span className="set-text"><span>on this device</span><span className="set-sub">{on ? 'allowed in the browser' : NOTIFICATION_HINTS[access]}</span></span>
             <SettingsSwitch label="notifications on this device" checked={on} disabled={access === 'unsupported' || access === 'denied'} onChange={value => void toggleAll(value)} />
         </div>
         <SettingsGroup>
