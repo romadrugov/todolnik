@@ -22,7 +22,8 @@ export async function saveHabitMarks(habit: Habit, marks: WidgetHabitMark[], { t
 }
 
 /** Keeps the widgets of the Android app in line with the tasks and habits, and saves the habits marked in them.
- * Their ticks of tasks go the way of the ticks in notifications, see useNotedCompletions. */
+ * Their ticks of tasks go the way of the ticks in notifications, see useNotedCompletions.
+ * Returns whether there is something for a tap on a widget to open. */
 export function useWidgets() {
     const { user, isFetching, initialDataStatus, tasks, lists, habits, toggleHabitCompletion, updateGoalProgress, getListRole } = useStore();
     const settings = useAppSettings();
@@ -97,7 +98,8 @@ export function useWidgets() {
         if (isSignedOut) void nativeWidgets?.write({}).catch(error => logger.error('The widgets kept the data', error, 'useWidgets'));
     }, [isSignedOut]);
 
-    return isReady;
+    // Without the network the tasks kept on the phone are enough to open one.
+    return isReady || (!!userId && (tasks.length > 0 || habits.length > 0));
 }
 
 /** Calls back with what a tap on a widget wants to see, once there is something to show. */

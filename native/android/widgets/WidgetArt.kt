@@ -121,10 +121,9 @@ class WidgetArt(private val context: Context) {
         restore()
     }
 
-    fun number(value: Int, color: Int): Bitmap {
-        val paint = letters(color, 38f).apply { textAlign = Paint.Align.LEFT; letterSpacing = -.02f }
-        val text = value.toString()
-        return picture(paint.measureText(text) + 1, 40f) { write(text, 0f, 20f, paint) }
+    fun number(text: String, color: Int, size: Float = 38f): Bitmap {
+        val paint = letters(color, size).apply { textAlign = Paint.Align.LEFT; letterSpacing = -.02f }
+        return picture(paint.measureText(text) + 1, size + 2) { write(text, 0f, size / 2 + 1, paint) }
     }
 
     private fun Canvas.eater(x: Float, tone: Tone) {
@@ -177,16 +176,53 @@ class WidgetArt(private val context: Context) {
         icon(when (part) { DayPart.MORNING -> DAWN; DayPart.AFTERNOON -> SUN; DayPart.EVENING -> MOON }, 21f, 21f, 21f, tone.onAccent, 2.2f)
     }
 
-    fun check(isDone: Boolean, isUrgent: Boolean, tone: Tone, urgent: Int) = picture(34f, 34f) {
-        if (isDone) {
-            drawPath(cookie(17f, 17f, 15f), fill(tone.accent))
-            icon(CHECK, 17f, 17f, 18f, tone.onAccent, 3f)
-        } else if (isUrgent) {
-            drawPath(burst(17f, 17f, 16.5f), fill(urgent))
-            drawPath(burst(17f, 17f, 12.5f), fill(tone.item))
+    /** For a day or a part of it with nothing planned. */
+    fun rest(tone: Tone) = picture(64f, 64f) {
+        drawPath(sunny(32f, 32f, 32f), fill(tone.accent))
+        icon(CUP, 32f, 32f, 32f, tone.onAccent, 2f)
+    }
+
+    /** Somebody walking to the goal, and waving the flag there. See components/feed/HabitWalk.tsx. */
+    fun walk(habit: HabitView, tone: Tone, width: Float) = picture(width, WALK_HEIGHT) {
+        val floor = WALK_HEIGHT - 2
+        save()
+        translate(0f, floor - 46)
+        scale(width / 300, 42f / 48)
+        drawPath(PathParser.createPathFromPathData("M0 48V30C30 10 62 10 96 30C124 46 150 36 178 20C206 4 236 6 262 24C278 35 290 36 300 32V48Z"), fill(faded(tone.track, .6f)))
+        restore()
+        val place = (width - 48) * habit.fraction.toFloat()
+        drawRoundRect(RectF(0f, floor - 6, width, floor), 3f, 3f, fill(tone.track))
+        drawRoundRect(RectF(0f, floor - 6, 18 + place, floor), 3f, 3f, fill(tone.accent))
+        if (!habit.isDone) icon(FLAG, width - 11, floor - 18, 26f, tone.accent, 2.5f)
+        translate(place, floor - 5 - 46)
+        fun limb(data: String, color: Int = tone.accent, thickness: Float = 4.5f, turn: Float = 0f, x: Float = 0f, y: Float = 0f) {
+            save()
+            rotate(turn, x, y)
+            drawPath(PathParser.createPathFromPathData(data), line(color, thickness))
+            restore()
+        }
+        if (habit.isDone) {
+            limb("M16.5 30L13 43M19.5 30L23 43")
+            limb("M18 19V29", thickness = 7f)
+            limb("M16 19L8.5 16.5L5.5 9")
+            save()
+            rotate(6f, 20f, 19f)
+            limb("M30 13V-13", thickness = 2.5f)
+            val cloth = PathParser.createPathFromPathData("M30.5 -13C34 -16 38 -10 43 -13V-3C38 0 34 -6 30.5 -3Z")
+            drawPath(cloth, fill(tone.accent))
+            drawPath(cloth, line(tone.accent, 1.5f))
+            limb("M20 19L27.5 16.5L30 9")
+            restore()
+            drawCircle(18f, 7.5f, 7f, fill(tone.accent))
         } else {
-            drawPath(circle(17f, 17f, 14f), fill(tone.muted))
-            drawPath(circle(17f, 17f, 11.5f), fill(tone.item))
+            // The far arm and leg. Not see-through, or their joints would show.
+            val far = mix(tone.accent, tone.card, .55f)
+            limb(ARM, far, turn = -30f, x = 18f, y = 16f)
+            limb(LEG, far, turn = 24f, x = 17f, y = 27f)
+            limb(LEG, turn = -22f, x = 17f, y = 27f)
+            limb("M18.5 16L17 27", thickness = 7f)
+            limb(ARM, turn = 22f, x = 18f, y = 16f)
+            drawCircle(20f, 6.5f, 5f, fill(tone.accent))
         }
     }
 
@@ -279,7 +315,16 @@ class WidgetArt(private val context: Context) {
         private const val MOON = "M12 3A6 6 0 0 0 21 12A9 9 0 1 1 12 3Z"
         private const val CHECK = "M20 6L9 17L4 12"
         private const val CROSS = "M18 6L6 18M6 6L18 18"
+        const val WALK_HEIGHT = 70f
+        private const val ARM = "M18 16L14 22L17 27"
+        private const val LEG = "M17 27L18.5 35L15 43"
+        private const val FLAG = "M4 22V15M4 15S5 14 8 14S13 16 16 16S20 15 20 15V3S19 4 16 4S11 2 8 2S4 3 4 3Z"
+        private const val CUP = "M10 2V4M14 2V4M6 2V4M16 8A1 1 0 0 1 17 9V17A4 4 0 0 1 13 21H7A4 4 0 0 1 3 17V9A1 1 0 0 1 4 8H18A4 4 0 1 1 18 16H17"
         private const val GHOST = "M1 23V11A10 10 0 0 1 21 11V23L17.7 20L14.3 23L11 20L7.7 23L4.3 20Z"
+
+        /** 8342 as 8,342. */
+        fun full(value: Double): String =
+            java.text.NumberFormat.getInstance(Locale.US).apply { maximumFractionDigits = if (value < 100) 2 else 0 }.format(value)
 
         /** 8342 as 8.3k. Rounded down, so that an open goal never looks reached. */
         fun amount(value: Double): String {

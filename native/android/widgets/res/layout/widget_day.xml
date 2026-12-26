@@ -19,9 +19,6 @@
     <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
         <ListView android:id="@+id/list_light" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent" android:cacheColorHint="@android:color/transparent" android:scrollbars="none" android:clipToPadding="false" />
         <ListView android:id="@+id/list_dark" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent" android:cacheColorHint="@android:color/transparent" android:scrollbars="none" android:clipToPadding="false" />
-        <FrameLayout android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
-            <ImageView android:id="@+id/empty_back" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_card" android:importantForAccessibility="no" />
-            <TextView android:id="@+id/empty_text" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="16dp" android:textSize="15sp" />
-        </FrameLayout>
+        <FrameLayout android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" />
     </FrameLayout>
 </LinearLayout>

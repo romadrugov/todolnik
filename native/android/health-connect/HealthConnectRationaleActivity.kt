@@ -21,7 +21,7 @@ class HealthConnectRationaleActivity : Activity() {
                 textSize = 24f
             })
             addView(TextView(this@HealthConnectRationaleActivity).apply {
-                text = "\nTodolnik reads steps and distance only for the automatic habits you choose. Daily totals for linked habits are saved in your Todolnik account so your progress is available on your other devices. When you link hydration, Todolnik exports only new water entries that you manually record, and can remove its own entries if you undo them. No unrelated health records are read or uploaded.\n\nYou can decline permissions or disconnect in Todolnik or Android Health Connect. Disconnecting stops new synchronization; existing habit history remains in your Todolnik account until you remove it."
+                text = "\nTodolnik reads steps and distance only for the automatic habits you choose. Daily totals for linked habits are saved in your Todolnik account so your progress is available on your other devices. If you put the walk widget on your home screen and allow it, they are also read while the app is closed, only to show them in the widget. When you link hydration, Todolnik exports only new water entries that you manually record, and can remove its own entries if you undo them. No unrelated health records are read or uploaded.\n\nYou can decline permissions or disconnect in Todolnik or Android Health Connect. Disconnecting stops new synchronization; existing habit history remains in your Todolnik account until you remove it."
                 textSize = 16f
             })
             addView(Button(this@HealthConnectRationaleActivity).apply {

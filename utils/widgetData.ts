@@ -42,6 +42,9 @@ export interface WidgetHabit {
     target: number;
     isGoal?: true;
     isTime?: true;
+    /** The phone counts it, so the widget can go on without the page. */
+    metric?: 'steps' | 'distance';
+    unit?: string;
     /** Of the first day. */
     value: number;
     isSlip?: true;
@@ -94,6 +97,7 @@ function habitOf(habit: Habit, dates: string[]): WidgetHabit {
     const [today] = dates;
     const day = habitDay(habit, today, today);
     const isAvoid = habit.type === 'avoid';
+    const metric = day.isAutomatic && day.isGoal ? habit.healthConnect!.metric as 'steps' | 'distance' : undefined;
     const challenge = getChallenge(habit, today);
     const isKept = day.isScheduled && (isAvoid ? !day.isSlip : day.isDone);
     // The streak of an avoid habit has the day in it from its start on, also after a slip.
@@ -103,6 +107,7 @@ function habitOf(habit: Habit, dates: string[]): WidgetHabit {
         id: habit.id, title: habit.title, tone: toneOf(habit.color), ...(isAvoid && { isAvoid }),
         tap: isAvoid || day.isAutomatic ? 'open' : !day.isCounted ? 'tick' : !day.isGoal || (habit.goalType === 'quantity' && day.target <= MAX_TAPS) ? 'add' : 'open',
         target: day.target, ...(day.isGoal && { isGoal: true }), ...(day.unit === 'min' && { isTime: true }),
+        ...(metric && { metric, unit: day.unit || (metric === 'distance' ? 'km' : 'steps') }),
         value: day.value, ...(day.isSlip && { isSlip: true }),
         days: dates.filter(date => isHabitScheduled(habit, date)),
         streak: habitStreak(habit, today, today) - (isInStreak ? 1 : 0),

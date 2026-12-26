@@ -41,6 +41,8 @@ data class HabitView(
     val value: Double, val target: Double, val isTime: Boolean, val isDone: Boolean, val isSlip: Boolean,
     /** "day 14/30" during a challenge, else the streak. Empty when there is none. */
     val fire: String, val way: WayView?,
+    /** Steps or kilometers that the phone counts, or null. */
+    val metric: String?, val unit: String,
 ) {
     val isCounted get() = target > 1 || tap == "add"
     val fraction get() = if (isScheduled) (value / target).coerceIn(0.0, 1.0) else 0.0
@@ -50,7 +52,11 @@ data class HabitView(
  * What the page has told about the days (utils/widgetData.ts), with everything marked in the widgets since.
  * Knows nothing about Android, so it can be checked on its own.
  */
-class WidgetState(private val data: JSONObject, private val marks: List<JSONObject>, private val date: LocalDate) {
+class WidgetState(
+    private val data: JSONObject, private val marks: List<JSONObject>, private val date: LocalDate,
+    /** What the phone has counted since, by day and metric; see WidgetWalk. */
+    private val walked: Map<String, Double> = emptyMap(),
+) {
     private val today = date.toString()
     private val firstDay = data.getString("today")
     private val day = data.getJSONArray("days").objects().find { it.getString("date") == today }
@@ -98,6 +104,16 @@ class WidgetState(private val data: JSONObject, private val marks: List<JSONObje
         )
     }
 
+    /** What comes after everything shown is done: a later task of today, or the plans for tomorrow. */
+    fun next(time: LocalTime?): String {
+        val from = if (time == null) null else hour(DayPart.at(time).until)
+        val task = if (from == null) null else tasks.filter { it.time != null && it.time >= from && !it.isFull }.minByOrNull { it.time!! }
+        if (task != null) return "next at ${task.time}: ${task.title}"
+        val count = data.getJSONArray("days").objects().find { it.getString("date") == date.plusDays(1).toString() }
+            ?.getJSONArray("items").objects().count { !it.optBoolean("isCarried") }
+        return if (count == 0) "" else if (count == 1) "1 task tomorrow" else "$count tasks tomorrow"
+    }
+
     private fun hour(hour: Int) = "%02d:00".format(java.util.Locale.ROOT, hour)
 
     val habits: List<HabitView> = if (day == null) emptyList() else data.getJSONArray("habits").objects().map(::habit)
@@ -106,11 +122,14 @@ class WidgetState(private val data: JSONObject, private val marks: List<JSONObje
     private val counted = habits.filter { !it.isAvoid && it.isScheduled }
     val total = tasks.size + counted.size
     val done = tasks.count { it.isFull } + counted.count { it.isDone }
+    val habitsLeft = counted.count { !it.isDone }
 
     /** The value of a day with the marks in it. */
     private fun valueOn(habit: JSONObject, on: String): Double {
         val own = marks.filter { it.optString("habit") == habit.getString("id") && it.getString("date") == on }
         val start = if (on == firstDay) habit.optDouble("value", 0.0) else 0.0
+        val counted = walked["$on ${habit.optString("metric")}"]
+        if (counted != null) return maxOf(start, counted)
         return own.fold(start) { value, mark -> if (mark.has("isDone")) (if (mark.getBoolean("isDone")) 1.0 else 0.0) else value + 1 }
     }
 
@@ -148,7 +167,7 @@ class WidgetState(private val data: JSONObject, private val marks: List<JSONObje
             habit.getString("id"), habit.getString("title"), habit.getString("tone"), isAvoid, habit.getString("tap"), isScheduled,
             valueOn(habit, today), target, habit.optBoolean("isTime"), !isAvoid && isCounted, isSlip(today),
             if (isUnderway) "day ${maxOf(1, if (isScheduled) number else completed).coerceAtMost(total)}/$total" else if (streak > 0) "$streak" else "",
-            way,
+            way, habit.optString("metric").ifEmpty { null }, habit.optString("unit"),
         )
     }
 }

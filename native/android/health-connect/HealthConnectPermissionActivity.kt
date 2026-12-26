@@ -15,7 +15,10 @@ class HealthConnectPermissionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
-            try { permissions.launch(setOf(permissionFor(intent.getStringExtra("metric")) ?: throw IllegalArgumentException("Unknown metric"))) }
+            try {
+                val permission = permissionFor(intent.getStringExtra("metric")) ?: throw IllegalArgumentException("Unknown metric")
+                permissions.launch(if (intent.getBooleanExtra("background", false)) setOf(permission, BACKGROUND_PERMISSION) else setOf(permission))
+            }
             catch (_: Exception) { setResult(RESULT_CANCELED); finish() }
         }
     }
