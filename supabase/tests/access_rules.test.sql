@@ -115,6 +115,19 @@ SELECT t.want('works: editor of nothing cannot see the list', '0', t.run('c', 'S
 SELECT t.want('works: owner deletes a list', '1', t.run('a', $q$DELETE FROM lists WHERE id = '11111111-0000-4000-8000-000000000000'$q$));
 SELECT t.want('works: service_role changes anything', '1', t.run('service', $q$UPDATE lists SET user_id = 'aaaaaaaa-0000-4000-8000-000000000000' WHERE id = '22222222-0000-4000-8000-000000000000'$q$));
 
+-- Games of the ChGK player: one shared list, open without sign-in.
+SELECT t.want('works: anyone adds a game (' || x || ')', '1', t.run(x, $q$INSERT INTO chgk_games (title, questions, data) VALUES ('G', 1, '{"info":{},"questions":[]}') RETURNING id, updated_at$q$))
+  FROM unnest(ARRAY['anon','a']) x;
+SELECT t.want('works: anyone reads games', '2', t.run('anon', 'SELECT 1 FROM chgk_games WHERE NOT hidden'));
+SELECT t.want('works: anyone changes games', '2', t.run('anon', $q$UPDATE chgk_games SET title = 'G2', data = '{"info":{},"questions":[{}]}' WHERE NOT hidden RETURNING id, updated_at$q$));
+SELECT t.want('works: anyone hides games', '2', t.run('anon', 'UPDATE chgk_games SET hidden = true'));
+SELECT t.want('closed: deleting games', '42501', t.run('anon', 'DELETE FROM chgk_games'));
+SELECT t.want('closed: own change time', '42501', t.run('anon', 'UPDATE chgk_games SET updated_at = now()'));
+SELECT t.want('closed: not a game', '23514', t.run('anon', $q$INSERT INTO chgk_games (data) VALUES ('{"a":1}')$q$));
+SELECT t.want('closed: huge game', '23514', t.run('anon', $q$INSERT INTO chgk_games (data) VALUES (jsonb_build_object('info', '{}'::jsonb, 'questions', jsonb_build_array(repeat('x', 5300000))))$q$));
+SELECT t.want('works: games up to the limit', '298', t.run('anon', $q$INSERT INTO chgk_games (data) SELECT '{"info":{},"questions":[]}' FROM generate_series(1, 298)$q$));
+SELECT t.want('closed: endless games', '54000', t.run('anon', $q$INSERT INTO chgk_games (data) VALUES ('{"info":{},"questions":[]}')$q$));
+
 \o
 SELECT 'FAIL ' || label || ' (got ' || coalesce(got, 'null') || ')' FROM t.results WHERE ok IS NOT TRUE ORDER BY n;
 SELECT count(*) FILTER (WHERE ok) || ' of ' || count(*) || ' passed' FROM t.results;

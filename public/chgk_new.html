@@ -239,7 +239,8 @@
       min-height:calc(68px * var(--font-multiplier));padding:0 calc(36px * var(--font-multiplier));
       font-size:calc(21px * var(--font-multiplier));
     }
-    #btnStartGame{margin:8px 0}
+    .intro-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+    #btnMyGames{min-height:calc(68px * var(--font-multiplier));--round:calc(34px * var(--font-multiplier));padding:0 calc(28px * var(--font-multiplier));font-size:calc(17px * var(--font-multiplier))}
     #btnStartGame .ic{width:1.2em;height:1.2em}
 
     .intro-art{
@@ -769,7 +770,9 @@
       .intro-slide h1 span{display:inline-block}
       .intro-slide h2{font-size:calc(19px * var(--font-multiplier))}
       .intro-slide .editors{font-size:calc(14px * var(--font-multiplier))}
-      #btnStartGame{width:100%;min-height:60px;font-size:calc(18px * var(--font-multiplier));margin:0}
+      .intro-actions{width:100%;margin:0}
+      #btnStartGame{width:100%;min-height:60px;font-size:calc(18px * var(--font-multiplier))}
+      #btnMyGames{width:100%;min-height:52px;font-size:calc(16px * var(--font-multiplier))}
       .round-results-eyebrow{margin-bottom:18px}
       .round-score{padding:18px 10px;gap:10px}
       .round-score-name{font-size:calc(15px * var(--font-multiplier))}
@@ -818,6 +821,28 @@
       .intro-art{order:0;height:auto;min-height:220px}
       aside.panel{max-height:34dvh}
     }
+
+    /* Игры на сервере */
+    .games-popup .content{max-width:560px}
+    .games-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .games-head button{width:48px;padding:0;flex:none}
+    .games-save{padding:18px 20px;border-radius:24px;background:var(--pc);color:var(--opc)}
+    .games-current{display:grid;gap:2px;margin-bottom:14px}
+    .games-current b,.game-open b{font-size:18px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+    .games-popup small{font-size:14px;opacity:.8}
+    .games-actions{display:flex;flex-wrap:wrap;gap:8px}
+    .games-actions button{flex:1 1 auto}
+    .games-note{margin:14px 4px 0;color:var(--osv)} .games-note:empty{display:none}
+    .games-list{list-style:none;display:grid;gap:3px;margin-top:14px} .games-list:empty{display:none}
+    .game-row{display:flex;gap:3px;animation:rise .4s var(--spring) backwards}
+    .game-open{flex:1;min-width:0;min-height:68px;padding:10px 20px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;--round:8px}
+    .game-open small{font-weight:400}
+    .game-side{width:56px;padding:0;flex:none;--round:8px}
+    .game-row:first-child .game-open{border-top-left-radius:24px} .game-row:first-child .game-side:last-child{border-top-right-radius:24px}
+    .game-row:last-child .game-open{border-bottom-left-radius:24px} .game-row:last-child .game-side:last-child{border-bottom-right-radius:24px}
+    .game-row.is-current .game-open{--bg:var(--sc);--fg:var(--osc)}
+    #btnGameUpload{width:100%;margin-top:14px;min-height:56px;--round:28px}
+    .games-popup.is-busy .content{cursor:progress} .games-popup.is-busy :is(.games-actions,.games-list,#btnGameUpload){opacity:.55;pointer-events:none}
 
     /* =========================================================
        10. НОВОГОДНЯЯ ТЕМА: data-season="ny" на <html>
@@ -1049,6 +1074,8 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
     <symbol id="i-circle-question-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+    <symbol id="i-cloud-upload" viewBox="0 0 24 24"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
     <symbol id="i-copy-plus" viewBox="0 0 24 24"><line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
     <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
@@ -1120,7 +1147,10 @@
             <h2 id="introSubtitle">XII ЧР среди студенческих команд — Тур 3</h2>
             <div class="game-info" id="introGameInfo">Дата: 21 апреля 2012 • Нижний Новгород</div>
             <div class="editors" id="introEditors"></div>
-            <button id="btnStartGame">Начать игру <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+            <div class="intro-actions">
+              <button id="btnStartGame">Начать игру <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+              <button id="btnMyGames" type="button" class="is-tonal"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg>Игры</button>
+            </div>
           </div>
           <div class="intro-art">
             <i></i><i></i><i></i>
@@ -1332,6 +1362,26 @@
     </div>
   </div>
 
+  <!-- Игры на сервере -->
+  <div class="popup games-popup" id="gamesPopup" role="dialog" aria-modal="true" aria-labelledby="gamesTitle">
+    <div class="content">
+      <div class="games-head">
+        <h2 id="gamesTitle">Игры на сервере</h2>
+        <button type="button" id="btnCloseGames" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="games-save">
+        <div class="games-current"><small>Открыта сейчас</small><b id="gamesCurrent"></b><small id="gamesCurrentMeta"></small></div>
+        <div class="games-actions">
+          <button type="button" id="btnGameSaveNew">Сохранить копию</button>
+          <button type="button" id="btnGameSave" class="is-main"><svg class="ic" aria-hidden="true"><use href="#i-cloud-upload"/></svg><span>Сохранить</span></button>
+        </div>
+      </div>
+      <p class="games-note" id="gamesNote" role="status"></p>
+      <ul class="games-list" id="gamesList"></ul>
+      <button type="button" id="btnGameUpload" class="is-tonal" title="JSON, XML или DOCX"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Загрузить новую из файла</button>
+    </div>
+  </div>
+
   <!-- Попап подтверждения -->
   <div class="popup" id="confirmPopup" role="dialog" aria-modal="true">
     <div class="content">
@@ -1357,6 +1407,7 @@
         <h2>Редактор игры</h2>
         <div class="btn-group">
           <button id="btnSaveCurrent" class="btn-small btn-primary" disabled title="Записать игру в браузер (localStorage)"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Сохранить игру</button>
+          <button id="btnMyGamesEditor" class="btn-small" title="Сохранить на сервер или открыть с него"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg>Игры</button>
           <button id="btnSaveGame" class="btn-small"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Экспорт JSON</button>
           <button id="btnImportGame" class="btn-small" title="JSON, XML или DOCX — новая игра, счёт обнуляется"><svg class="ic" aria-hidden="true"><use href="#i-folder-open"/></svg>Загрузить</button>
           <button id="btnCloseEditor" class="btn-small"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Закрыть</button>
@@ -1539,6 +1590,7 @@
       PANEL_HIDDEN: 'chgkNew_panelHidden',
       SETTINGS: 'chgkNew_settings',
       EDITOR_SECTIONS: 'chgkNew_editorSections',
+      CLOUD_GAME: 'chgkNew_cloudGame',
     };
 
     const SUPABASE_URL = 'https://czljdwwacodyxbxssyoy.supabase.co';
@@ -1663,6 +1715,13 @@
       introGameInfo: $('introGameInfo'),
       introEditors: $('introEditors'),
       btnStartGame: $('btnStartGame'),
+      btnMyGames: $('btnMyGames'),
+      btnMyGamesEditor: $('btnMyGamesEditor'),
+      gamesPopup: $('gamesPopup'),
+      gamesNote: $('gamesNote'),
+      gamesList: $('gamesList'),
+      btnGameSave: $('btnGameSave'),
+      btnGameSaveNew: $('btnGameSaveNew'),
       roundResultsSlide: $('roundResultsSlide'),
       roundResultsTitle: $('roundResultsTitle'),
       roundScoreExpertsCard: $('roundScoreExpertsCard'),
@@ -4051,6 +4110,7 @@
       setIndex(-1);
     }
     function finalizeLoadedGame() {
+      Cloud.setLink(null);
       resetGameProgress();
       saveData();
       Storage.set(KEYS.SETTINGS, settings);
@@ -4067,7 +4127,7 @@
     function saveData() {
       Storage.set(KEYS.GAME_DATA, { info: gameInfo, questions: DATA });
     }
-    function saveCurrentGame() {
+    function storeGameLocally() {
       saveGameInfoFromForm();
       saveSettingsFromForm();
       saveData();
@@ -4075,7 +4135,11 @@
       renderList();
       updateIntroSlide();
       captureGameSnapshot();
+    }
+    function saveCurrentGame() {
+      storeGameLocally();
       toast('Игра сохранена на диск', 'success');
+      void Cloud.follow();
     }
     function exportGameJSON() {
       const data = { info: gameInfo, questions: DATA, settings };
@@ -4117,7 +4181,8 @@
       return null;
     }
 
-    function importGameFile() {
+    /** onDone вызывается, если новая игра действительно открылась */
+    function importGameFile(onDone) {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = '.json,.xml,.docx,application/json,text/xml,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -4125,7 +4190,9 @@
         const file = e.target.files?.[0];
         if (!file) return;
         try {
+          const before = DATA;
           await handleImportFile(file);
+          if (typeof onDone === 'function' && DATA !== before) await onDone();
         } catch (err) {
           toast('Ошибка загрузки: ' + err.message, 'error', 4000);
         }
@@ -4134,7 +4201,7 @@
     }
 
     async function handleImportFile(file) {
-      if (hasUnsavedEditorChanges()) {
+      if (State.editorOpen && hasUnsavedEditorChanges()) {
         const ok = await confirmAction({
           title: 'Загрузить новую игру?',
           message: 'Текущие несохранённые правки будут потеряны. Счёт и прогресс обнулятся.',
@@ -4454,7 +4521,7 @@
       elements.btnPreviewQuestion.addEventListener('click', previewQuestion);
       elements.btnSaveCurrent.addEventListener('click', saveCurrentGame);
       elements.btnSaveGame.addEventListener('click', exportGameJSON);
-      elements.btnImportGame.addEventListener('click', importGameFile);
+      elements.btnImportGame.addEventListener('click', () => importGameFile());
 
       // Отслеживание несохранённых изменений в редакторе
       const infoInputs = [elements.gameTitle, elements.gameDate, elements.gameLocation, elements.gameEditors, elements.gameThanks, elements.timesUpText, elements.timesUpButtonText];
@@ -4487,6 +4554,225 @@
           e.returnValue = '';
         }
       });
+    }
+
+    /* =========================================================
+       ИГРЫ НА СЕРВЕРЕ: общий список, без входа
+       ========================================================= */
+    const CloudApi = {
+      table() {
+        const client = getSupabase();
+        if (!client) throw new Error('нет связи с сервером');
+        return client.from('chgk_games');
+      },
+      async list() {
+        const { data, error } = await this.table()
+          .select('id,title,questions,updated_at').eq('hidden', false).order('updated_at', { ascending: false });
+        if (error) throw error;
+        return data;
+      },
+      async load(id) {
+        const { data, error } = await this.table().select('id,data,updated_at').eq('id', id).eq('hidden', false).maybeSingle();
+        if (error) throw error;
+        return data;
+      },
+      async create(row) {
+        const { data, error } = await this.table().insert(row).select('id,updated_at').single();
+        if (error) throw error;
+        return data;
+      },
+      /** Пишет, только если на сервере та версия, которую мы видели. Иначе null */
+      async update(id, seen, row) {
+        const { data, error } = await this.table().update(row)
+          .eq('id', id).eq('updated_at', seen).eq('hidden', false).select('id,updated_at').maybeSingle();
+        if (error) throw error;
+        return data;
+      },
+      /** Из списка игра уходит, но в базе остаётся: случайное удаление можно вернуть */
+      async remove(id) {
+        const { error } = await this.table().update({ hidden: true }).eq('id', id);
+        if (error) throw error;
+      },
+    };
+
+    const Cloud = {
+      games: [], busy: false, turn: 0,
+      /** С какой игрой на сервере связана открытая: { id, seen, title } */
+      link: null,
+      setLink(link) { this.link = link; Storage.set(KEYS.CLOUD_GAME, link); },
+      problem(err) {
+        if (err?.code === '23514') return 'игра слишком большая, скорее всего из-за вшитых картинок';
+        if (err?.code === '54000') return 'на сервере слишком много игр, удалите лишние';
+        if (!navigator.onLine || /fetch|network/i.test(err?.message || '')) return 'нет связи с сервером';
+        return err?.message || 'неизвестная ошибка';
+      },
+      async open() {
+        if (Overlay.isOpen(elements.gamesPopup)) return;
+        Overlay.open(elements.gamesPopup);
+        await this.refresh();
+      },
+      async refresh() {
+        const turn = ++this.turn;
+        this.paint(this.games.length ? '' : 'Загружаю…');
+        let note = '';
+        try {
+          this.games = await CloudApi.list();
+          if (!this.games.length) note = 'На сервере пока нет игр.';
+        } catch (err) {
+          note = 'Не получилось загрузить список: ' + this.problem(err);
+        }
+        if (turn === this.turn) this.paint(note);
+      },
+      paint(note = '') {
+        const linked = this.link && this.games.find((g) => g.id === this.link.id);
+        $('gamesCurrent').textContent = gameInfo.title || 'Без названия';
+        $('gamesCurrentMeta').textContent = countText(DATA.length) + (linked ? ' · есть на сервере' : ' · ещё не на сервере');
+        elements.btnGameSave.querySelector('span').textContent = linked ? 'Обновить' : 'Сохранить';
+        elements.btnGameSaveNew.classList.toggle('hidden', !linked);
+        elements.gamesNote.textContent = note;
+        elements.gamesList.replaceChildren(...this.games.map((g) => {
+          const li = document.createElement('li');
+          li.className = 'game-row' + (linked?.id === g.id ? ' is-current' : '');
+          const open = document.createElement('button');
+          open.type = 'button'; open.className = 'game-open';
+          const name = document.createElement('b'), meta = document.createElement('small');
+          name.textContent = g.title || 'Без названия';
+          meta.textContent = countText(g.questions) + ' · ' + new Date(g.updated_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+          open.append(name, meta);
+          open.title = 'Открыть';
+          open.addEventListener('click', () => this.load(g));
+          const edit = document.createElement('button');
+          edit.type = 'button'; edit.className = 'game-side';
+          edit.title = 'Открыть в редакторе'; edit.setAttribute('aria-label', 'Открыть в редакторе: ' + name.textContent);
+          edit.innerHTML = iconHtml('pencil');
+          edit.addEventListener('click', () => this.load(g, true));
+          const del = document.createElement('button');
+          del.type = 'button'; del.className = 'game-side';
+          del.title = 'Удалить с сервера'; del.setAttribute('aria-label', 'Удалить с сервера: ' + name.textContent);
+          del.innerHTML = iconHtml('trash-2');
+          del.addEventListener('click', () => this.remove(g));
+          li.append(open, edit, del);
+          return li;
+        }));
+      },
+      async run(work) {
+        if (this.busy) return;
+        this.busy = true;
+        elements.gamesPopup.classList.add('is-busy');
+        try { await work(); } catch (err) { toast('Не получилось: ' + this.problem(err), 'error', 5000); }
+        this.busy = false;
+        elements.gamesPopup.classList.remove('is-busy');
+      },
+      row() {
+        return { title: (gameInfo.title || '').slice(0, 300), questions: DATA.length, data: { info: gameInfo, questions: DATA, settings } };
+      },
+      save(asNew = false) {
+        return this.run(async () => {
+          if (State.editorOpen) {
+            if (isQuestionFormDirty()) { toast('Сначала нажмите «Сохранить вопрос»', 'error', 3500); return; }
+            storeGameLocally();
+          }
+          if (await this.push(asNew)) toast('Игра сохранена на сервере', 'success');
+          await this.refresh();
+        });
+      },
+      async push(asNew = false) {
+        if (!asNew && this.link) {
+          let done = await CloudApi.update(this.link.id, this.link.seen, this.row());
+          if (!done) {
+            const there = (await CloudApi.list()).find((g) => g.id === this.link.id);
+            if (there) {
+              const ok = await confirmAction({
+                title: 'На сервере другая версия',
+                message: 'Эту игру меняли на другом устройстве. Заменить её той, что открыта сейчас?',
+                okText: 'Заменить', danger: true,
+              });
+              if (!ok) return false;
+              done = await CloudApi.update(there.id, there.updated_at, this.row());
+              if (!done) throw new Error('игру меняют прямо сейчас, попробуйте ещё раз');
+            }
+          }
+          if (done) { this.setLink({ id: done.id, seen: done.updated_at }); return true; }
+          // на сервере её уже удалили: сохраняем заново
+        }
+        const made = await CloudApi.create(this.row());
+        this.setLink({ id: made.id, seen: made.updated_at });
+        return true;
+      },
+      /** Спрашивает, если с заменой открытой игры что-то пропадёт */
+      async mayReplace(title) {
+        const progress = State.score.experts + State.score.viewers > 0;
+        const unsaved = State.editorOpen && hasUnsavedEditorChanges();
+        if (!progress && !unsaved && this.link) return true;
+        return confirmAction({
+          title: 'Открыть другую игру?',
+          message: `Вместо «${gameInfo.title || 'Без названия'}» откроется ${title ? `«${title}»` : 'игра из файла'}. Счёт обнулится`
+            + (unsaved ? ', несохранённые правки пропадут.' : this.link ? '.' : ', а открытой сейчас игры на сервере нет.'),
+          okText: 'Открыть', danger: true,
+        });
+      },
+      load(g, edit = false) {
+        return this.run(async () => {
+          if (edit && this.link?.id === g.id && this.link.seen === g.updated_at) {
+            Overlay.close(elements.gamesPopup);
+            if (!State.editorOpen) openEditor();
+            return;
+          }
+          if (!await this.mayReplace(g.title || 'Без названия')) return;
+          const full = await CloudApi.load(g.id);
+          if (!full) { toast('Этой игры на сервере уже нет', 'error', 3500); await this.refresh(); return; }
+          applyLoadedJSON(full.data);
+          this.setLink({ id: full.id, seen: full.updated_at });
+          Overlay.close(elements.gamesPopup);
+          if (edit && !State.editorOpen) openEditor();
+          toast(`Открыта «${gameInfo.title || 'Без названия'}»: ${countText(DATA.length)}`, 'success', 3000);
+        });
+      },
+      remove(g) {
+        return this.run(async () => {
+          const ok = await confirmAction({
+            title: 'Удалить игру с сервера?',
+            message: `«${g.title || 'Без названия'}» пропадёт из списка у всех.`,
+            okText: 'Удалить', danger: true,
+          });
+          if (!ok) return;
+          await CloudApi.remove(g.id);
+          if (this.link?.id === g.id) this.setLink(null);
+          await this.refresh();
+          toast('Игра удалена с сервера', 'success');
+        });
+      },
+      /** Новая игра из файла: открываем и сразу кладём на сервер */
+      async upload() {
+        // о несохранённых правках в редакторе спросит сама загрузка файла
+        if (!(State.editorOpen && hasUnsavedEditorChanges()) && !await this.mayReplace('')) return;
+        importGameFile(() => {
+          Overlay.close(elements.gamesPopup);
+          return this.run(async () => { if (await this.push(true)) toast('Игра загружена и сохранена на сервере', 'success', 3000); });
+        });
+      },
+      /** «Сохранить игру» в редакторе: связанная игра обновляется и на сервере */
+      async follow() {
+        if (!this.link) return;
+        await this.run(async () => {
+          if (await this.push()) toast('И на сервере обновлена', 'success');
+        });
+      },
+      init() {
+        const link = Storage.get(KEYS.CLOUD_GAME, null);
+        this.link = link && link.id && link.seen ? link : null;
+        elements.btnMyGames.addEventListener('click', () => this.open());
+        elements.btnMyGamesEditor.addEventListener('click', () => this.open());
+        elements.btnGameSave.addEventListener('click', () => this.save());
+        elements.btnGameSaveNew.addEventListener('click', () => this.save(true));
+        $('btnCloseGames').addEventListener('click', () => Overlay.close(elements.gamesPopup));
+        elements.gamesPopup.addEventListener('click', (e) => { if (e.target === elements.gamesPopup) Overlay.close(elements.gamesPopup); });
+        $('btnGameUpload').addEventListener('click', () => this.upload());
+      },
+    };
+    function countText(n) {
+      const d = n % 10, h = n % 100;
+      return `${n} ${d === 1 && h !== 11 ? 'вопрос' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? 'вопроса' : 'вопросов'}`;
     }
 
     /* =========================================================
@@ -4572,6 +4858,7 @@
 
       buildWheel();
       Winter.init();
+      Cloud.init();
 
       // Из URL #N
       const fromHash = parseInt(location.hash.replace('#', ''), 10);
