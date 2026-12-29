@@ -823,20 +823,20 @@
        10. НОВОГОДНЯЯ ТЕМА: data-season="ny" на <html>
        Без атрибута ничего из этого раздела не видно.
        ========================================================= */
-    #snow,.garland,.owl,.tu-owl,.hat,.w-snowman,.w-gift{display:none}
+    #snow,.garland,.owl,.tu-owl,.hat,.w-snowman,.w-gift,.palm-stage,.beach,.run{display:none}
     #btnSeason.active{--bg:var(--t4c);--fg:var(--ot4c)}
     [data-season="ny"]{
       --page:#DDE8F9;--card:#F7FAFF;--raised:#D3E0F4;--field:#E6EEFB;
       --p:#4B53B4;--op:#FFFFFF;--pc:#DDE0FF;--opc:#0E1466;--sc:#D6E3FA;--osc:#14203A;
       --blob1:#F3C4C9;--blob2:#B5DDD0;--blob3:#F0D9A0;
-      --snow:#FFFFFF;--flake:#8FA9DC;--drift:#D5E2F6;
+      --snow:#FFFFFF;--flake:#8FA9DC;--drift:#D5E2F6;--sand:#F3E2BE;--sea:#7FC4DC;--sky:#CBE6FA;
     }
     [data-season="ny"][data-theme="dark"]{
       --page:#0D1130;--card:#181D45;--raised:#2B3166;--field:#222856;
       --p:#C2C3FF;--op:#252A6B;--pc:#3A4090;--opc:#E1E0FF;--sc:#353B72;--osc:#E0E3FF;
       --os:#E8E8F8;--osv:#C6C9E4;--olv:#474D80;--ol:#9397BD;
       --blob1:#6E3245;--blob2:#1F5550;--blob3:#6A5320;
-      --snow:#F1F5FF;--flake:#E3EBFF;--drift:#2C3470;
+      --snow:#F1F5FF;--flake:#E3EBFF;--drift:#2C3470;--sand:#5A4B52;--sea:#1F5C86;--sky:#2A3380;
     }
     [data-season="ny"] :is(body,.stage,.panel){transition:background-color .6s}
 
@@ -921,7 +921,84 @@
     .tu-owl svg{display:block;width:100%;overflow:visible}
     [data-season="ny"] #timesUpPopup.show .tu-owl{animation:owlHop .7s var(--ease) .2s 3}
 
-    /* Снежки за плохой вопрос */
+    /* Новый год при +30: пальма в углу сцены, пляж на стартовом слайде */
+    .palm{display:block;overflow:visible}
+    .p-trunk{fill:#A9713F} .p-ring{fill:none;stroke:#7E4F29;stroke-width:3;stroke-linecap:round}
+    .p-leaf{fill:#2F8F5B} .p-leaf2{fill:#23774A} .p-nut{fill:#6B4223} .p-star{fill:#F5B93A;stroke:#C98A12;stroke-width:1.5;stroke-linejoin:round} .p-ball{fill:var(--g)}
+    .p-snow{fill:none;stroke:var(--snow);stroke-width:9;stroke-linecap:round;stroke-dasharray:62 100;stroke-dashoffset:-16}
+    .p-crown{animation:sway 6s ease-in-out infinite alternate}
+    @keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(3deg)}}
+    :is(.palm,.deer) .g-bulb{fill:var(--g);animation:bulb 2.4s ease-in-out calc(var(--i)*-.6s) infinite alternate;transform-box:fill-box}
+    [data-season="ny"] .palm-stage{display:block;position:absolute;z-index:-1;right:18px;bottom:0;height:min(64%,430px);aspect-ratio:250/320;opacity:.3;pointer-events:none}
+    [data-season="ny"][data-theme="dark"] .palm-stage{opacity:.36}
+    .palm-stage .palm{height:100%}
+    [data-season="ny"] body.intro-active:not(.round-results-active) .palm-stage{display:none}
+    [data-season="ny"] body.round-results-active .palm-stage{opacity:.9}
+    [data-season="ny"] .stage::before{display:none}
+
+    [data-season="ny"] .intro-art{background:var(--sky)}
+    [data-season="ny"] .intro-art>i{display:none}
+    [data-season="ny"] .beach{display:block;position:absolute;inset:0;overflow:hidden}
+    .beach .sea{position:absolute;left:0;right:0;bottom:0;height:34%;background:var(--sea)}
+    .beach .sea::before{content:'';position:absolute;left:0;right:0;top:-5px;height:12px;background:var(--snow);opacity:.8;-webkit-mask:var(--wave) 0 0/32px 12px repeat-x;mask:var(--wave) 0 0/32px 12px repeat-x;animation:waveMove 3s linear infinite}
+    .beach .sand{position:absolute;left:0;bottom:0;width:100%;height:27%}
+    .sand .sand-in{fill:var(--sand)} .sand .sand-snow{fill:var(--snow)}
+    .beach .palm{position:absolute;bottom:3%;left:-15cqmin;height:min(94cqh,112cqw)}
+    [data-season="ny"] .wheel{width:min(74cqmin,560px);height:min(74cqmin,560px);translate:0 5cqh}
+    .beach .palm:last-child{left:auto;right:-15cqmin;height:min(72cqh,88cqw);transform:scaleX(-1)}
+    .beach .sun{position:absolute;right:4%;top:3%;width:clamp(64px,23cqmin,150px);overflow:visible}
+    .sun-rays{stroke:#F5B93A;stroke-width:6;stroke-linecap:round;animation:spin 40s linear infinite}
+    .sun .h-red{fill:#D3322B} .sun .h-dark{fill:#A81F1B} .sun .h-fur{fill:#fff}
+    .sun-face{fill:#FFCB45} .sun-smile{fill:none;stroke:#7A4B00;stroke-width:4;stroke-linecap:round}
+    .d-glass{fill:#23253A}
+    .beach .heat{position:absolute;z-index:1;left:4%;top:4%;padding:6px 14px;border-radius:20px;background:var(--t4c);color:var(--ot4c);font:700 clamp(16px,4.6cqmin,26px)/1.2 var(--display)}
+    .sweat{fill:#6FB9E8;animation:sweat 3.4s ease-in infinite}
+    @keyframes sweat{0%{opacity:0;transform:translateY(-8px) scale(.4)}25%,60%{opacity:1;transform:none}100%{opacity:0;transform:translateY(44px)}}
+    .o-glass{opacity:0;transform:translateY(-46px);transition:opacity .15s,transform var(--t) var(--spring)}
+    .owl.is-cool.is-talking .o-glass{opacity:1;transform:none}
+
+    /* Вместо полоски таймера олень скачет к подаркам */
+    [data-season="ny"] body:not(.intro-active) header{padding-bottom:50px}
+    [data-season="ny"] .wave{opacity:1;height:54px;bottom:-5px;--dw:70px}
+    [data-season="ny"] header:has(.timer.is-idle) .wave{--a:var(--p)}
+    [data-season="ny"] .wave>i{display:none}
+    [data-season="ny"] .run{display:block;position:absolute;inset:0;container-type:inline-size}
+    .run::before,.run>b{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:3px;background:var(--drift)}
+    .run>b{background:var(--a);transform:scaleX(var(--left,1));transform-origin:100% 50%;transition:transform 1s linear,background-color .5s}
+    .run-deer{position:absolute;left:0;bottom:3px;width:var(--dw);transform:translateX(calc((1 - var(--left,1))*(100cqw - var(--dw) - 54px)));transition:transform 1s linear}
+    .deer{display:block;width:100%;overflow:visible;transition:transform .25s}
+    .is-back .deer{transform:scaleX(-1)}
+    .run-pile{position:absolute;right:0;bottom:4px;height:100%;width:62px}
+    .run-pile .pile{position:absolute;right:0;bottom:0;width:48px;overflow:visible}
+    .run-pile .pile-palm{position:absolute;right:20px;bottom:0;height:112%}
+    .pg .b1{fill:var(--gc)} .pg .b2{fill:var(--gr)} .pg .b3{fill:none;stroke:var(--gr);stroke-width:4;stroke-linecap:round}
+    .d-fur{fill:#B5794A} .d-fur2{fill:#8F5A32} .d-horn{fill:none;stroke:#7E5230;stroke-width:5;stroke-linecap:round}
+    [data-theme="dark"] .d-fur{fill:#C98B5A} [data-theme="dark"] .d-horn{stroke:#E0B88E}
+    .d-blanket{fill:#2F8F5B} .d-trim{fill:none;stroke:#F5B93A;stroke-width:4} .d-scarf{fill:#D3322B} .d-nose{fill:#FF3B30}
+    .d-leg{fill:none;stroke:#B5794A;stroke-width:8;stroke-linecap:round;stroke-linejoin:round} .d-far{stroke:#8F5A32}
+    [data-theme="dark"] .d-leg:not(.d-far){stroke:#C98B5A}
+    .d-tail{transform-box:fill-box;transform-origin:100% 60%}
+    .d-body{transform-origin:56px 100px}
+    :is(.is-running,.is-back) .d-body{animation:gallop .5s ease-in-out infinite}
+    :is(.is-running,.is-back) .d-a{animation:legA .5s ease-in-out infinite}
+    :is(.is-running,.is-back) .d-b{animation:legB .5s ease-in-out infinite}
+    .is-running .d-tail{animation:wag .25s ease-in-out infinite alternate}
+    header.timer-danger .is-running :is(.d-body,.d-a,.d-b){animation-duration:.3s}
+    .is-done .d-body{animation:joy .6s var(--ease) infinite}
+    .is-done .pg{transform-box:fill-box;transform-origin:50% 100%;animation:pileHop .6s var(--ease) infinite}
+    .is-done .pg:nth-child(2){animation-delay:.12s} .is-done .pg:nth-child(3){animation-delay:.24s}
+    @keyframes gallop{0%,100%{transform:rotate(5deg)}50%{transform:translateY(-15px) rotate(-7deg)}}
+    @keyframes legA{0%,100%{transform:rotate(42deg)}50%{transform:rotate(-46deg)}}
+    @keyframes legB{0%,100%{transform:rotate(-46deg)}50%{transform:rotate(42deg)}}
+    @keyframes wag{to{transform:rotate(14deg)}}
+    @keyframes joy{50%{transform:translateY(-16px) rotate(-16deg)}}
+    @keyframes pileHop{40%{transform:translateY(-9px) rotate(5deg)}}
+
+    /* «Саша, с наступающим!» */
+    [data-season="ny"] .btn-dislike{--bg:var(--t1c);--fg:var(--ot1c)}
+    [data-season="ny"] .dislike-fountain-item:nth-of-type(3n){color:var(--t4)}
+    [data-season="ny"] .dislike-fountain-item:nth-of-type(3n+1){color:var(--t1)}
+    /* Снежки */
     .snowball{position:fixed;z-index:300;left:0;top:0;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#DCE7FB 70%,#BBCDEF);pointer-events:none}
     .splat{position:fixed;z-index:299;--z:clamp(110px,15vw,210px);width:var(--z);height:var(--z);margin:calc(var(--z)/-2);background:#fff;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(40,60,120,.35));-webkit-mask:var(--splat) center/100% 100% no-repeat;mask:var(--splat) center/100% 100% no-repeat}
     .party>svg{position:absolute;top:-70px;overflow:visible;animation:partyFall var(--d) cubic-bezier(.3,.2,.6,1) var(--w) both}
@@ -943,7 +1020,18 @@
       [data-season="ny"] .owl.is-talking{opacity:1;transform:none;pointer-events:auto;transition:opacity .2s,transform var(--t) var(--spring)}
       .owl-say{left:auto;right:calc(100% + 4px);bottom:26px;border-radius:20px 20px 6px 20px;transform-origin:100% 100%;translate:none;max-width:200px}
     }
-    @media (max-width:768px){.tools .ic{width:21px;height:21px}}
+    @media (max-width:768px){
+      .tools .ic{width:21px;height:21px}
+      [data-season="ny"] body:not(.intro-active) header{padding-bottom:38px}
+      [data-season="ny"] .wave{height:36px;bottom:0;--dw:46px}
+      [data-season="ny"] .palm-stage{right:-30px;height:min(46%,280px)}
+    }
+    @media (max-height:520px){
+      [data-season="ny"] body:not(.intro-active) header{padding-top:10px;padding-bottom:26px}
+      [data-season="ny"] body:not(.intro-active) .garland{display:none}
+      [data-season="ny"] .wave{height:26px;bottom:0;--dw:34px}
+      .run-pile{transform:scale(.8);transform-origin:100% 100%}
+    }
 
     @media (prefers-reduced-motion:reduce){
       *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;transition-delay:0s !important}
@@ -986,6 +1074,7 @@
     <symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></symbol>
     <symbol id="i-snowflake" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18"/><path d="M10 4 8.75 6.5 6 6"/><path d="m14 20 1.25-2.5L18 18"/><path d="m14 4 1.25 2.5L18 6"/><path d="m17 21-3-6h-4"/><path d="m17 3-3 6 1.5 3"/><path d="M2 12h6.5L10 9"/><path d="m20 10-1.5 2 1.5 2"/><path d="M22 12h-6.5L14 15"/><path d="m4 10 1.5 2L4 14"/><path d="m7 21 3-6-1.5-3"/><path d="m7 3 3 6h4"/></symbol>
+    <symbol id="i-party-popper" viewBox="0 0 24 24"><path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17"/><path d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
     <symbol id="i-thumbs-down" viewBox="0 0 24 24"><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/><path d="M17 14V2"/></symbol>
     <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
@@ -2588,7 +2677,10 @@
       if (State.revealStage === 0) State.revealStage = hasComment ? 2 : 1;
       else State.revealStage = 0;
       updateRevealUI();
-      if (State.revealStage > 0) Winter.say('reveal');
+      if (State.revealStage > 0) {
+        Winter.say('reveal');
+        Sfx.play('reveal');
+      }
       if (State.revealStage > 0) elements.qview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       syncPush();
     }
@@ -2714,9 +2806,11 @@
       + '<ellipse class="o-belly" cx="60" cy="98" rx="25" ry="23"/><path class="o-spot" d="M48 100q4 5 8 0M64 100q4 5 8 0M56 109q4 5 8 0"/><path class="o-dark" d="M20 74C10 86 12 104 24 112 30 102 30 86 26 74Z"/><path class="o-dark o-wing-r" d="M100 74C110 86 108 104 96 112 90 102 90 86 94 74Z"/>'
       + '<circle class="o-ring" cx="42" cy="58" r="18"/><circle class="o-ring" cx="78" cy="58" r="18"/><g class="o-pupil"><circle class="o-eye" cx="42" cy="58" r="10"/><circle class="o-eye" cx="78" cy="58" r="10"/><circle class="o-glint" cx="46" cy="54" r="3.4"/><circle class="o-glint" cx="82" cy="54" r="3.4"/></g>'
       + '<rect class="o-lid" x="23" y="39" width="38" height="38" rx="19"/><rect class="o-lid" x="59" y="39" width="38" height="38" rx="19"/><path class="o-beak" d="M54 64h12l-6 11Z"/>'
-      + '<path class="o-scarf" d="M22 78C40 90 80 90 98 78L99 87C80 99 40 99 21 87Z"/><path class="o-scarf2" d="M72 91l12-3 5 22-12 3Z"/><g class="hat-on" transform="translate(28 -4) scale(1.5) rotate(-6)">' + hatSvg.replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g></svg>';
+      + '<path class="d-glass o-glass" d="M22 46H98V54C98 76 66 78 63 56H57C54 78 22 76 22 54Z"/><path class="o-scarf" d="M22 78C40 90 80 90 98 78L99 87C80 99 40 99 21 87Z"/><path class="o-scarf2" d="M72 91l12-3 5 22-12 3Z"/><g class="hat-on" transform="translate(28 -4) scale(1.5) rotate(-6)">' + hatSvg.replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g></svg>';
 
     const partySvgs = [
+      '<path d="M4 16h32q-2 21-16 21T4 16Z" fill="#8A5A33"/><ellipse cx="20" cy="16" rx="16" ry="5" fill="#FFF8EA"/><path d="M24 16L30 1l6-1" fill="none" stroke="#D3322B" stroke-width="3" stroke-linecap="round"/><path d="M4 11Q10 1 18 10Z" fill="#F5B93A"/>',
+      '<path d="M18 18q-5 10 1 21h6q-6-10-2-21Z" fill="#A9713F"/><path d="M20 18Q8 4 1 18 10 12 20 18 14 6 8 2 20 2 20 18 26 2 34 4 24 8 20 18 32 6 39 19 30 13 20 18Z" fill="#2F8F5B"/>',
       '<circle cx="20" cy="22" r="16" fill="#F58A1F"/><circle cx="14" cy="16" r="4" fill="#FFB45E"/><path d="M20 8q8-10 15-5-5 9-15 5" fill="#3E8E4B"/>',
       '<rect x="4" y="14" width="32" height="23" rx="4" fill="#D3322B"/><path d="M17 14h6v23h-6zM4 21h32v5H4z" fill="#FFD36B"/><path d="M20 13C8 13 8 1 20 11 32 1 32 13 20 13" fill="none" stroke="#FFD36B" stroke-width="3.5"/>',
       '<path d="M20 2L31 15H26L35 27H5L14 15H9Z" fill="#2E7D4F"/><path d="M17 27h6v9h-6z" fill="#8A5A33"/><circle cx="16" cy="21" r="2.4" fill="#FFD36B"/><circle cx="24" cy="18" r="2.4" fill="#FF7C70"/>',
@@ -2724,18 +2818,149 @@
       '<circle cx="20" cy="23" r="14" fill="#7A5AC8"/><path d="M7 20q13 7 26 0" fill="none" stroke="#FFD36B" stroke-width="3.5"/><rect x="16" y="4" width="8" height="6" rx="2" fill="#FFD36B"/>',
     ];
 
+    /** Пальма, она же ёлка: гирлянда на стволе, шарики на листьях, снег сверху */
+    const palmSvg = (() => {
+      const f = (n) => n.toFixed(1);
+      const leaves = [[-104, 22], [104, 18], [-88, 66], [90, 62], [-82, -34], [84, -38], [-34, -76], [40, -74]];
+      const crown = leaves.map(([x, y], i) => {
+        const cx = x * 0.45, cy = Math.min(y, 0) - 34, top = `Q${f(cx)} ${f(cy)} ${x} ${y}`;
+        return `<path class="${i % 2 ? 'p-leaf' : 'p-leaf2'}" d="M0 0${top}Q${f(cx * 1.15)} ${f(cy + 34)} 0 0Z"/>`
+          + `<path class="p-snow" pathLength="100" d="M0 0${top}"/>`
+          + (i < 4 ? `<circle class="p-ball" style="--g:var(${['--t4', '--t2', '--vi', '--t4'][i]})" cx="${x}" cy="${y + 7}" r="7"/>` : '');
+      }).join('');
+      let rings = '', bulbs = '';
+      for (let i = 1; i < 8; i++) {
+        const y = 118 + i * 24, x = 124 - 26 * Math.sin(i / 8 * Math.PI) + i * 2;
+        rings += `<path class="p-ring" d="M${f(x - 9 - i * 0.6)} ${y}q10 7 ${f(19 + i * 1.2)} -3"/>`;
+        bulbs += `<circle class="g-bulb" style="--g:var(${['--t4', '--t2', '--vi', '--t1'][i % 4]});--i:${i}" cx="${f(x + (i % 2 ? 6 : -5))}" cy="${y - 8}" r="5"/>`;
+      }
+      return '<svg class="palm" viewBox="0 0 250 320" aria-hidden="true"><path class="p-trunk" d="M116 108C82 190 96 260 124 322H160C122 260 112 190 134 108Z"/>'
+        + `${rings}${bulbs}<g transform="translate(125 106)"><g class="p-crown">${crown}<circle class="p-nut" cx="-9" cy="9" r="10"/><circle class="p-nut" cx="10" cy="11" r="10"/>`
+        + '<path class="p-star" d="M0 -46L7 -29 25 -28 11 -17 16 1 0 -9 -16 1 -11 -17 -25 -28 -7 -29Z"/></g></g></svg>';
+    })();
+    const leg = (cls, x, y) => `<g transform="translate(${x} ${y})"><path class="${cls}" d="M0 0L-3 17 2 33"/></g>`;
+    const deerSvg = '<svg class="deer" viewBox="0 0 132 112" aria-hidden="true"><g class="d-body">'
+      + leg('d-leg d-far d-a', 40, 68) + leg('d-leg d-far d-b', 82, 68)
+      + '<path class="d-fur" d="M22 54C14 50 10 42 14 36 22 38 28 44 30 50Z"/><path class="d-fur" d="M24 60C24 44 40 42 56 44 72 44 78 40 84 26L102 32C102 52 98 80 78 80 62 82 24 82 24 60Z"/>'
+      + '<path class="d-blanket" d="M42 43C52 42 60 44 68 43L70 68Q56 74 42 68Z"/><path class="d-trim" d="M42 66Q56 72 70 66"/>'
+      + '<path class="d-horn" d="M92 16C86 8 88 2 84 -4M88 6L78 4M98 14C100 6 108 4 108 -4M101 5L94 -2"/><circle class="g-bulb" style="--g:var(--t2);--i:1" cx="84" cy="-5" r="4"/><circle class="g-bulb" style="--g:var(--vi);--i:3" cx="77" cy="3" r="4"/><circle class="g-bulb" style="--g:var(--t1);--i:5" cx="108" cy="-5" r="4"/>'
+      + '<path class="d-fur2" d="M88 20L74 14Q76 26 88 26Z"/><path class="d-fur" d="M84 24C84 12 98 10 106 16L120 24C126 30 122 38 114 38H96C88 38 84 32 84 24Z"/>'
+      + '<path class="d-glass" d="M92 18H116V22C116 28 106 29 105 22 104 29 94 29 94 22Z"/><circle class="d-nose" cx="121" cy="28" r="6.5"/>'
+      + '<path class="d-scarf" d="M82 38L104 42 102 50 78 45Z"/><path class="d-scarf d-tail" d="M82 42L62 32 60 40 80 48Z"/>'
+      + leg('d-leg d-b', 34, 70) + leg('d-leg d-a', 88, 70) + '</g></svg>';
+    const pileSvg = palmSvg.replace('class="palm"', 'class="palm pile-palm"')
+      + '<svg class="pile" viewBox="0 0 90 60" aria-hidden="true">' + [[2, 18, 42, 42, '--ex', '--exc'], [48, 28, 38, 32, '--vi', '--vic'], [26, 2, 30, 24, '--t1', '--t1c']]
+        .map(([x, y, w, h, a, b]) => `<g class="pg" style="--gc:var(${a});--gr:var(${b})"><rect class="b1" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/><path class="b2" d="M${x + w / 2 - 3} ${y}h6v${h}h-6zM${x} ${y + h * 0.38}h${w}v5h-${w}z"/><path class="b3" d="M${x + w / 2} ${y}q-14 -12 -11 1M${x + w / 2} ${y}q14 -12 11 1"/></g>`).join('') + '</svg>';
+    const sunSvg = '<svg class="sun" viewBox="-60 -72 120 132" aria-hidden="true"><g class="sun-rays">' + Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30})" d="M0 -42V-54"/>`).join('')
+      + '</g><circle class="sun-face" r="34"/><path class="d-glass" d="M-27 -10H27V-4C27 8 5 10 3 -4H-3C-5 10 -27 8 -27 -4Z"/><path class="sun-smile" d="M-12 13Q0 24 12 13"/><g transform="translate(-30 -66) scale(1.45) rotate(-5)">'
+      + hatSvg.replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g></svg>';
+    const beachHtml = '<div class="beach" aria-hidden="true">' + sunSvg + '<span class="heat">+30°</span><div class="sea"></div>'
+      + '<svg class="sand" viewBox="0 0 400 100" preserveAspectRatio="none"><path class="sand-snow" d="M0 22C60 2 120 8 190 24S330 34 400 8V100H0Z"/><path class="sand-in" d="M0 40C60 22 120 26 190 42S330 52 400 28V100H0Z"/></svg>'
+      + palmSvg + palmSvg + '</div>';
+
+    /** Звуки темы: всё синтезируется на месте, без файлов */
+    const Sfx = {
+      tunes: {
+        // Jingle Bells, 1857
+        bells: { step: 0.2, n: [[76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, 0.5], [76, 4]] },
+        // «В лесу родилась ёлочка», 1905
+        tree: { step: 0.22, n: [[60, 1], [69, 1], [69, 1], [67, 1], [69, 1], [65, 1], [60, 1], [60, 2], [60, 1], [69, 1], [69, 1], [70, 1], [67, 1], [72, 3]] },
+        // We Wish You a Merry Christmas
+        wish: { step: 0.36, n: [[69, 1], [74, 1], [74, 0.5], [76, 0.5], [74, 0.5], [73, 0.5], [71, 1], [71, 1], [71, 1], [76, 1], [76, 0.5], [78, 0.5], [76, 0.5], [74, 0.5], [73, 1], [69, 1], [69, 1], [78, 1], [78, 0.5], [79, 0.5], [78, 0.5], [76, 0.5], [74, 1], [71, 1], [69, 0.5], [69, 0.5], [71, 1], [76, 1], [73, 1], [74, 2.5]] },
+      },
+      out: null, song: null, hiss: null,
+      ready() {
+        if (!settings.soundEnabled || !Winter.on) return null;
+        const c = audioCtx();
+        if (!c) return null;
+        if (c.state === 'suspended') c.resume();
+        if (!this.out) {
+          // лёгкое эхо, как в пустом зимнем дворе
+          this.out = c.createGain();
+          const echo = c.createDelay(1), back = c.createGain();
+          echo.delayTime.value = 0.23; back.gain.value = 0.26;
+          this.out.connect(c.destination); this.out.connect(echo); echo.connect(back); back.connect(echo); back.connect(c.destination);
+          this.hiss = c.createBuffer(1, Math.round(c.sampleRate * 0.4), c.sampleRate);
+          const d = this.hiss.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        return c;
+      },
+      tone(c, to, f, t, dur, vol, slide) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.connect(g); g.connect(to);
+        o.frequency.setValueAtTime(f, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.start(t); o.stop(t + dur + 0.02);
+      },
+      bell(c, to, f, t, vol, dur = 1.1) { [[1, 1], [3, 0.22], [5.4, 0.07]].forEach(([k, v]) => this.tone(c, to, f * k, t, dur / Math.sqrt(k), vol * v)); },
+      noise(c, t, dur, vol, type, freq) {
+        const s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain();
+        s.buffer = this.hiss; q.type = type; q.frequency.value = freq;
+        s.connect(q); q.connect(g); g.connect(this.out);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        s.start(t); s.stop(t + dur);
+      },
+      /** Бубенцы: удары, сек. от начала */
+      sleigh(hits, vol = 1) {
+        const c = this.ready();
+        if (!c) return;
+        hits.forEach((h) => {
+          const t = c.currentTime + 0.02 + h;
+          this.noise(c, t, 0.13, 0.06 * vol, 'highpass', 6500);
+          [4100, 5230, 6350, 7680].forEach((f) => this.tone(c, this.out, f * (0.985 + Math.random() * 0.03), t, 0.16, 0.012 * vol));
+        });
+      },
+      tune(name, count) {
+        const c = this.ready();
+        if (!c) return;
+        // новая мелодия мягко гасит прежнюю
+        if (this.song) this.song.gain.setTargetAtTime(0, c.currentTime, 0.06);
+        const g = this.song = c.createGain(), { step, n } = this.tunes[name];
+        g.connect(this.out);
+        let t = c.currentTime + 0.04;
+        n.slice(0, count).forEach(([m, len]) => {
+          const f = 440 * 2 ** ((m - 69) / 12);
+          this.bell(c, g, f * 2, t, 0.085, 0.9);
+          this.tone(c, g, f, t, 0.5, 0.05);
+          t += len * step;
+        });
+      },
+      play(kind) {
+        const c = this.ready();
+        if (!c) return;
+        const t = c.currentTime + 0.02;
+        switch (kind) {
+          case 'start': this.sleigh([0, 0.14, 0.28, 0.42, 0.7, 0.84]); break;
+          case 'warn': this.sleigh([0, 0.12, 0.24]); this.bell(c, this.out, 1047, t, 0.09); break;
+          case 'tick': this.sleigh([0], 0.8); this.bell(c, this.out, 1047 * 2 ** ((5 - Math.min(5, State.timerSeconds)) / 6), t, 0.1, 0.4); break;
+          case 'reveal': [1047, 1319, 1568, 2093, 2637].forEach((f, i) => this.bell(c, this.out, f, t + i * 0.065, 0.045, 0.7)); break;
+          case 'owl': this.tone(c, this.out, 430, t, 0.16, 0.12, 380); this.tone(c, this.out, 400, t + 0.24, 0.4, 0.14, 300); break;
+          case 'splat': this.noise(c, t, 0.16, 0.22, 'lowpass', 700); break;
+          // бой курантов
+          case 'end': [392, 330, 262].forEach((f, i) => [[1, 0.16], [2.76, 0.05], [5.4, 0.02]].forEach(([k, v], j) => this.tone(c, this.out, f * k, t + i * 0.55, 1.8 / (j + 1), v))); break;
+          default: this.tune(kind);
+        }
+      },
+    };
+
     const Winter = {
       on: false, raf: 0, flakes: [], wind: 0, mouse: null, sayTimer: null, last: '',
       lines: {
-        hello: ['С наступающим! Угу', 'Крутите снеговика, он не против', 'Мандарины где?'],
-        question: ['Думаем, думаем…', 'Оливье подождёт', 'Тише, знатоки греют мозги', 'Я знаю, но не скажу', 'Версии? Любые? Хоть какие-нибудь?'],
+        hello: ['С наступающим! Угу', 'Крутите снеговика, он не против', 'Мандарины где?', 'Плюс тридцать, а я в шарфе', 'Ёлки кончились, нарядили пальмы'],
+        question: ['Думаем, думаем…', 'Оливье подождёт', 'Тише, знатоки греют мозги', 'Я знаю, но не скажу', 'Версии? Любые? Хоть какие-нибудь?', 'Снег тает, время тоже', 'В тени думается лучше'],
         reveal: ['Я так и думала. Почти', 'А ведь вертелось на клюве!', 'Угу. Логично же', 'Записала в письмо Деду Морозу'],
         point: ['{team}, мандарин за мой счёт!', '{team}, шапка вам к лицу!', 'Ух! Балл в мешок: {team}'],
-        dislike: ['Огонь снежками!', 'Автору вопроса уголёк в носок', 'Фу-гу!'],
-        danger: ['Ой-ой, куранты уже близко!', 'Пишите желание и ответ!', 'Быстрее, лёд тронулся!'],
+        dislike: ['Саша, с наступающим! Угу!', 'Салют в честь Саши!', 'Саше мандарин без очереди!'],
+        finish: ['Олень доскакал! А ответ?', 'Подарки приехали, версии где?'],
+        danger: ['Ой-ой, куранты уже близко!', 'Пишите желание и ответ!', 'Быстрее, лёд тронулся!', 'Олень уже видит подарки!'],
         win: ['{team}, вам самый большой салат!', 'Салют! {team} на ёлку вместо звезды!'],
         tie: ['Ничья! Салат пополам'],
-        poke: ['Угу!', 'Щекотно!', 'Я хрустальная, вообще-то', 'Сова занята, сова празднует', 'Ещё раз, и улечу к снегирям'],
+        poke: ['Угу!', 'Щекотно!', 'Я хрустальная, вообще-то', 'Сова занята, сова празднует', 'Ещё раз, и улечу к снегирям', 'Не тряси, я и так плавлюсь'],
       },
       set(on, save) {
         this.on = on;
@@ -2745,6 +2970,7 @@
         $('btnSeason').setAttribute('aria-pressed', String(on));
         if (save) Storage.set(KEYS.SEASON, on);
         paintThemeColor();
+        paintDislike();
         cancelAnimationFrame(this.raf);
         if (!on) { this.hush(); document.querySelectorAll('.snowball,.splat').forEach((e) => e.remove()); return; }
         this.colors();
@@ -2756,7 +2982,7 @@
         const on = !this.on;
         const apply = () => this.set(on, true);
         if (document.startViewTransition && !reducedMotion()) document.startViewTransition(apply); else apply();
-        if (on) setTimeout(() => this.say('hello'), 700);
+        if (on) setTimeout(() => { this.say('hello'); Sfx.play('bells'); }, 700);
       },
       /** По умолчанию включена с 15 декабря по 14 января, дальше решает выбор ведущего */
       init() {
@@ -2772,8 +2998,11 @@
         owl.insertAdjacentHTML('afterbegin', owlSvg);
         document.querySelector('.tu-owl').innerHTML = owlSvg;
         document.querySelectorAll('.score-cell').forEach((c) => c.insertAdjacentHTML('beforeend', hatSvg));
+        document.querySelector('.stage').insertAdjacentHTML('afterbegin', `<div class="palm-stage" aria-hidden="true">${palmSvg}</div>`);
+        document.querySelector('.intro-art').insertAdjacentHTML('afterbegin', beachHtml);
+        $('timerWave').insertAdjacentHTML('beforeend', `<div class="run"><b></b><div class="run-pile">${pileSvg}</div><div class="run-deer">${deerSvg}</div></div>`);
         this.garland();
-        owl.addEventListener('click', () => { owl.blur(); this.say('poke'); });
+        owl.addEventListener('click', () => { owl.blur(); this.say('poke'); Sfx.play('owl'); });
         $('btnSeason').addEventListener('click', () => this.toggle());
         const stage = document.querySelector('.stage');
         new ResizeObserver(() => { if (this.on) this.resize(); }).observe(stage);
@@ -2805,6 +3034,7 @@
         const s = getComputedStyle(document.documentElement);
         this.flake = s.getPropertyValue('--flake').trim();
         this.drift = s.getPropertyValue('--drift').trim();
+        this.sand = s.getPropertyValue('--sand').trim();
       },
       resize() {
         const c = $('snow'), r = c.parentElement.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
@@ -2856,10 +3086,16 @@
         const asking = State.idx >= 0 && State.roundResults === null;
         const goal = asking ? 14 + 46 * getQuestionInRound(State.idx) / QUESTIONS_PER_ROUND : State.roundResults !== null ? 22 : 6;
         this.level = reducedMotion() ? goal : (this.level || 0) + (goal - (this.level || 0)) * 0.03;
-        c.fillStyle = this.drift; c.globalAlpha = 1;
-        c.beginPath(); c.moveTo(0, this.h);
-        for (let x = 0; x <= this.w + 12; x += 12) c.lineTo(x, this.h - this.level * (1 + 0.42 * Math.sin(x / 130 + 1) + 0.2 * Math.sin(x / 47)));
-        c.lineTo(this.w, this.h); c.fill();
+        c.globalAlpha = 1;
+        // снег лежит на песке: сверху белое, внизу пляж
+        const hill = (color, base, level, shift) => {
+          c.fillStyle = color;
+          c.beginPath(); c.moveTo(0, this.h);
+          for (let x = 0; x <= this.w + 12; x += 12) c.lineTo(x, this.h - base - level * (1 + 0.42 * Math.sin(x / 130 + shift) + 0.2 * Math.sin(x / 47)));
+          c.lineTo(this.w, this.h); c.fill();
+        };
+        hill(this.drift, 4, this.level, 1);
+        hill(this.sand, 0, asking ? 12 : 5, 2.4);
         c.fillStyle = c.strokeStyle = this.flake; c.lineCap = 'round';
         this.flakes.forEach((f) => {
           c.globalAlpha = f.o * (asking ? 0.5 : 1);
@@ -2890,15 +3126,32 @@
         this.hush();
         void owl.offsetWidth;
         owl.classList.add('is-talking', kind === 'danger' ? 'is-worried' : 'is-hop');
+        owl.classList.toggle('is-cool', /тридцать|пальм|тает|тени|плавлюсь/.test(this.last));
         this.sayTimer = setTimeout(() => this.hush(), 3400);
+      },
+      /** Олень на дорожке таймера: --left ведёт его, здесь только аллюр */
+      deer(running, left) {
+        const run = document.querySelector('.run');
+        if (!run) return;
+        const back = left > (this.left ?? 1) + 0.001;
+        this.left = left;
+        run.classList.toggle('is-running', running);
+        run.classList.toggle('is-done', State.timerSeconds === 0);
+        if (!back) return;
+        run.classList.add('is-back');
+        clearTimeout(this.backTimer);
+        this.backTimer = setTimeout(() => run.classList.remove('is-back'), 1000);
       },
       /** События игры */
       question(dir) { if (!this.on) return; this.wind = -dir * 260; if (!isMobileLayout() && Math.random() < 0.35) this.say('question'); else this.hush(); },
       point(side) {
         this.leader();
-        if (State.awarded[DATA[State.idx]?.id] === side) this.say('point', side === 'experts' ? settings.teamLeft : settings.teamRight);
+        if (State.awarded[DATA[State.idx]?.id] !== side) return;
+        this.say('point', side === 'experts' ? settings.teamLeft : settings.teamRight);
+        if (side === 'experts') Sfx.tune('bells', 6); else Sfx.tune('tree', 8);
       },
       results(experts, viewers) {
+        Sfx.play('wish');
         elements.roundScoreExperts.querySelector('.hat')?.remove(); elements.roundScoreViewers.querySelector('.hat')?.remove();
         const win = experts > viewers ? 'experts' : viewers > experts ? 'viewers' : null;
         if (win) {
@@ -2933,6 +3186,7 @@
           ], { duration: 620, delay: i * 190, easing: 'ease-out', fill: 'backwards' }).onfinish = () => {
             ball.remove();
             if (!this.on) return;
+            Sfx.play('splat');
             const splat = document.createElement('div');
             splat.className = 'splat';
             splat.style.cssText = `left:${x}px;top:${y}px`;
@@ -2946,20 +3200,6 @@
             ], { duration: 2600, easing: 'ease-in' }).onfinish = () => splat.remove();
           };
         }
-      },
-      /** Вместо гудка бой курантов */
-      chimes() {
-        const ctx = audioCtx();
-        if (!ctx) return;
-        [392, 330, 262].forEach((f, i) => [1, 2.76, 5.4].forEach((k, j) => {
-          const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + i * 0.55;
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.frequency.value = f * k;
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.exponentialRampToValueAtTime([0.16, 0.05, 0.02][j], t + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.8 / (j + 1));
-          osc.start(t); osc.stop(t + 1.9);
-        }));
       },
     };
 
@@ -2997,6 +3237,7 @@
         + '<g class="w-top"><path class="w-arrow" d="M-7 0L-7 -78L-20 -78L0 -110L20 -78L7 -78L7 0Z"/><circle class="w-body" r="48"/><circle class="w-ring" r="33"/><circle class="w-knob" r="13"/><circle class="w-knob" cx="0" cy="-40" r="4"/><circle class="w-knob" cx="0" cy="40" r="4"/></g>'
         + '<g class="w-snowman"><circle class="s-head" r="62"/><circle class="s-cheek" cx="-36" cy="14" r="9"/><circle class="s-cheek" cx="36" cy="14" r="9"/><path class="s-line" d="M-24 27Q0 48 24 27"/>'
         + [-23, 23].map((x) => `<g transform="translate(${x} -18)"><circle class="s-white" r="14"/><circle class="s-ink s-look" cy="-6" r="7"/></g>`).join('')
+        + '<g transform="translate(50 -20)"><path class="sweat" d="M0 -11Q9 2 0 7Q-9 2 0 -11Z"/></g>'
         + `<g transform="translate(-47 -118) scale(2.2) rotate(-4)">${hatSvg.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`
         + '<g class="w-top"><path class="w-carrot" d="M-12 6Q-13 -10 0 -104Q13 -10 12 6Q0 15 -12 6Z"/><path class="w-carrot-l" d="M-9 -18h8M9 -36h-7M-5 -54h6"/></g></g></svg>';
     }
@@ -3011,7 +3252,11 @@
       sectors.forEach((s) => s.classList.remove('is-hit'));
       wheel.style.setProperty('--turn', _wheelTurn + 'deg');
       clearTimeout(_wheelTimer);
-      _wheelTimer = setTimeout(() => sectors[target].classList.add('is-hit'), reducedMotion() ? 0 : 4300);
+      Sfx.sleigh([0, 0.13, 0.27, 0.42, 0.6, 0.8, 1.05, 1.35, 1.75, 2.3, 3]);
+      _wheelTimer = setTimeout(() => {
+        sectors[target].classList.add('is-hit');
+        Sfx.tune('tree', 8);
+      }, reducedMotion() ? 0 : 4300);
     }
 
     function launchConfetti() {
@@ -3053,6 +3298,7 @@
       // волна тянется секунду, поэтому идёт на шаг впереди цифр и доходит до нуля вместе с ними
       const left = running ? State.timerSeconds - 1 : State.timerSeconds;
       wave.style.setProperty('--left', String(Math.max(0, left / _timerPeak)));
+      Winter.deer(running, left / _timerPeak);
     }
     function updateTimeDisplay() {
       elements.timeDisplay.textContent = formatTime(State.timerSeconds);
@@ -3098,6 +3344,7 @@
           else if (State.timerSeconds <= 5 && State.timerSeconds > 0) playSound('tick');
         }
       }, 1000);
+      Sfx.play('start');
       paintTimerMotion();
       syncPush();
     }
@@ -3119,7 +3366,8 @@
     function showTimesUp() {
       elements.timesUpMessage.textContent = gameInfo.timesUpText || 'Время вышло!';
       elements.btnTimesUpClose.textContent = gameInfo.timesUpButtonText || 'Закрыть';
-      if (settings.soundEnabled) { if (Winter.on) Winter.chimes(); else playSound('end'); }
+      if (settings.soundEnabled) playSound('end');
+      Winter.say('finish');
       // снимем пульсацию пока попап открыт
       document.querySelector('header')?.classList.remove('timer-pulse');
       elements.timeDisplay.closest('.timer')?.classList.remove('timer-pulse');
@@ -3139,7 +3387,9 @@
       _audioCtx = new Ctx();
       return _audioCtx;
     }
-    function playSound(type) {
+    /** ny: чем заменить звук, когда включена новогодняя тема */
+    function playSound(type, ny = type) {
+      if (Winter.on) { Sfx.play(ny); return; }
       const ctx = audioCtx();
       if (!ctx) return;
       const osc = ctx.createOscillator();
@@ -3161,14 +3411,18 @@
     /* =========================================================
        DISLIKE
        ========================================================= */
+    function paintDislike() {
+      elements.btnDislike.querySelector('span').textContent = Winter.on ? 'Саша, с наступающим!' : 'Фууу, плохой вопрос, не нравится!';
+      setIcon(elements.btnDislike, Winter.on ? 'party-popper' : 'thumbs-down');
+    }
     function resetDislike() {
       elements.btnDislike.disabled = false;
-      elements.btnDislike.querySelector('span').textContent = 'Фууу, плохой вопрос, не нравится!';
+      paintDislike();
       const items = elements.dislikePanel.querySelectorAll('.dislike-fountain-item');
       items.forEach(it => it.remove());
     }
     function createDislikeFountain() {
-      const phrases = ['Бууу', 'Саша недоволен', 'Фуу-уу', '👎'];
+      const phrases = Winter.on ? ['С наступающим, Саша!', 'Урааа!', 'С Новым годом!', '🎄', 'Дзынь!', '🍊'] : ['Бууу', 'Саша недоволен', 'Фуу-уу', '👎'];
       const copies = 3;
       const btnRect = elements.btnDislike.getBoundingClientRect();
       const panelRect = elements.dislikePanel.getBoundingClientRect();
@@ -3202,7 +3456,8 @@
       State.dislikeCooldownUntil = now + 1500;
       createDislikeFountain();
       Winter.snowballs();
-      if (settings.soundEnabled) playSound('end');
+      if (Winter.on) launchConfetti();
+      if (settings.soundEnabled) playSound('end', 'bells');
       elements.btnDislike.disabled = true;
       setTimeout(() => { if (Date.now() >= State.dislikeCooldownUntil) elements.btnDislike.disabled = false; }, 1500);
     }
@@ -3250,7 +3505,7 @@
       if (now < State.happyCooldownUntil) return;
       State.happyCooldownUntil = now + 1500;
       createSashaHappyFountain();
-      if (settings.soundEnabled) playSound('warn');
+      if (settings.soundEnabled) playSound('warn', 'bells');
       elements.btnSashaHappy.disabled = true;
       setTimeout(() => {
         if (Date.now() >= State.happyCooldownUntil) elements.btnSashaHappy.disabled = false;
